@@ -1,0 +1,21 @@
+name: Keep Supabase alive
+
+# Supabase's free tier auto-pauses a project after ~7 days with no API
+# activity, which would silently break the live extension for real users
+# until someone manually un-pauses it in the dashboard. This just pings a
+# safe, read-only, side-effect-free endpoint often enough that Supabase
+# never sees 7 days of silence. Runs every 3 days for margin.
+on:
+  schedule:
+    - cron: '0 6 */3 * *'
+  workflow_dispatch: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /status to keep Supabase active
+        run: |
+          curl -s -X POST https://api.snagai.pro/status \
+            -H "Content-Type: application/json" \
+            -d '{"anonId":"github-actions-keepalive"}'
