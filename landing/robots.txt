@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /write-review.html
-Disallow: /checkout-embed.html
 
 Sitemap: https://snagai.pro/sitemap.xml

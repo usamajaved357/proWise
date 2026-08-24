@@ -2,3 +2,32 @@
   base = "landing"
   command = "node build.js"
   publish = "publish"
+
+# Netlify serves the same content at both the .html path and the clean
+# extension-less path (e.g. /terms.html and /terms both 200). Search Console
+# flagged this as duplicate-content noise — collapse the clean-URL variants
+# onto the canonical .html URLs that are actually listed in sitemap.xml,
+# instead of relying solely on the <link rel="canonical"> tag to dedupe them.
+[[redirects]]
+  from = "/index.html"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/terms"
+  to = "/terms.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/refund"
+  to = "/refund.html"
+  status = 301
+  force = true
