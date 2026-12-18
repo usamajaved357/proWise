@@ -10,6 +10,7 @@ window.SnagAI.injectSidebar = function() {
 
   const sb = document.createElement('div');
   sb.id = 'sn-sidebar';
+  sb.className = 'sn-theme';
   sb.innerHTML = `
     <div class="sn-sb-head">
       <div class="sn-sb-logo">
@@ -19,7 +20,7 @@ window.SnagAI.injectSidebar = function() {
         <div class="sn-sb-title">Snag AI</div>
         <div class="sn-sb-sub">Job analysis</div>
       </div>
-      <button class="sn-sb-close" id="sn-sb-close">✕</button>
+      <button class="sn-sb-close" id="sn-sb-close" title="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <div class="sn-sb-body" id="sn-sb-body">
       <div class="sn-sb-placeholder">Click "Analyse job" to get AI-powered scoring for this job.</div>
@@ -82,20 +83,23 @@ window.SnagAI.renderAnalysis = function(analysis) {
 
   const esc = s => SnagAI.esc ? SnagAI.esc(String(s || '')) : String(s || '');
 
-  // Verdict styling
+  // Verdict styling — small status badge (dot = status colour, text = darker
+  // shade of it for ≥4.5:1 contrast on the soft fill). Primary button is
+  // tangerine with ink text; "Apply anyway" on a skip is the white secondary.
   const vMap = {
-    'Apply.':           { col: '#4ade80', bg: 'rgba(74,222,128,.06)',  border: '#4ade80', btnStyle: 'background:#6366f1;color:#fff',                        btnLabel: 'Apply Now' },
-    'Apply carefully.': { col: '#facc15', bg: 'rgba(250,204,21,.05)',  border: '#facc15', btnStyle: 'background:#6366f1;color:#fff',                        btnLabel: 'Apply Now' },
-    'Skip this.':       { col: '#f87171', bg: 'rgba(248,113,113,.06)', border: '#f87171', btnStyle: 'background:rgba(255,255,255,.07);color:rgba(240,238,234,.45)', btnLabel: 'Apply anyway' },
+    'Apply.':           { col: '#146B43', bg: '#E3F4EC', dot: '#1F9D63', btnStyle: 'background:#FF5A1F;color:#14161A;border-color:transparent', btnLabel: 'Apply Now' },
+    'Apply carefully.': { col: '#8A5A14', bg: '#FDF3DC', dot: '#B7791F', btnStyle: 'background:#FF5A1F;color:#14161A;border-color:transparent', btnLabel: 'Apply Now' },
+    'Skip this.':       { col: '#A8281C', bg: '#FBE7E4', dot: '#D93A2B', btnStyle: 'background:#FFFFFF;color:#14161A;border-color:#E6E4DE',    btnLabel: 'Apply anyway' },
   };
   const vm = vMap[analysis.verdict] || vMap['Apply carefully.'];
 
   // Competition pressure bar
-  const cpMap = { 'Low': { pct: 18, col: '#4ade80' }, 'Moderate': { pct: 45, col: '#facc15' }, 'High': { pct: 72, col: '#f97316' }, 'Extreme': { pct: 92, col: '#f87171' } };
+  // Meters: tangerine fill on a muted track; the word under it stays ink.
+  const cpMap = { 'Low': { pct: 18, col: '#FF5A1F' }, 'Moderate': { pct: 45, col: '#FF5A1F' }, 'High': { pct: 72, col: '#FF5A1F' }, 'Extreme': { pct: 92, col: '#FF5A1F' } };
   const cp = cpMap[analysis.competitionPressure] || cpMap['Moderate'];
 
   // Profile fit bar
-  const pfMap = { 'Poor': { pct: 15, col: '#f87171' }, 'Moderate': { pct: 40, col: '#facc15' }, 'Good': { pct: 62, col: '#e8a020' }, 'Strong': { pct: 80, col: '#4ade80' }, 'Excellent': { pct: 95, col: '#4ade80' } };
+  const pfMap = { 'Poor': { pct: 15, col: '#FF5A1F' }, 'Moderate': { pct: 40, col: '#FF5A1F' }, 'Good': { pct: 62, col: '#FF5A1F' }, 'Strong': { pct: 80, col: '#FF5A1F' }, 'Excellent': { pct: 95, col: '#FF5A1F' } };
   const pf = pfMap[analysis.profileFit] || pfMap['Moderate'];
 
   const concerns  = analysis.concerns  || [];
@@ -106,9 +110,9 @@ window.SnagAI.renderAnalysis = function(analysis) {
     ? `https://www.upwork.com/nx/proposals/job/${jobId}/apply/` : '#';
 
   function insight(item, positive) {
-    const dot = positive ? '#4ade80' : '#f87171';
+    const dot = positive ? '#1F9D63' : '#D93A2B';
     return `<div class="sn-sb-insight">
-      <div class="sn-sb-fdot" style="background:${dot};margin-top:5px"></div>
+      <div class="sn-sb-fdot" style="background:${dot}"></div>
       <div class="sn-sb-fbody">
         <div class="sn-sb-fname">${esc(item.title)}</div>
         ${item.detail ? `<div class="sn-sb-fnote">${esc(item.detail)}</div>` : ''}
@@ -118,35 +122,35 @@ window.SnagAI.renderAnalysis = function(analysis) {
 
   body.innerHTML = `
     <!-- Verdict hero -->
-    <div class="sn-sb-verdict-hero" style="background:${vm.bg};border-bottom:2px solid ${vm.border}">
-      <div class="sn-sb-verdict-word" style="color:${vm.col}">${esc(analysis.verdict)}</div>
+    <div class="sn-sb-verdict-hero">
+      <div class="sn-sb-verdict-word" style="background:${vm.bg};color:${vm.col};--sn-vdot:${vm.dot}">${esc(analysis.verdict)}</div>
       ${analysis.verdictReason ? `<div class="sn-sb-verdict-reason">${esc(analysis.verdictReason)}</div>` : ''}
     </div>
 
     <!-- Competition + Profile fit bars — label → bar → word -->
-    <div class="sn-sb-score-row" style="margin-top:10px">
+    <div class="sn-sb-score-row">
       <div class="sn-sb-score-cell">
         <div class="sn-sb-slbl">Competition</div>
-        <div class="sn-sb-sbar" style="margin-bottom:5px"><div class="sn-sb-sfill" style="width:${cp.pct}%;background:${cp.col}"></div></div>
-        <div class="sn-sb-sword" style="color:${cp.col}">${esc(analysis.competitionPressure)}</div>
+        <div class="sn-sb-sbar" style="margin-bottom:6px"><div class="sn-sb-sfill" style="width:${cp.pct}%;background:${cp.col}"></div></div>
+        <div class="sn-sb-sword">${esc(analysis.competitionPressure)}</div>
       </div>
       <div class="sn-sb-sdivider"></div>
       <div class="sn-sb-score-cell">
         <div class="sn-sb-slbl">You vs the job</div>
-        <div class="sn-sb-sbar" style="margin-bottom:5px"><div class="sn-sb-sfill" style="width:${pf.pct}%;background:${pf.col}"></div></div>
-        <div class="sn-sb-sword" style="color:${pf.col}">${esc(analysis.profileFit)}</div>
+        <div class="sn-sb-sbar" style="margin-bottom:6px"><div class="sn-sb-sfill" style="width:${pf.pct}%;background:${pf.col}"></div></div>
+        <div class="sn-sb-sword">${esc(analysis.profileFit)}</div>
       </div>
     </div>
 
     <!-- Concerns -->
     ${concerns.length ? `
-      <div class="sn-sb-section" style="color:rgba(248,113,113,.55)">Why you won't win</div>
+      <div class="sn-sb-section">Why you won't win</div>
       ${concerns.map(c => insight(c, false)).join('')}
     ` : ''}
 
     <!-- Strengths -->
     ${strengths.length ? `
-      <div class="sn-sb-section sn-sb-section-green" style="margin-top:${concerns.length ? '10px' : '0'}">What's genuinely good</div>
+      <div class="sn-sb-section sn-sb-section-green">What's genuinely good</div>
       ${strengths.map(s => insight(s, true)).join('')}
     ` : ''}
 
@@ -157,7 +161,7 @@ window.SnagAI.renderAnalysis = function(analysis) {
         ${esc(analysis.hookSuggestion.replace(/^Hook\s*\d+\s*[—\-]\s*/i, ''))}
       </div>
     ` : analysis.hookSuggestion ? `
-      <div class="sn-sb-hook" style="opacity:.6">
+      <div class="sn-sb-hook" style="color:#6B6F76">
         <span class="sn-sb-hook-label">Note</span>
         ${esc(analysis.hookSuggestion)}
       </div>

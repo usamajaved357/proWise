@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Snag AI mark, Signal theme: ink tile, off-white ring, one tangerine arc -->
+  <rect width="128" height="128" rx="28" fill="#14161A"/>
+  <circle cx="64" cy="64" r="34" fill="none" stroke="#FAFAF7" stroke-width="15"/>
+  <circle cx="64" cy="64" r="34" fill="none" stroke="#FF5A1F" stroke-width="15"
+          stroke-dasharray="64 1000" stroke-linecap="round" transform="rotate(-90 64 64)"/>
+</svg>

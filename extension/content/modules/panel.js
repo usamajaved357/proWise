@@ -4,23 +4,17 @@ window.SnagAI.injectUI = function() {
 
   const ov = document.createElement('div');
   ov.id = 'sn-overlay';
+  ov.className = 'sn-theme';
   document.body.appendChild(ov);
 
   const panel = document.createElement('div');
   panel.id = 'sn-panel';
+  panel.className = 'sn-theme';
   panel.innerHTML = `
     <div class="sn-head">
       <div class="sn-brand">
         <div class="sn-logo">
-          <svg width="20" height="20" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="5" y="5" width="64" height="78" rx="10" stroke="white" stroke-width="5.5" fill="none"/>
-            <line x1="14" y1="23" x2="57" y2="23" stroke="white" stroke-width="5" stroke-linecap="round"/>
-            <line x1="14" y1="35" x2="57" y2="35" stroke="white" stroke-width="5" stroke-linecap="round"/>
-            <line x1="14" y1="47" x2="57" y2="47" stroke="white" stroke-width="5" stroke-linecap="round"/>
-            <line x1="14" y1="59" x2="40" y2="59" stroke="white" stroke-width="5" stroke-linecap="round"/>
-            <circle cx="76" cy="77" r="23" fill="#4338ca"/>
-            <polygon points="80,59 70,78 77,78 73,95 88,74 81,74" fill="white"/>
-          </svg>
+          <img src="${chrome.runtime.getURL('icons/icon128.png')}" width="28" height="28" alt="">
         </div>
         <div>
           <div class="sn-title">Snag AI</div>
@@ -50,6 +44,7 @@ window.SnagAI.injectUI = function() {
 
   const trig = document.createElement('div');
   trig.id = 'sn-trigger';
+  trig.className = 'sn-theme';
   trig.innerHTML = `
     <button id="sn-btn" title="Analyse job">
       <img id="sn-btn-logo" src="${_LOGO_URL}" width="42" height="42" alt="">

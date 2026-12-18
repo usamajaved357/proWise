@@ -1,43 +1,38 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="sn-theme">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Write a Review | Snag AI</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="signal-tokens.css">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; background: #07090f; }
+  body { margin: 0; background: #FAFAF7; }
   .star-btn { background: transparent; border: none; cursor: pointer; padding: 4px; }
   .star-btn svg { transition: transform 0.1s ease; }
   .star-btn:hover svg { transform: scale(1.12); }
-  textarea:focus, input:focus { outline: none; border-color: rgba(168,85,247,0.5) !important; }
+  textarea:focus, input:focus { outline: none; border-color: #FF5A1F !important; box-shadow: 0 0 0 3px #FFE9DF; }
+  .star-btn:focus-visible, a:focus-visible, button:focus-visible { outline: 2px solid #FF5A1F; outline-offset: 2px; }
 </style>
 </head>
 <body>
 
-<div style="background: #07090f; color: #E7E9F0; font-family: 'Manrope', sans-serif; min-height: 100vh; display: flex; flex-direction: column;">
+<div style="background: #FAFAF7; color: #14161A; font-family: 'Inter', sans-serif; min-height: 100vh; display: flex; flex-direction: column;">
 
-  <div style="position: fixed; inset: 0; pointer-events: none; z-index: 0; background:
-    radial-gradient(900px 600px at 10% -5%, rgba(45,212,191,0.09), transparent 60%),
-    radial-gradient(1000px 700px at 100% 10%, rgba(236,72,153,0.08), transparent 60%),
-    radial-gradient(1100px 800px at 50% 60%, rgba(168,85,247,0.06), transparent 60%);"></div>
 
   <header style="position: relative; z-index: 2; padding: 20px 28px;">
     <a href="index.html" style="display: flex; align-items: center; gap: 6px; text-decoration: none; width: fit-content;">
-      <div style="position: relative; width: 32px; height: 32px; flex-shrink: 0;">
-        <div style="position: absolute; left: 50%; top: 50%; width: 64%; height: 64%; transform: translate(-50%,-50%); border-radius: 50%; background: conic-gradient(from 200deg, #2DD4BF, #3B82F6 25%, #A855F7 55%, #EC4899 80%, #2DD4BF 100%);"></div>
-          <div style="position: absolute; inset: 25%; border-radius: 50%; background: #000;"></div>
-      </div>
-      <span style="font-family: 'Sora', sans-serif; font-size: 16px; font-weight: 700; color: #F5F6FA;">Snag AI</span>
+      <img src="assets/logo.png" alt="" width="28" height="28" style="border-radius: 7px; margin-right: 4px;">
+      <span style="font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 700; color: #14161A;">Snag AI</span>
     </a>
   </header>
 
   <main style="position: relative; z-index: 2; flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px;">
-    <div id="review-card" style="width: 100%; max-width: 460px; border-radius: 18px; background: #0B0E17; border: 1px solid #171B26; padding: 34px 30px; text-align: center;">
-      <div style="font-size: 13px; color: #6B7284;">Loading…</div>
+    <div id="review-card" style="width: 100%; max-width: 460px; border-radius: 14px; background: #FFFFFF; border: 1px solid #E6E4DE; box-shadow: 0 1px 2px rgba(20,22,26,.06), 0 4px 16px rgba(20,22,26,.06); padding: 34px 30px; text-align: center;">
+      <div style="font-size: 13px; color: #6B6F76;">Loading…</div>
     </div>
   </main>
 
@@ -53,28 +48,28 @@
 
   function renderError(message) {
     card.innerHTML = `
-      <div style="width: 48px; height: 48px; border-radius: 50%; background: rgba(248,113,113,0.14); color: #F87171; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+      <div style="width: 48px; height: 48px; border-radius: 50%; background: #FBE7E4; color: #D93A2B; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
       </div>
-      <h1 style="font-family: 'Sora', sans-serif; font-size: 19px; font-weight: 700; color: #F5F6FA; margin: 0 0 8px;">Can't open this link</h1>
-      <p style="font-size: 14px; color: #8B92A5; line-height: 1.6; margin: 0 0 20px;">${message}</p>
-      <a href="index.html" style="display: inline-block; padding: 11px 24px; border-radius: 999px; background: linear-gradient(90deg, #2DD4BF, #A855F7); color: #fff; font-size: 13.5px; font-weight: 700; text-decoration: none;">Back to home</a>
+      <h1 style="font-family: 'Inter', sans-serif; font-size: 19px; font-weight: 700; color: #14161A; margin: 0 0 8px;">Can't open this link</h1>
+      <p style="font-size: 14px; color: #6B6F76; line-height: 1.6; margin: 0 0 20px;">${message}</p>
+      <a href="index.html" style="display: inline-block; padding: 11px 24px; border-radius: 999px; background: #FF5A1F; color: #14161A; font-size: 13.5px; font-weight: 700; text-decoration: none;">Back to home</a>
     `;
   }
 
   function renderSuccess(message) {
     card.innerHTML = `
-      <div style="width: 48px; height: 48px; border-radius: 50%; background: rgba(52,211,153,0.14); color: #34D399; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+      <div style="width: 48px; height: 48px; border-radius: 50%; background: #E3F4EC; color: #1F9D63; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
       </div>
-      <h1 style="font-family: 'Sora', sans-serif; font-size: 19px; font-weight: 700; color: #F5F6FA; margin: 0 0 8px;">Thank you!</h1>
-      <p style="font-size: 14px; color: #8B92A5; line-height: 1.6; margin: 0 0 20px;">${message}</p>
-      <a href="index.html" style="display: inline-block; padding: 11px 24px; border-radius: 999px; background: linear-gradient(90deg, #2DD4BF, #A855F7); color: #fff; font-size: 13.5px; font-weight: 700; text-decoration: none;">Back to home</a>
+      <h1 style="font-family: 'Inter', sans-serif; font-size: 19px; font-weight: 700; color: #14161A; margin: 0 0 8px;">Thank you!</h1>
+      <p style="font-size: 14px; color: #6B6F76; line-height: 1.6; margin: 0 0 20px;">${message}</p>
+      <a href="index.html" style="display: inline-block; padding: 11px 24px; border-radius: 999px; background: #FF5A1F; color: #14161A; font-size: 13.5px; font-weight: 700; text-decoration: none;">Back to home</a>
     `;
   }
 
   function starSvg(filled) {
-    return `<svg width="30" height="30" viewBox="0 0 24 24" fill="${filled ? '#F5B95E' : 'none'}" stroke="#F5B95E" stroke-width="1.4"><path d="M12 2.5L14.9 8.6L21.6 9.5L16.8 14.1L18 20.8L12 17.6L6 20.8L7.2 14.1L2.4 9.5L9.1 8.6L12 2.5Z"></path></svg>`;
+    return `<svg width="30" height="30" viewBox="0 0 24 24" fill="${filled ? '#FF5A1F' : 'none'}" stroke="${filled ? '#FF5A1F' : '#B9B6AE'}" stroke-width="1.4"><path d="M12 2.5L14.9 8.6L21.6 9.5L16.8 14.1L18 20.8L12 17.6L6 20.8L7.2 14.1L2.4 9.5L9.1 8.6L12 2.5Z"></path></svg>`;
   }
 
   function renderStars() {
@@ -92,16 +87,16 @@
 
   function renderForm() {
     card.innerHTML = `
-      <h1 style="font-family: 'Sora', sans-serif; font-size: 20px; font-weight: 700; color: #F5F6FA; margin: 0 0 6px;">Write your review</h1>
-      <p style="font-size: 13.5px; color: #8B92A5; margin: 0 0 22px;">Verified purchase &middot; ${email}</p>
+      <h1 style="font-family: 'Inter', sans-serif; font-size: 20px; font-weight: 700; color: #14161A; margin: 0 0 6px;">Write your review</h1>
+      <p style="font-size: 13.5px; color: #6B6F76; margin: 0 0 22px;">Verified purchase &middot; ${email}</p>
       <div id="star-row" style="display: flex; justify-content: center; gap: 2px; margin-bottom: 18px;"></div>
       <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-        <input id="review-name" type="text" placeholder="Your name (e.g. Marcus T.)" style="flex: 1; min-width: 0; background: #10141F; border: 1px solid #1D2230; border-radius: 10px; padding: 12px 14px; color: #E7E9F0; font-family: 'Manrope', sans-serif; font-size: 13.5px;">
-        <input id="review-title" type="text" placeholder="Role (e.g. Backend Engineer)" style="flex: 1; min-width: 0; background: #10141F; border: 1px solid #1D2230; border-radius: 10px; padding: 12px 14px; color: #E7E9F0; font-family: 'Manrope', sans-serif; font-size: 13.5px;">
+        <input id="review-name" type="text" placeholder="Your name (e.g. Marcus T.)" style="flex: 1; min-width: 0; background: #F2F1EC; border: 1px solid #E6E4DE; border-radius: 10px; padding: 12px 14px; color: #14161A; font-family: 'Inter', sans-serif; font-size: 13.5px;">
+        <input id="review-title" type="text" placeholder="Role (e.g. Backend Engineer)" style="flex: 1; min-width: 0; background: #F2F1EC; border: 1px solid #E6E4DE; border-radius: 10px; padding: 12px 14px; color: #14161A; font-family: 'Inter', sans-serif; font-size: 13.5px;">
       </div>
-      <textarea id="review-text" placeholder="What's your experience with Snag AI been like?" style="width: 100%; min-height: 110px; resize: vertical; background: #10141F; border: 1px solid #1D2230; border-radius: 10px; padding: 12px 14px; color: #E7E9F0; font-family: 'Manrope', sans-serif; font-size: 13.5px; line-height: 1.6; margin-bottom: 8px;"></textarea>
-      <div id="form-error" style="font-size: 12.5px; color: #F87171; text-align: left; margin-bottom: 8px; display: none;"></div>
-      <button id="submit-btn" style="width: 100%; padding: 13px 0; border-radius: 999px; border: none; background: linear-gradient(90deg, #2DD4BF, #A855F7); color: #fff; font-size: 14px; font-weight: 700; font-family: 'Manrope', sans-serif; cursor: pointer; margin-top: 8px;">Submit review</button>
+      <textarea id="review-text" placeholder="What's your experience with Snag AI been like?" style="width: 100%; min-height: 110px; resize: vertical; background: #F2F1EC; border: 1px solid #E6E4DE; border-radius: 10px; padding: 12px 14px; color: #14161A; font-family: 'Inter', sans-serif; font-size: 13.5px; line-height: 1.6; margin-bottom: 8px;"></textarea>
+      <div id="form-error" style="font-size: 12.5px; color: #D93A2B; text-align: left; margin-bottom: 8px; display: none;"></div>
+      <button id="submit-btn" style="width: 100%; padding: 13px 0; border-radius: 999px; border: none; background: #FF5A1F; color: #14161A; font-size: 14px; font-weight: 700; font-family: 'Inter', sans-serif; cursor: pointer; margin-top: 8px;">Submit review</button>
     `;
     renderStars();
     document.getElementById('submit-btn').onclick = submitReview;

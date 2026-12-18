@@ -1,59 +1,65 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="sn-theme">
 <head>
 <meta charset="UTF-8">
 <title>Snag AI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@700;800&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../shared/signal-tokens.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{width:280px;font-family:'Manrope',sans-serif;background:#0A0D16;color:#E7E9F0;overflow:hidden;border:0.5px solid #6366f1}
+body{width:280px;font-family:var(--font);background:var(--surface);color:var(--ink);overflow:hidden;border:1px solid var(--border);-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* Header */
-.hdr{position:relative;display:flex;align-items:center;gap:9px;padding:11px 12px 9px;border-bottom:1px solid #171B26}
-.hdr-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(400px 120px at 0% 0%,rgba(45,212,191,.08),transparent 70%)}
-.hdr-logo{position:relative;width:26px;height:26px;border-radius:22%;overflow:hidden;flex-shrink:0;background:#0D0A1A}
-.hdr-logo-ring{position:absolute;left:50%;top:50%;width:78%;height:78%;transform:translate(-50%,-50%);border-radius:50%;-webkit-mask-image:radial-gradient(circle,transparent 50%,black 56%,black 82%,transparent 86%);mask-image:radial-gradient(circle,transparent 50%,black 56%,black 82%,transparent 86%);background:conic-gradient(from 200deg,#2dd4bf,#3b82f6 25%,#a855f7 55%,#ec4899 80%,#2dd4bf 100%)}
-.hdr-logo-core{position:absolute;left:50%;top:50%;width:42%;height:42%;transform:translate(-50%,-50%);border-radius:50%;background:#000}
-.hdr-name{position:relative;font-family:'Sora',sans-serif;font-size:13.5px;font-weight:700;color:#F5F6FA}
-.hdr-sub{position:relative;font-size:10px;color:#7A8194;margin-top:1px}
+.hdr{position:relative;display:flex;align-items:center;gap:9px;padding:12px 12px 10px;border-bottom:1px solid var(--border)}
+.hdr-glow{display:none}
+.hdr-logo{position:relative;width:26px;height:26px;border-radius:7px;overflow:hidden;flex-shrink:0}
+.hdr-logo img{width:100%;height:100%;display:block}
+.hdr-name{position:relative;font-size:13.5px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.hdr-sub{position:relative;font-size:11px;font-weight:500;color:var(--ink-2);margin-top:1px}
 .settings-btn{display:none}
 
-.body-pad{padding:9px 10px 10px;display:flex;flex-direction:column;gap:9px}
+.body-pad{padding:10px 10px 10px;display:flex;flex-direction:column;gap:9px}
 
 /* Usage card */
-.usage-card{position:relative;border-radius:10px;background:#0F1320;border:1px solid #1B2030;padding:9px 10px;overflow:hidden}
-.usage-glow{position:absolute;top:-26px;right:-26px;width:90px;height:90px;border-radius:50%;filter:blur(18px);pointer-events:none}
-.usage-top{position:relative;display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
-.plan-badge{display:flex;align-items:center;gap:4px;font-size:8.5px;font-weight:800;letter-spacing:.05em;padding:3px 7px;border-radius:999px}
+.usage-card{position:relative;border-radius:var(--radius);background:var(--bg);border:1px solid var(--border);padding:10px 11px}
+.usage-glow{display:none}
+.usage-top{position:relative;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.plan-badge{display:flex;align-items:center;gap:4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;padding:3px 8px;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--accent-text)}
 .plan-badge .dot{font-size:6px}
 .usage-count{position:relative;display:flex;align-items:baseline;gap:4px;white-space:nowrap}
-.usage-count .num{font-family:'Sora',sans-serif;font-size:13px;font-weight:700;color:#F5F6FA}
-.usage-count .of{font-size:10px;color:#565D70;font-weight:600}
+.usage-count .num{font-size:15px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.usage-count .of{font-size:11px;color:var(--ink-2);font-weight:500}
 
-.bar-wrap{position:relative;height:4px;border-radius:999px;background:#171B26;overflow:hidden;margin-bottom:6px}
-.bar-fill{height:100%;border-radius:999px;transition:width .4s ease,background .3s}
-.usage-status{position:relative;font-size:9.5px;color:#8B92A5;font-weight:600}
-.usage-status.warn{color:#fbbf24}
-.usage-status.danger{color:#fca5a5}
+.bar-wrap{position:relative;height:5px;border-radius:999px;background:var(--surface-muted);overflow:hidden;margin-bottom:7px}
+.bar-fill{height:100%;border-radius:999px;background:var(--accent);transition:width .4s ease}
+.usage-status{position:relative;font-size:11px;color:var(--ink-2);font-weight:500}
+.usage-status.warn{color:color-mix(in srgb,var(--warn) 70%,var(--ink))}
+.usage-status.danger{color:var(--danger)}
 
 /* Audit callout */
-.audit-banner{display:none;border-radius:9px;padding:8px 10px;align-items:flex-start;gap:7px}
+.audit-banner{display:none;border-radius:var(--radius);padding:8px 10px;align-items:flex-start;gap:7px}
 .audit-banner .ic{flex-shrink:0;margin-top:1px}
 .audit-banner .ic svg{width:13px;height:13px}
-.audit-banner .txt{font-size:10px;line-height:1.5}
+.audit-banner .txt{font-size:11px;line-height:1.5}
 .audit-banner a{text-decoration:underline;font-weight:600}
 
-/* Upgrade button — capsule gradient */
-.upgrade-btn{display:none;width:100%;padding:9px 0;border:none;border-radius:999px;color:#fff;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;align-items:center;justify-content:center;gap:6px;background:linear-gradient(90deg,#2DD4BF,#A855F7,#EC4899);box-shadow:rgba(168,85,247,.55) 0 8px 18px -8px}
+/* Upgrade button — primary (tangerine, ink text) */
+.upgrade-btn{display:none;width:100%;padding:9px 0;border:1px solid transparent;border-radius:var(--radius);color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;align-items:center;justify-content:center;gap:6px;background:var(--accent);transition:background .15s}
+.upgrade-btn:hover{background:var(--accent-hover)}
 .upgrade-btn svg{width:13px;height:13px}
 
-/* Dashboard & settings — capsule gradient */
-.open-settings{width:100%;padding:9px 0;border:none;border-radius:999px;color:#fff;font-size:11.5px;font-weight:700;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(90deg,#2DD4BF,#A855F7);box-shadow:rgba(168,85,247,.45) 0 8px 18px -8px}
+/* Dashboard & settings — primary unless Upgrade is showing, then secondary */
+.open-settings{width:100%;padding:9px 0;border:1px solid transparent;border-radius:var(--radius);color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--accent);transition:background .15s,border-color .15s}
+.open-settings:hover{background:var(--accent-hover)}
+.upgrade-btn[style*="flex"] ~ .open-settings{background:var(--surface);border-color:var(--border);color:var(--ink)}
+.upgrade-btn[style*="flex"] ~ .open-settings:hover{background:var(--surface-muted)}
 .open-settings svg{width:13px;height:13px}
-.open-settings:hover,.upgrade-btn:hover{filter:brightness(1.06)}
 
-.ftr{text-align:center;font-size:9px;color:#4B5164;padding:0 10px 10px}
+.ftr{text-align:center;font-size:10.5px;color:var(--ink-2);padding:0 10px 10px}
 </style>
 </head>
 <body>
@@ -61,8 +67,7 @@ body{width:280px;font-family:'Manrope',sans-serif;background:#0A0D16;color:#E7E9
 <div class="hdr">
   <div class="hdr-glow"></div>
   <div class="hdr-logo" id="hdr-logo">
-    <div class="hdr-logo-ring"></div>
-    <div class="hdr-logo-core"></div>
+    <img src="../icons/icon48.png" alt="">
   </div>
   <div>
     <div class="hdr-name">Snag AI</div>

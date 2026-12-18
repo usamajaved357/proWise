@@ -36,7 +36,7 @@ function renderEmailUI(email, verified) {
       badge.className = 'acct-check';
       badge.title = 'Email verified';
       badge.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 2C13.5 2 14.2 3.5 15.5 4C16.8 4.5 18.5 3.8 19.3 4.7C20.2 5.5 19.5 7.2 20 8.5C20.5 9.8 22 10.5 22 12C22 13.5 20.5 14.2 20 15.5C19.5 16.8 20.2 18.5 19.3 19.3C18.5 20.2 16.8 19.5 15.5 20C14.2 20.5 13.5 22 12 22C10.5 22 9.8 20.5 8.5 20C7.2 19.5 5.5 20.2 4.7 19.3C3.8 18.5 4.5 16.8 4 15.5C3.5 14.2 2 13.5 2 12C2 10.5 3.5 9.8 4 8.5C4.5 7.2 3.8 5.5 4.7 4.7C5.5 3.8 7.2 4.5 8.5 4C9.8 3.5 10.5 2 12 2Z" fill="#14a800"/>
+        <path d="M12 2C13.5 2 14.2 3.5 15.5 4C16.8 4.5 18.5 3.8 19.3 4.7C20.2 5.5 19.5 7.2 20 8.5C20.5 9.8 22 10.5 22 12C22 13.5 20.5 14.2 20 15.5C19.5 16.8 20.2 18.5 19.3 19.3C18.5 20.2 16.8 19.5 15.5 20C14.2 20.5 13.5 22 12 22C10.5 22 9.8 20.5 8.5 20C7.2 19.5 5.5 20.2 4.7 19.3C3.8 18.5 4.5 16.8 4 15.5C3.5 14.2 2 13.5 2 12C2 10.5 3.5 9.8 4 8.5C4.5 7.2 3.8 5.5 4.7 4.7C5.5 3.8 7.2 4.5 8.5 4C9.8 3.5 10.5 2 12 2Z" fill="#1F9D63"/>
         <path d="M8.5 12.5L11 15L15.5 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>`;
     }
@@ -49,7 +49,7 @@ function renderEmailUI(email, verified) {
       badge.className = 'acct-check unverified';
       badge.title = 'Email not verified — click Verify now';
       badge.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="12" cy="12" r="10" fill="#ef4444"/>
+        <circle cx="12" cy="12" r="10" fill="#D93A2B"/>
         <path d="M12 7v5.5" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
         <circle cx="12" cy="16.5" r="1.2" fill="white"/>
       </svg>`;
@@ -172,7 +172,7 @@ async function sendMagicLink() {
   const btn   = document.getElementById('send-link-btn');
   const msg   = document.getElementById('email-msg');
   if (!email || !email.includes('@')) {
-    if (msg) msg.innerHTML = '<span style="color:#f87171">Enter a valid email first.</span>';
+    if (msg) msg.innerHTML = '<span style="color:var(--danger)">Enter a valid email first.</span>';
     return;
   }
   if (btn) { btn.textContent = 'Verifying'; btn.disabled = true; }
@@ -195,18 +195,18 @@ async function sendMagicLink() {
       return;
     }
     if (!res.ok) {
-      if (msg) msg.innerHTML = `<span style="color:#f87171">${data.error || 'Failed to send link.'}</span>`;
+      if (msg) msg.innerHTML = `<span style="color:var(--danger)">${data.error || 'Failed to send link.'}</span>`;
       if (btn) { btn.textContent = 'Verify'; btn.disabled = false; }
     } else {
       await chrome.storage.sync.set({ userEmail: email, emailVerified: false });
       const waiting = document.getElementById('waiting-section');
       if (waiting) waiting.style.display = 'flex';
-      if (msg) msg.innerHTML = '<span style="color:#4ade80">Sending verification link</span>';
+      if (msg) msg.innerHTML = '<span style="color:var(--success-text)">Sending verification link</span>';
       if (btn) { btn.textContent = 'Resend Link'; btn.disabled = false; }
       startPolling(email);
     }
   } catch(e) {
-    if (msg) msg.innerHTML = '<span style="color:#f87171">Network error. Try again.</span>';
+    if (msg) msg.innerHTML = '<span style="color:var(--danger)">Network error. Try again.</span>';
     if (btn) { btn.textContent = 'Verify'; btn.disabled = false; }
   }
 }
@@ -226,7 +226,7 @@ function startPolling(email) {
         await chrome.storage.sync.set({ userEmail: email, emailVerified: true });
         renderEmailUI(email, true);
         const msg = document.getElementById('email-msg');
-        if (msg) msg.innerHTML = '<span style="color:#4ade80">✓ Email verified! You\'re all set.</span>';
+        if (msg) msg.innerHTML = '<span style="color:var(--success-text)">✓ Email verified! You\'re all set.</span>';
         setTimeout(() => closeEdit(), 2000);
       }
     } catch(e) { /* try again next tick */ }

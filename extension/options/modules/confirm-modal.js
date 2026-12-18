@@ -6,13 +6,13 @@ function ensureModal() {
 
   const wrap = document.createElement('div');
   wrap.innerHTML = `
-    <div id="cf-modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(4,6,12,.68);backdrop-filter:blur(2px);z-index:999999;align-items:center;justify-content:center;padding:24px">
-      <div style="width:100%;max-width:360px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);box-shadow:0 30px 80px -20px rgba(0,0,0,.6);padding:22px">
-        <div id="cf-modal-title" style="font-size:17px;font-weight:800;letter-spacing:-.01em;color:var(--white);margin-bottom:10px"></div>
-        <div id="cf-modal-message" style="font-size:13px;font-weight:400;color:rgba(240,238,234,.55);line-height:1.65;margin-bottom:22px"></div>
+    <div id="cf-modal-backdrop" style="display:none;position:fixed;inset:0;background:rgba(20,22,26,.32);z-index:999999;align-items:center;justify-content:center;padding:24px">
+      <div style="width:100%;max-width:360px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--shadow);padding:22px">
+        <div id="cf-modal-title" style="font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--ink);margin-bottom:10px"></div>
+        <div id="cf-modal-message" style="font-size:14px;font-weight:400;color:var(--ink-2);line-height:1.6;margin-bottom:22px"></div>
         <div style="display:flex;gap:10px;justify-content:flex-end">
-          <button id="cf-modal-cancel" style="padding:9px 16px;border-radius:999px;border:1px solid #232838;background:transparent;color:var(--white2);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">Cancel</button>
-          <button id="cf-modal-confirm" style="padding:9px 18px;border-radius:999px;border:none;background:linear-gradient(90deg,#a855f7,#ec4899);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">Confirm</button>
+          <button id="cf-modal-cancel" style="padding:9px 16px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">Cancel</button>
+          <button id="cf-modal-confirm" style="padding:9px 18px;border-radius:var(--radius);border:none;background:var(--accent);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">Confirm</button>
         </div>
       </div>
     </div>`;

@@ -335,7 +335,7 @@ function jfFmt(id, raw) {
 
 function jfTrack(sl) {
   const pct = ((sl.value - sl.min) / (sl.max - sl.min)) * 100;
-  sl.style.background = `linear-gradient(to right,#2dd4bf 0%,#a855f7 ${pct}%,rgba(255,255,255,.08) ${pct}%)`;
+  sl.style.background = `linear-gradient(to right,#14161A 0%,#14161A ${pct}%,#E6E4DE ${pct}%)`;
 }
 
 function jfBadgeInfo(filters) {
@@ -352,7 +352,7 @@ export function renderJobFilters(body, profile) {
 
   function sl(id, label, min, max, step, val, desc) {
     const pct = ((val - min) / (max - min)) * 100;
-    const bg = `linear-gradient(to right,#2dd4bf 0%,#a855f7 ${pct}%,rgba(255,255,255,.08) ${pct}%)`;
+    const bg = `linear-gradient(to right,#14161A 0%,#14161A ${pct}%,#E6E4DE ${pct}%)`;
     return `<div class="jf-row2">
       <span class="jf-row2-name">${label}</span>
       <div class="jf-row2-right">
@@ -494,8 +494,8 @@ export function renderJobFilters(body, profile) {
           if (!t) {
             t = document.createElement('div');
             t.id = 'snagai-filter-toast';
-            t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e1d32;border:1px solid rgba(168,85,247,.4);color:rgba(240,238,255,.85);font-size:12.5px;font-weight:600;padding:10px 20px;border-radius:999px;z-index:99999;pointer-events:none;opacity:0;transition:opacity .2s;display:flex;align-items:center;gap:7px';
-            t.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg> Filters saved';
+            t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#14161A;border:1px solid #14161A;color:#FFFFFF;font-size:13px;font-weight:500;padding:10px 20px;border-radius:10px;z-index:99999;pointer-events:none;opacity:0;transition:opacity .2s;display:flex;align-items:center;gap:7px';
+            t.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1F9D63" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg> Filters saved';
             document.body.appendChild(t);
           }
           t.style.opacity = '1';
@@ -644,7 +644,7 @@ export function renderJobFilters(body, profile) {
             + `<span>${sub}</span></div>`;
         });
       });
-      listEl.innerHTML = html || '<div style="padding:10px 0;font-size:11px;color:rgba(240,238,255,.25)">No matches</div>';
+      listEl.innerHTML = html || '<div style="padding:10px 0;font-size:12px;color:var(--ink-2)">No matches</div>';
       listEl.querySelectorAll('.jf-cat-option').forEach(opt => {
         opt.addEventListener('click', () => {
           const val = opt.dataset.val;
@@ -765,7 +765,7 @@ function renderPortfolioItemV2(list, p, pi, allProfiles, profileIdx, autoOpen) {
     item.classList.toggle('port-has-link', hasLinks);
     item.classList.toggle('port-no-link', !hasLinks);
 
-    const CHECK_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="pfBadgeGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="#a855f7"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><path d="M12 2C13.5 2 14.2 3.5 15.5 4C16.8 4.5 18.5 3.8 19.3 4.7C20.2 5.5 19.5 7.2 20 8.5C20.5 9.8 22 10.5 22 12C22 13.5 20.5 14.2 20 15.5C19.5 16.8 20.2 18.5 19.3 19.3C18.5 20.2 16.8 19.5 15.5 20C14.2 20.5 13.5 22 12 22C10.5 22 9.8 20.5 8.5 20C7.2 19.5 5.5 20.2 4.7 19.3C3.8 18.5 4.5 16.8 4 15.5C3.5 14.2 2 13.5 2 12C2 10.5 3.5 9.8 4 8.5C4.5 7.2 3.8 5.5 4.7 4.7C5.5 3.8 7.2 4.5 8.5 4C9.8 3.5 10.5 2 12 2Z" fill="url(#pfBadgeGrad)"/><path d="M8.5 12.5L11 15L15.5 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const CHECK_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2C13.5 2 14.2 3.5 15.5 4C16.8 4.5 18.5 3.8 19.3 4.7C20.2 5.5 19.5 7.2 20 8.5C20.5 9.8 22 10.5 22 12C22 13.5 20.5 14.2 20 15.5C19.5 16.8 20.2 18.5 19.3 19.3C18.5 20.2 16.8 19.5 15.5 20C14.2 20.5 13.5 22 12 22C10.5 22 9.8 20.5 8.5 20C7.2 19.5 5.5 20.2 4.7 19.3C3.8 18.5 4.5 16.8 4 15.5C3.5 14.2 2 13.5 2 12C2 10.5 3.5 9.8 4 8.5C4.5 7.2 3.8 5.5 4.7 4.7C5.5 3.8 7.2 4.5 8.5 4C9.8 3.5 10.5 2 12 2Z" fill="#1F9D63"/><path d="M8.5 12.5L11 15L15.5 9" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const WARN_ICON   = '!';
     const LINK_ICON = '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
 
@@ -792,10 +792,10 @@ function renderPortfolioItemV2(list, p, pi, allProfiles, profileIdx, autoOpen) {
         tip = document.createElement('div');
         tip.style.cssText =
           'position:fixed;z-index:99999;pointer-events:none;' +
-          'background:#1a1830;border:1px solid rgba(250,204,21,.28);' +
-          'color:rgba(240,238,255,.78);font-size:11px;font-weight:500;line-height:1.5;' +
+          'background:#14161A;border:1px solid #14161A;' +
+          'color:#FFFFFF;font-size:12px;font-weight:500;line-height:1.5;' +
           'padding:8px 12px;border-radius:8px;max-width:240px;' +
-          'box-shadow:0 6px 20px rgba(0,0,0,.45);';
+          'box-shadow:0 1px 2px rgba(20,22,26,.06), 0 4px 16px rgba(20,22,26,.06);';
         tip.textContent = 'Missing URL, add this project\'s link to your Upwork portfolio, then re-sync.';
 
         // Arrow pointing down toward the icon
@@ -804,9 +804,9 @@ function renderPortfolioItemV2(list, p, pi, allProfiles, profileIdx, autoOpen) {
           'position:absolute;bottom:-5px;left:50%;' +
           'transform:translateX(-50%) rotate(45deg);' +
           'width:8px;height:8px;' +
-          'background:#1a1830;' +
-          'border-right:1px solid rgba(250,204,21,.28);' +
-          'border-bottom:1px solid rgba(250,204,21,.28);';
+          'background:#14161A;' +
+          'border-right:1px solid #14161A;' +
+          'border-bottom:1px solid #14161A;';
         tip.appendChild(arrow);
         document.body.appendChild(tip);
 
@@ -832,7 +832,7 @@ function renderPortfolioItemV2(list, p, pi, allProfiles, profileIdx, autoOpen) {
     ).join('');
     const skillsHtml = skills.length
       ? skills.map(s => '<span class="port-v2-skill-tag">' + _esc(s) + '</span>').join('')
-      : '<span style="font-size:10.5px;color:rgba(240,238,234,.25)">Sync from Upwork profile to populate.</span>';
+      : '<span style="font-size:11.5px;color:var(--ink-2)">Sync from Upwork profile to populate.</span>';
 
     item.innerHTML =
       '<div class="port-v2-edit-hdr">' +
@@ -969,7 +969,7 @@ export function renderProfileCard(container, profile, idx, allProfiles, primaryP
         <div class="pr-av pr-av-pending"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
         <div class="pr-info">
           <div class="pr-name-row">
-            <span class="pr-name" style="color:rgba(240,238,234,.38);font-size:15px">Not synced yet</span>
+            <span class="pr-name" style="color:var(--ink-2);font-size:15px">Not synced yet</span>
           </div>
           <div class="pr-meta" style="font-style:italic">${profile.url || ''}</div>
           <div class="pr-acts">
@@ -982,11 +982,11 @@ export function renderProfileCard(container, profile, idx, allProfiles, primaryP
         </div>
       </div>
       <div style="padding:28px 22px;text-align:center;border-top:1px solid var(--border)">
-        <div style="width:44px;height:44px;border-radius:13px;background:rgba(255,255,255,.03);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(240,238,234,.12)" stroke-width="1.5" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <div style="width:44px;height:44px;border-radius:13px;background:var(--surface-muted);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;margin:0 auto 12px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B6F76" stroke-width="1.5" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </div>
-        <div style="font-size:13px;font-weight:700;color:rgba(240,238,234,.25);margin-bottom:5px">No data yet</div>
-        <div style="font-size:11.5px;color:rgba(240,238,234,.15);line-height:1.7;max-width:300px;margin:0 auto">Click <strong style="color:rgba(240,238,234,.28)">Open &amp; Sync</strong> above, then click the "${isAgency ? 'Sync' : 'Sync Profile'}" pill in the bottom-right corner of the page.</div>
+        <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:5px">No data yet</div>
+        <div style="font-size:13px;color:var(--ink-2);line-height:1.6;max-width:300px;margin:0 auto">Click <strong style="color:var(--ink)">Open &amp; Sync</strong> above, then click the "${isAgency ? 'Sync' : 'Sync Profile'}" pill in the bottom-right corner of the page.</div>
       </div>`;
     card.querySelector(`#open-pending-${idx}`)?.addEventListener('click', () => chrome.tabs.create({ url: profile.url }));
     card.querySelector(`#btn-primary-${idx}`)?.addEventListener('click', () => {
@@ -1032,8 +1032,8 @@ export function renderProfileCard(container, profile, idx, allProfiles, primaryP
           <span class="pr-name">${profile.name || 'Unknown'}</span>
           ${isPrimary ? '<span class="badge-primary">Primary</span>' : ''}
         </div>
-        ${metaTitle ? `<div class="pr-meta" style="color:#9199ab;font-size:13.5px;margin-bottom:3px">${metaTitle}</div>` : ''}
-        ${metaSub ? `<div class="pr-meta" style="font-size:11px;color:rgba(240,238,255,.32);letter-spacing:.01em">${metaSub}</div>` : ''}
+        ${metaTitle ? `<div class="pr-meta" style="color:var(--ink);font-size:14px;margin-bottom:3px">${metaTitle}</div>` : ''}
+        ${metaSub ? `<div class="pr-meta" style="font-size:12px;color:var(--ink-2);letter-spacing:.01em">${metaSub}</div>` : ''}
         ${!isPrimary && validProfiles.length > 1 ? `<button class="btn-make-primary" id="btn-primary-${idx}">Make this profile primary</button>` : ''}
       </div>
       <div class="pr-hdr-right">
@@ -1084,8 +1084,8 @@ export function renderProfileCard(container, profile, idx, allProfiles, primaryP
       <div class="st-group-desc" style="margin-top:4px;margin-bottom:0;font-size:10.5px">Matches projects to each job by skills, referencing the most relevant ones in your cover letter.</div>
     </div>
     <div class="pi-list" id="port-list-${idx}"></div>
-    ${!portfolios.length ? '<div style="font-size:11.5px;color:rgba(240,238,234,.2);padding:12px 0;font-style:italic">No portfolio items — sync to import from Upwork.</div>' : ''}
-    ${portfolios.length > 0 && portsOk === 0 ? `<div style="margin:10px 0 4px;padding:9px 12px;background:rgba(250,204,21,.04);border:1px solid rgba(250,204,21,.15);border-radius:8px;font-size:11px;color:rgba(250,204,21,.55);line-height:1.55">No URLs added — go to your Upwork profile, add portfolio links there, then re-sync.</div>` : ''}
+    ${!portfolios.length ? '<div style="font-size:13px;color:var(--ink-2);padding:12px 0;font-style:italic">No portfolio items — sync to import from Upwork.</div>' : ''}
+    ${portfolios.length > 0 && portsOk === 0 ? `<div style="margin:10px 0 4px;padding:9px 12px;background:var(--warn-soft);border:1px solid var(--warn-border);border-radius:var(--radius);font-size:12px;color:var(--warn-text);line-height:1.55">No URLs added — go to your Upwork profile, add portfolio links there, then re-sync.</div>` : ''}
   `;
   card.appendChild(portSection);
   container.appendChild(card);
@@ -1238,14 +1238,14 @@ export async function renderProfilesPage() {
     addCard.innerHTML = '<span class="pr-add-icon" style="font-size:22px;font-weight:300;line-height:1">+</span><span class="pr-add-lbl">Add profile</span>';
 
     addPanel.innerHTML = `
-      <div style="background:var(--bg2);border:1px solid rgba(168,85,247,.25);border-radius:16px;padding:22px 24px">
-        <div style="font-size:13px;font-weight:700;color:rgba(240,238,255,.75);margin-bottom:4px">Add Upwork profile</div>
-        <div style="font-size:12px;color:rgba(240,238,255,.3);margin-bottom:16px">Paste your Upwork freelancer <em>or</em> agency profile URL — Snag AI detects which one automatically. After saving, open it and click the sync pill to read your data.</div>
+      <div style="background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:var(--radius-card);padding:22px 24px">
+        <div style="font-size:15px;font-weight:600;color:var(--ink);margin-bottom:4px">Add Upwork profile</div>
+        <div style="font-size:13px;color:var(--ink-2);margin-bottom:16px">Paste your Upwork freelancer <em>or</em> agency profile URL — Snag AI detects which one automatically. After saving, open it and click the sync pill to read your data.</div>
         <div style="display:flex;gap:8px;align-items:center">
           <input id="pr-new-url-inp" type="url" placeholder="https://www.upwork.com/freelancers/~... or /agencies/..."
-            style="flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:9px 18px;color:#f0eeff;font-size:12.5px;font-family:inherit;outline:none;min-width:0;transition:border-color .15s">
-          <button id="pr-new-url-save" style="padding:9px 22px;border-radius:999px;background:var(--grad-brand);color:#fff;font-size:12.5px;font-weight:700;border:none;cursor:pointer;font-family:inherit;flex-shrink:0">Save</button>
-          <button id="pr-new-url-cancel" style="padding:8px 16px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,.1);color:rgba(240,238,255,.4);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;flex-shrink:0">Cancel</button>
+            style="flex:1;background:var(--surface-muted);border:1px solid var(--border);border-radius:var(--radius);padding:9px 14px;color:var(--ink);font-size:12.5px;font-family:inherit;outline:none;min-width:0;transition:border-color .15s">
+          <button id="pr-new-url-save" style="padding:9px 22px;border-radius:var(--radius);background:var(--accent);color:var(--ink);font-size:13px;font-weight:600;border:none;cursor:pointer;font-family:inherit;flex-shrink:0">Save</button>
+          <button id="pr-new-url-cancel" style="padding:8px 16px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;flex-shrink:0">Cancel</button>
         </div>
       </div>`;
 
@@ -1267,7 +1267,7 @@ export async function renderProfilesPage() {
       const url = (inp?.value || '').trim();
       const ok  = await registerProfileUrl(url);
       if (!ok) {
-        if (inp) { inp.style.borderColor = 'rgba(248,113,113,.5)'; setTimeout(() => inp.style.borderColor = '', 2000); }
+        if (inp) { inp.style.borderColor = 'var(--danger)'; setTimeout(() => inp.style.borderColor = '', 2000); }
         return;
       }
       renderProfilesPage();

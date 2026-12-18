@@ -122,16 +122,16 @@ window.SnagAI.renderProposal = function(data) {
           <div class="sn-score-item">
             <div class="sn-score-row">
               <span class="sn-score-name">Win probability</span>
-              <span class="sn-score-pct" style="color:${wp.probScore>=70?'#4ade80':wp.probScore>=45?'#facc15':'#f87171'}">${wp.probScore}%</span>
+              <span class="sn-score-pct" style="color:#14161A">${wp.probScore}%</span>
             </div>
-            <div class="sn-bar-track"><div class="sn-bar-fill" style="width:${wp.probScore}%;background:${wp.probScore>=70?'#4ade80':wp.probScore>=45?'#facc15':'#f87171'}"></div></div>
+            <div class="sn-bar-track"><div class="sn-bar-fill" style="width:${wp.probScore}%;background:#FF5A1F"></div></div>
           </div>
           <div class="sn-score-item" style="margin-bottom:0">
             <div class="sn-score-row">
               <span class="sn-score-name">Profile match</span>
-              <span class="sn-score-pct" style="color:${wp.matchScore>=70?'#4ade80':wp.matchScore>=45?'#e8a020':'#f87171'}">${wp.matchScore}%</span>
+              <span class="sn-score-pct" style="color:#FF5A1F;font-size:26px">${wp.matchScore}%</span>
             </div>
-            <div class="sn-bar-track"><div class="sn-bar-fill" style="width:${wp.matchScore}%;background:${wp.matchScore>=70?'#4ade80':wp.matchScore>=45?'#e8a020':'#f87171'}"></div></div>
+            <div class="sn-bar-track"><div class="sn-bar-fill" style="width:${wp.matchScore}%;background:#FF5A1F"></div></div>
           </div>
         </div>
 
@@ -142,8 +142,10 @@ window.SnagAI.renderProposal = function(data) {
             Writing tips
           </div>
           ${callouts.map(c => {
-            const col = c.type==='ok' ? '#4ade80' : c.type==='warn' ? '#facc15' : '#f87171';
-            return '<div class="sn-callout-row"><span class="sn-callout-dot" style="background:'+col+'"></span><span class="sn-callout-txt">'+SnagAI.esc(c.text)+'</span></div>';
+            const col = c.type==='ok' ? '#1F9D63' : c.type==='warn' ? '#B7791F' : '#D93A2B';
+            // Risk items wrap their key phrase in {{…}} — show it as emphasis, not raw braces.
+            const txt = SnagAI.esc(c.text).replace(/\{\{(.+?)\}\}/g, '<span class="sn-callout-hl">$1</span>');
+            return '<div class="sn-callout-row"><span class="sn-callout-dot" style="background:'+col+'"></span><span class="sn-callout-txt">'+txt+'</span></div>';
           }).join('')}
         </div>` : ''}
 

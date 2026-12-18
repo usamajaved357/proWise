@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="sn-theme">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="128x128" href="assets/logo.png">
 <link rel="apple-touch-icon" href="assets/logo.png">
-<meta name="theme-color" content="#07090f">
+<meta name="theme-color" content="#FAFAF7">
 
 <!-- Open Graph -->
 <meta property="og:type" content="website">
@@ -29,11 +29,12 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Loaded non-render-blocking: fetched at low priority via media="print", then
-     swapped to media="all" once ready, instead of blocking first paint on the
-     font CSS round-trip. The noscript fallback covers JS-disabled visitors. -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"></noscript>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="signal-tokens.css">
+<link rel="stylesheet" href="site.css">
+<script>document.documentElement.classList.add('js')</script>
 
 <script type="application/ld+json">
 {
@@ -99,83 +100,6 @@
   ]
 }
 </script>
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #07090f; }
-  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
-  .no-scrollbar::-webkit-scrollbar { display: none; }
-  .reviews-arrow:hover { transform: translateY(-50%) scale(1.08); box-shadow: 0 14px 30px -8px rgba(168,85,247,0.65); }
-  .msg-bot { position: relative; background: #151922; border: 1px solid #242938; border-radius: 15px 15px 15px 4px; }
-  .msg-bot::after { content: ''; position: absolute; left: -6px; bottom: 0; width: 12px; height: 12px; background: #151922; border-left: 1px solid #242938; border-bottom: 1px solid #242938; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-  .msg-user { position: relative; background: #6D5AE6; border-radius: 15px 15px 4px 15px; }
-  .msg-user::after { content: ''; position: absolute; right: -6px; bottom: 0; width: 12px; height: 12px; background: #6D5AE6; clip-path: polygon(0 0, 100% 100%, 0 100%); }
-  .support-chip { background: #151922; border: 1px solid #242938; color: #C6CBDA; }
-  .support-chip:hover { border-color: #2DD4BF; color: #5EEAD4; }
-  .support-chip.ghost { background: transparent; border: 1px dashed #2A3040; color: #7A8194; }
-  .support-option-row { background: #10141F; border: 1px solid #1D2230; color: #E7E9F0; }
-  .support-option-row:hover:not(:disabled) { border-color: #2DD4BF; background: #131826; }
-  .support-option-row.agent { background: transparent; border: 1px solid #2A3040; color: #9199AB; align-self: center; }
-  .support-option-row.agent:hover:not(:disabled) { border-color: #5EEAD4; color: #5EEAD4; }
-  .emoji-tag { margin-right: 7px; }
-  @keyframes bubbleIn { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-  @keyframes launcherPop { from { opacity: 0; transform: translateY(16px) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
-  @keyframes msgDot { 0%, 15%, 100% { transform: translateY(0); opacity: 0.4; } 7% { transform: translateY(-4px); opacity: 1; } }
-  .msg-bot2 { position: relative; z-index: 0; background: #26262B; color: #E9EAEF; border-radius: 16px; font-family: 'Plus Jakarta Sans', sans-serif; animation: bubbleIn 0.22s ease both; }
-  .msg-bot2::before { content: ''; position: absolute; z-index: -1; bottom: -2px; left: -4px; width: 16px; height: 16px; background: #26262B; border-bottom-right-radius: 12px; }
-  .msg-bot2::after { content: ''; position: absolute; z-index: -1; bottom: -2px; left: -9px; width: 9px; height: 16px; background: #0B0E17; border-bottom-right-radius: 8px; }
-  .msg-user2 { position: relative; z-index: 0; background: #A855F7; color: #fff; border-radius: 16px; font-family: 'Plus Jakarta Sans', sans-serif; animation: bubbleIn 0.22s ease both; }
-  .msg-user2::before { content: ''; position: absolute; z-index: -1; bottom: -2px; right: -4px; width: 16px; height: 16px; background: #A855F7; border-bottom-left-radius: 12px; }
-  .msg-user2::after { content: ''; position: absolute; z-index: -1; bottom: -2px; right: -9px; width: 9px; height: 16px; background: #0B0E17; border-bottom-left-radius: 8px; }
-  .support-topic-row { display: flex; align-items: center; gap: 9px; width: 100%; box-sizing: border-box; text-align: left; padding: 6px 10px; border-radius: 999px; background: #12151F; border: 1px solid #1C2130; color: #EDEFF5; font-size: 11.5px; font-weight: 400; font-family: 'Plus Jakarta Sans', sans-serif; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
-  .support-topic-row:hover { border-color: #2DD4BF; background: #151a28; }
-  html { scroll-behavior: smooth; }
-  ::selection { background: rgba(168,85,247,0.35); }
-  a { color: #C084FC; }
-  a:hover { color: #E0C3FF; }
-  #sn-nav {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    width: 100%;
-    z-index: 100;
-    background: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    border-bottom: 1px solid transparent;
-    transition: transform 0.35s ease, background 0.3s ease, backdrop-filter 0.3s ease;
-    transform: translateY(0);
-  }
-  #sn-nav.sn-nav-hidden { transform: translateY(-100%); }
-  #sn-nav.sn-nav-scrolled {
-    background: rgba(7,9,15,0.72);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid rgba(255,255,255,0.06);
-  }
-  #sn-nav-glow { position: absolute; inset: 0; z-index: -1; overflow: hidden; opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
-  #sn-nav.sn-nav-scrolled #sn-nav-glow { opacity: 1; }
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-  @keyframes floatSlow { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
-  @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-  @keyframes pulseGlow { 0%,100% { opacity: 0.55; } 50% { opacity: 1; } }
-  @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-  @keyframes scrollFade { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
-  @keyframes typingDot { 0%, 80%, 100% { opacity: 0.35; transform: translateY(0) scale(0.85); } 40% { opacity: 1; transform: translateY(-3px) scale(1); } }
-  @keyframes msgDot { 0%, 15%, 100% { transform: translateY(0); opacity: 0.4; } 7% { transform: translateY(-4px); opacity: 1; } }
-  @keyframes supportBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-  .faq-answer { display: none; font-size: 14px; color: #9199AB; line-height: 1.7; margin-top: 14px; }
-  .faq-item.open .faq-answer { display: block; }
-  .faq-item.open .faq-chevron { transform: rotate(180deg); }
-  @media (max-width: 860px) {
-    header nav { display: none !important; }
-    section[data-screen-label="Hero"] h1 { font-size: 38px !important; }
-    section[data-screen-label="Hero"] div[style*="grid-template-columns: 1.1fr 1fr"] { grid-template-columns: 1fr !important; }
-    section#features .fx-row { grid-template-columns: 1fr !important; }
-    section#features .fx-row > div { order: unset !important; }
-    section#how-it-works > div[style*="grid-template-columns: 1.1fr 1fr"] { grid-template-columns: 1fr !important; }
-    section#pricing > div[style*="repeat(3, 1fr)"] { grid-template-columns: 1fr !important; }
-    footer { flex-direction: column; align-items: flex-start !important; }
-  }
-</style>
 <script src="config.js"></script>
 <script>
 
@@ -210,9 +134,9 @@
   };
   const PLAN_LABELS = { starter: 'Basic', pro: 'Pro', agency: 'Agency' };
   const PLAN_BADGE_STYLES = {
-    starter: { color: '#5EEAD4', background: 'rgba(94,234,212,0.14)' },
-    pro:     { color: '#C084FC', background: 'rgba(168,85,247,0.16)' },
-    agency:  { color: '#F5A9C7', background: 'rgba(236,72,153,0.14)' }
+    starter: { color: '#14161A', background: '#F2F1EC' },
+    pro:     { color: '#8A2A0B', background: '#FFE9DF' },
+    agency:  { color: '#14161A', background: '#F2F1EC' }
   };
 
   async function openPaddleCheckout(plan) {
@@ -230,7 +154,7 @@
         frameTarget: 'paddle-checkout-frame',
         frameInitialHeight: '450',
         frameStyle: 'width:100%;min-width:286px;background-color:transparent;border:none;',
-        theme: 'dark',
+        theme: 'light',
         locale: 'en'
       }
     });
@@ -270,7 +194,7 @@
     const toast = document.getElementById('review-toast');
     const icon  = document.getElementById('review-toast-icon');
     const label = document.getElementById('review-toast-text');
-    const color = kind === 'error' ? '#F87171' : '#34D399';
+    const color = kind === 'error' ? '#D93A2B' : '#1F9D63';
     icon.innerHTML = kind === 'error'
       ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="${color}" stroke-width="1.6"></circle><path d="M12 8V13" stroke="${color}" stroke-width="1.8" stroke-linecap="round"></path><circle cx="12" cy="16" r="1" fill="${color}"></circle></svg>`
       : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="${color}" stroke-width="1.6"></circle><path d="M8 12.5L10.5 15L16 9" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
@@ -338,8 +262,8 @@
   function starIconHTML(filled) {
     const path = 'M12 2.5L14.9 8.6L21.6 9.5L16.8 14.1L18 20.8L12 17.6L6 20.8L7.2 14.1L2.4 9.5L9.1 8.6L12 2.5Z';
     return filled
-      ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="#F5B95E"><path d="${path}"></path></svg>`
-      : `<svg width="14" height="14" viewBox="0 0 24 24" fill="rgba(245,185,94,0.12)" stroke="#F5B95E" stroke-width="1.4"><path d="${path}"></path></svg>`;
+      ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="#14161A"><path d="${path}"></path></svg>`
+      : `<svg width="14" height="14" viewBox="0 0 24 24" fill="#E6E4DE" stroke="#14161A" stroke-width="1.4"><path d="${path}"></path></svg>`;
   }
 
   function reviewCardHTML(r) {
@@ -350,17 +274,17 @@
     const safeTitle = escapeHTML(r.title) || 'Snag AI Customer';
     const initials  = String(r.name || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
     return `
-      <div style="width: 320px; flex-shrink: 0; border-radius: 16px; background: #0B0E17; border: 1px solid #171B26; padding: 22px 24px;">
+      <div style="width: 320px; flex-shrink: 0; border-radius: 16px; background: #FFFFFF; border: 1px solid #E6E4DE; padding: 22px 24px;">
         <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 14px;">
           <div style="display: flex; gap: 3px;">${stars}</div>
-          <span style="font-size: 12.5px; font-weight: 700; color: #C6CBDA;">${r.rating}.0</span>
+          <span style="font-size: 12.5px; font-weight: 700; color: #14161A;">${r.rating}.0</span>
         </div>
-        <div style="font-size: 13.5px; color: #C6CBDA; line-height: 1.65; margin-bottom: 18px; min-height: 84px;">"${safeText}"</div>
+        <div style="font-size: 13.5px; color: #14161A; line-height: 1.65; margin-bottom: 18px; min-height: 84px;">"${safeText}"</div>
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #2DD4BF, #A855F7); display: flex; align-items: center; justify-content: center; font-family: 'Sora', sans-serif; font-size: 12.5px; font-weight: 700; color: #fff; flex-shrink: 0;">${initials}</div>
+          <div style="width: 34px; height: 34px; border-radius: 50%; background: #14161A; display: flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 700; color: #fff; flex-shrink: 0;">${initials}</div>
           <div>
-            <div style="font-size: 13.5px; font-weight: 700; color: #F5F6FA;">${safeName}</div>
-            <div style="font-size: 12px; color: #6B7284;">${safeTitle}</div>
+            <div style="font-size: 13.5px; font-weight: 700; color: #14161A;">${safeName}</div>
+            <div style="font-size: 12px; color: #6B6F76;">${safeTitle}</div>
           </div>
         </div>
       </div>`;
@@ -371,7 +295,7 @@
     const heading  = document.getElementById('reviews-cta-heading');
     const subtext  = document.getElementById('reviews-cta-subtext');
     if (!stars || !heading || !subtext) return;
-    stars.style.color = hasReviews ? '#F5B95E' : '#3A4054';
+    stars.style.color = hasReviews ? '#14161A' : '#E6E4DE';
     heading.textContent = hasReviews ? 'Using Snag AI? Share your experience' : 'No reviews yet';
     subtext.style.fontSize = hasReviews ? '13px' : '14.5px';
     subtext.textContent = hasReviews
@@ -492,12 +416,12 @@
     other: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 8.6 8.6 0 0 1-3.3-.7L3 20l1-4.8a8.4 8.4 0 0 1-.9-3.7A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"></path></svg>'
   };
   const SUPPORT_ICON_COLORS = {
-    billing:   ['rgba(45,212,191,0.14)',  '#5EEAD4'],
-    account:   ['rgba(168,85,247,0.14)',  '#C084FC'],
-    proposals: ['rgba(236,72,153,0.14)',  '#F5A9C7'],
-    audits:    ['rgba(59,130,246,0.14)',  '#93C5FD'],
-    bug:       ['rgba(248,113,113,0.14)', '#FCA5A5'],
-    other:     ['rgba(139,146,171,0.14)', '#C5CAD9']
+    billing:   ['#F2F1EC', '#14161A'],
+    account:   ['#F2F1EC', '#14161A'],
+    proposals: ['#F2F1EC', '#14161A'],
+    audits:    ['#F2F1EC', '#14161A'],
+    bug:       ['#F2F1EC', '#14161A'],
+    other:     ['#F2F1EC', '#14161A']
   };
 
   const SUPPORT_TREE = {
@@ -598,13 +522,13 @@
     preview.style.display = 'flex';
     preview.style.flexWrap = 'wrap';
     preview.innerHTML = supportPendingAttachments.map((a, i) => `
-      <div style="display: flex; align-items: center; gap: 8px; background: #10141F; border: 1px solid #232838; border-radius: 12px; padding: 5px 8px; max-width: 100%;">
+      <div style="display: flex; align-items: center; gap: 8px; background: #F2F1EC; border: 1px solid #E6E4DE; border-radius: 12px; padding: 5px 8px; max-width: 100%;">
         <img src="${a.dataUrl}" alt="" style="width: 30px; height: 30px; border-radius: 7px; object-fit: cover; flex-shrink: 0;">
         <div style="min-width: 0;">
-          <div style="font-size: 11px; color: #E7E9F0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px;">${a.name}</div>
-          <div style="font-size: 10px; color: #7A8194;">${formatBytes(a.size)}</div>
+          <div style="font-size: 11px; color: #14161A; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px;">${a.name}</div>
+          <div style="font-size: 10px; color: #6B6F76;">${formatBytes(a.size)}</div>
         </div>
-        <button data-remove-index="${i}" aria-label="Remove attachment" style="flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; border: none; cursor: pointer; background: rgba(239,68,68,0.14); color: #F87171; display: flex; align-items: center; justify-content: center; margin-left: 2px;">
+        <button data-remove-index="${i}" aria-label="Remove attachment" style="flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; border: none; cursor: pointer; background: #FBE7E4; color: #D93A2B; display: flex; align-items: center; justify-content: center; margin-left: 2px;">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"></path></svg>
         </button>
       </div>`).join('');
@@ -658,7 +582,7 @@
     err.textContent = text;
     err.style.display = 'block';
     const field = document.getElementById('support-inline-field');
-    if (field) { field.style.border = '1px solid #F87171'; field.focus(); }
+    if (field) { field.style.border = '1px solid #D93A2B'; field.focus(); }
     scrollThreadToBottom();
   }
 
@@ -698,7 +622,7 @@
       return `<button class="support-topic-row" data-topic="${id}">
         <span style="width: 24px; height: 24px; border-radius: 50%; background: ${bg}; color: ${color}; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">${SUPPORT_ICONS[id]}</span>
         <span style="flex: 1;">${SUPPORT_TREE[id].label}</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#454C60" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M9 6l6 6-6 6"></path></svg>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6B6F76" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M9 6l6 6-6 6"></path></svg>
       </button>`;
     }).join('');
     list.querySelectorAll('button').forEach(btn => { btn.onclick = () => selectSupportTopic(btn.dataset.topic); });
@@ -715,10 +639,10 @@
     const thread = document.getElementById('support-thread');
     const row = document.createElement('div');
     row.style.cssText = 'display: flex; justify-content: flex-start;';
-    row.innerHTML = `<div style="background: #26262B; padding: 7px 11px; border-radius: 12px; display: flex; align-items: center; gap: 4px;">
-      <span style="width: 5px; height: 5px; border-radius: 50%; background: #6B7284; animation: msgDot 1.2s ease-in-out infinite;"></span>
-      <span style="width: 5px; height: 5px; border-radius: 50%; background: #6B7284; animation: msgDot 1.2s ease-in-out 0.15s infinite;"></span>
-      <span style="width: 5px; height: 5px; border-radius: 50%; background: #6B7284; animation: msgDot 1.2s ease-in-out 0.3s infinite;"></span>
+    row.innerHTML = `<div style="background: #F2F1EC; padding: 7px 11px; border-radius: 12px; display: flex; align-items: center; gap: 4px;">
+      <span style="width: 5px; height: 5px; border-radius: 50%; background: #6B6F76; animation: msgDot 1.2s ease-in-out infinite;"></span>
+      <span style="width: 5px; height: 5px; border-radius: 50%; background: #6B6F76; animation: msgDot 1.2s ease-in-out 0.15s infinite;"></span>
+      <span style="width: 5px; height: 5px; border-radius: 50%; background: #6B6F76; animation: msgDot 1.2s ease-in-out 0.3s infinite;"></span>
     </div>`;
     thread.appendChild(row);
     scrollThreadToBottom();
@@ -748,7 +672,7 @@
       img.src = a.dataUrl;
       img.alt = a.name;
       img.title = `${a.name} (${formatBytes(a.size)})`;
-      img.style.cssText = 'width: 52px; height: 52px; border-radius: 10px; object-fit: cover; border: 1px solid #232838; flex-shrink: 0;';
+      img.style.cssText = 'width: 52px; height: 52px; border-radius: 10px; object-fit: cover; border: 1px solid #E6E4DE; flex-shrink: 0;';
       row.appendChild(img);
     });
     thread.appendChild(row);
@@ -779,8 +703,8 @@
     wrap.style.cssText = 'display: flex; flex-direction: column; gap: 5px; align-self: stretch; margin: 2px 0;';
     options.forEach(opt => {
       const btn = document.createElement('button');
-      btn.style.cssText = "display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; box-sizing: border-box; text-align: left; padding: 6px 11px; border-radius: 999px; background: #10141F; border: 1px solid #1E2330; color: #C5CAD9; font-size: 11px; font-weight: 500; font-family: 'Plus Jakarta Sans', sans-serif; cursor: pointer;";
-      btn.innerHTML = `<span>${opt.label}</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#565D70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M9 6l6 6-6 6"></path></svg>`;
+      btn.style.cssText = "display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; box-sizing: border-box; text-align: left; padding: 6px 11px; border-radius: 999px; background: #F2F1EC; border: 1px solid #E6E4DE; color: #C5CAD9; font-size: 11px; font-weight: 500; font-family: 'Inter', sans-serif; cursor: pointer;";
+      btn.innerHTML = `<span>${opt.label}</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#6B6F76" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M9 6l6 6-6 6"></path></svg>`;
       btn.onclick = () => { wrap.querySelectorAll('button').forEach(b => { b.disabled = true; b.style.opacity = '0.5'; b.style.cursor = 'default'; }); opt.onClick(); };
       wrap.appendChild(btn);
     });
@@ -796,8 +720,8 @@
     options.forEach(opt => {
       const btn = document.createElement('button');
       btn.style.cssText = isConnect
-        ? "display: flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: linear-gradient(135deg, #A855F7, #EC4899); border: none; color: #fff; font-size: 10px; font-weight: 600; font-family: 'Plus Jakarta Sans', sans-serif; cursor: pointer; box-shadow: 0 8px 18px -8px rgba(236,72,153,0.5);"
-        : "display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #171B26; border: 1px solid #262C3C; color: #E7E9F0; font-size: 10px; font-weight: 500; font-family: 'Plus Jakarta Sans', sans-serif; cursor: pointer;";
+        ? "display: flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: #14161A; border: none; color: #fff; font-size: 10px; font-weight: 600; font-family: 'Inter', sans-serif; cursor: pointer; box-shadow: 0 8px 18px -8px rgba(20,22,26,0.18);"
+        : "display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #E6E4DE; border: 1px solid #E6E4DE; color: #14161A; font-size: 10px; font-weight: 500; font-family: 'Inter', sans-serif; cursor: pointer;";
       if (opt.icon) {
         btn.innerHTML = `<span style="display:flex; flex-shrink:0;">${opt.icon}</span><span>${opt.label}</span>`;
       } else {
@@ -821,13 +745,13 @@
     const isEmail = mode === 'email';
     row.style.alignItems = 'flex-end';
     const attachButtonHtml = isEmail ? '' : `
-      <button id="support-attach-btn" type="button" aria-label="Attach an image" style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #232838; background: #10141F; color: #9BA2B5; cursor: pointer; display: flex; align-items: center; justify-content: center;">${ATTACH_ICON}</button>
+      <button id="support-attach-btn" type="button" aria-label="Attach an image" style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #E6E4DE; background: #F2F1EC; color: #6B6F76; cursor: pointer; display: flex; align-items: center; justify-content: center;">${ATTACH_ICON}</button>
       <input id="support-attach-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple style="display: none;">`;
     row.innerHTML = attachButtonHtml + (isEmail
-      ? `<input id="support-inline-field" type="email" placeholder="you@example.com" style="flex: 1; min-width: 0; padding: 9px 13px; border-radius: 999px; background: #10141F; border: 1px solid #232838; color: #F5F6FA; font-size: 12px; font-family: 'Plus Jakarta Sans', sans-serif; outline: none;">`
-      : `<textarea id="support-inline-field" rows="1" placeholder="What's going on?" style="flex: 1; min-width: 0; max-height: 96px; padding: 9px 13px; border-radius: 18px; background: #10141F; border: 1px solid #232838; color: #F5F6FA; font-size: 12px; font-family: 'Plus Jakarta Sans', sans-serif; outline: none; resize: none; overflow-y: hidden; line-height: 1.4;"></textarea>`);
+      ? `<input id="support-inline-field" type="email" placeholder="you@example.com" style="flex: 1; min-width: 0; padding: 9px 13px; border-radius: 999px; background: #F2F1EC; border: 1px solid #E6E4DE; color: #14161A; font-size: 12px; font-family: 'Inter', sans-serif; outline: none;">`
+      : `<textarea id="support-inline-field" rows="1" placeholder="What's going on?" style="flex: 1; min-width: 0; max-height: 96px; padding: 9px 13px; border-radius: 18px; background: #F2F1EC; border: 1px solid #E6E4DE; color: #14161A; font-size: 12px; font-family: 'Inter', sans-serif; outline: none; resize: none; overflow-y: hidden; line-height: 1.4;"></textarea>`);
     row.innerHTML += `
-      <button id="support-inline-send" aria-label="Send" style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer; background: linear-gradient(135deg, #2DD4BF, #A855F7); display: flex; align-items: center; justify-content: center;">
+      <button id="support-inline-send" aria-label="Send" style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer; background: #FF5A1F; display: flex; align-items: center; justify-content: center;">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M3 20l18-8L3 4v6l12 2-12 2v6z"></path></svg>
       </button>`;
     row.style.display = 'flex';
@@ -844,7 +768,7 @@
       attachFile.onchange = () => { handleAttachmentFiles(attachFile.files); attachFile.value = ''; };
     }
     field.addEventListener('input', () => {
-      field.style.border = '1px solid #232838';
+      field.style.border = '1px solid #E6E4DE';
       hideInlineError();
       if (!isEmail) {
         field.style.height = 'auto';
@@ -989,1102 +913,443 @@
 </script>
 </head>
 <body>
+<a class="sr-only" href="#main">Skip to content</a>
 
-<div style="background: #07090f; color: #E7E9F0; font-family: 'Manrope', sans-serif; position: relative; overflow: hidden;">
-
-  <!-- ambient background -->
-  <div style="position: fixed; inset: 0; pointer-events: none; z-index: 0; background:
-    radial-gradient(900px 600px at 10% -5%, rgba(45,212,191,0.09), transparent 60%),
-    radial-gradient(1000px 700px at 100% 10%, rgba(236,72,153,0.08), transparent 60%),
-    radial-gradient(1100px 800px at 50% 60%, rgba(168,85,247,0.06), transparent 60%);"></div>
-
-  <!-- hero background effect -->
-  <div style="position: absolute; top: 0; left: 0; right: 0; height: 1020px; pointer-events: none; z-index: 0; overflow: hidden;">
-    <div style="position: absolute; inset: 0; background-image:
-      linear-gradient(rgba(168,85,247,0.09) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(168,85,247,0.09) 1px, transparent 1px);
-      background-size: 56px 56px;
-      mask-image: radial-gradient(ellipse 1050px 680px at 50% 9%, black, transparent 72%);
-      -webkit-mask-image: radial-gradient(ellipse 1050px 680px at 50% 9%, black, transparent 72%);"></div>
-
-    <div style="position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,0.12) 1px, transparent 1px); background-size: 28px 28px;
-      mask-image: radial-gradient(ellipse 800px 520px at 50% 7%, black, transparent 70%);
-      -webkit-mask-image: radial-gradient(ellipse 800px 520px at 50% 7%, black, transparent 70%);"></div>
-
-    <div style="position: absolute; top: -280px; left: 50%; transform: translateX(-50%); width: 1060px; height: 720px; border-radius: 50%; background: radial-gradient(circle, rgba(168,85,247,0.3), transparent 62%); filter: blur(65px); animation: pulseGlow 7s ease-in-out infinite;"></div>
-    <div style="position: absolute; top: 50px; left: 3%; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(circle, rgba(45,212,191,0.22), transparent 68%); filter: blur(75px); animation: floatSlow 11s ease-in-out infinite;"></div>
-    <div style="position: absolute; top: 10px; right: 3%; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(circle, rgba(236,72,153,0.2), transparent 68%); filter: blur(75px); animation: floatSlow 13s ease-in-out infinite 1s;"></div>
-
-    <div style="position: absolute; top: -210px; left: 50%; transform: translateX(-50%); width: 820px; height: 820px; border-radius: 50%; border: 1px solid rgba(168,85,247,0.13);"></div>
-    <div style="position: absolute; top: -80px; left: 50%; transform: translateX(-50%); width: 620px; height: 620px; border-radius: 50%; border: 1px solid rgba(94,234,212,0.1);"></div>
-    <div style="position: absolute; top: 30px; left: 50%; transform: translateX(-50%); width: 440px; height: 440px; border-radius: 50%; border: 1px solid rgba(236,72,153,0.08);"></div>
-
-    <div style="position: absolute; inset: 0; background: linear-gradient(180deg, transparent 58%, #07090f 100%);"></div>
+<!-- NAV -->
+<header class="nav" id="sn-nav" data-screen-label="Nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
+      <img src="assets/logo.png" alt="" width="28" height="28">
+      <span>Snag AI</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a href="#reviews">Reviews</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="https://chromewebstore.google.com/detail/snag-ai-upwork-proposal-w/ofkoamemnfkojlpbdbpdfpampppgodde" target="_blank" rel="noopener">Add to Chrome</a>
   </div>
-
-  <!-- NAV -->
-  <header id="sn-nav" data-screen-label="Nav">
-    <div id="sn-nav-glow">
-      <div style="position: absolute; top: -220px; left: 50%; transform: translateX(-50%); width: 1000px; height: 420px; border-radius: 50%; background: radial-gradient(circle, rgba(168,85,247,0.35), transparent 65%); filter: blur(50px);"></div>
-      <div style="position: absolute; top: -180px; left: 10%; width: 420px; height: 340px; border-radius: 50%; background: radial-gradient(circle, rgba(45,212,191,0.25), transparent 68%); filter: blur(55px);"></div>
-      <div style="position: absolute; top: -180px; right: 10%; width: 420px; height: 340px; border-radius: 50%; background: radial-gradient(circle, rgba(236,72,153,0.22), transparent 68%); filter: blur(55px);"></div>
-    </div>
-    <div style="display: flex; align-items: center; justify-content: space-between; padding: 9px 28px; box-sizing: border-box;">
-      <a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" style="display: flex; align-items: center; gap: 6px; text-decoration: none; cursor: pointer;">
-        <div style="position: relative; width: 36px; height: 36px; flex-shrink: 0;">
-          <div style="position: absolute; left: 50%; top: 50%; width: 64%; height: 64%; transform: translate(-50%,-50%); border-radius: 50%; background: conic-gradient(from 200deg, #2DD4BF, #3B82F6 25%, #A855F7 55%, #EC4899 80%, #2DD4BF 100%);"></div>
-          <div style="position: absolute; inset: 25%; border-radius: 50%; background: #000;"></div>
-        </div>
-        <span style="font-family: 'Sora', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; color: #F5F6FA;">Snag AI</span>
-      </a>
-
-      <nav style="display: flex; align-items: center; gap: 30px;">
-        <a href="#features" style="font-size: 14px; font-weight: 600; color: #9199AB; text-decoration: none; position: relative;">Features</a>
-        <a href="#how-it-works" style="font-size: 14px; font-weight: 600; color: #9199AB; text-decoration: none; position: relative;">How it works</a>
-        <a href="#pricing" style="font-size: 14px; font-weight: 600; color: #9199AB; text-decoration: none; position: relative;">Pricing</a>
-        <a href="#faq" style="font-size: 14px; font-weight: 600; color: #9199AB; text-decoration: none; position: relative;">FAQ</a>
-        <a href="#reviews" style="font-size: 14px; font-weight: 600; color: #9199AB; text-decoration: none; position: relative;">Reviews</a>
-      </nav>
-
-      <div style="display: flex; align-items: center; gap: 14px;">
-        <a href="https://chromewebstore.google.com/detail/snag-ai-upwork-proposal-w/ofkoamemnfkojlpbdbpdfpampppgodde" target="_blank" rel="noopener" style="padding: 6px 15px; border-radius: 999px; background: linear-gradient(90deg, #2DD4BF, #A855F7, #EC4899); color: #fff; font-size: 12.5px; font-weight: 700; text-decoration: none; box-shadow: 0 6px 16px -8px rgba(168,85,247,0.5); display: inline-block; line-height: 1.4;">Add to Chrome</a>
-      </div>
-    </div>
-  </header>
-  <div id="sn-nav-spacer"></div>
-
-  <main>
-  <!-- HERO -->
-  <section data-screen-label="Hero" style="position: relative; z-index: 2; max-width: 1120px; margin: 0 auto; padding: 72px 40px 40px; text-align: center; box-sizing: border-box;">
-    <div style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 18px; border-radius: 999px; background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.28); font-size: 12.5px; font-weight: 700; color: #C084FC; margin-bottom: 28px; animation: fadeUp 0.6s ease both;">
-      <span style="width: 6px; height: 6px; border-radius: 50%; background: #2DD4BF; flex-shrink: 0; animation: pulseGlow 1.6s ease-in-out infinite;"></span>
-      For Upwork Freelancers and Agencies
-    </div>
-
-    <h1 style="font-family: 'Sora', sans-serif; font-size: 60px; line-height: 1.08; font-weight: 700; letter-spacing: -0.03em; color: #FAFAFC; margin: 0 0 22px; animation: fadeUp 0.6s ease 0.05s both;">
-      Win more Upwork jobs<br>with proposals that <span style="background: linear-gradient(90deg, #2DD4BF, #A855F7, #EC4899); -webkit-background-clip: text; background-clip: text; color: transparent;">actually convert.</span>
-    </h1>
-
-    <p style="font-size: 18px; color: #9199AB; line-height: 1.6; max-width: 620px; margin: 0 auto 36px; animation: fadeUp 0.6s ease 0.1s both;">
-      Snag AI audits jobs, audits your profile, and writes cover letters right on the page you apply from, for freelancer and agency profiles alike.
-    </p>
-
-    <a href="#pricing" style="display: inline-block; font-size: 13px; font-weight: 400; background: linear-gradient(135deg, #A855F7, #EC4899); -webkit-background-clip: text; background-clip: text; color: transparent; text-decoration: none; cursor: pointer; animation: fadeUp 0.6s ease 0.15s both;">Plans start at <span style="text-decoration: underline; text-decoration-color: #C084FC; text-underline-offset: 3px;">$19/mo</span> · Cancel anytime</a>
-
-    <!-- product visual -->
-    <div style="position: relative; margin: 64px -40px 0; animation: fadeUp 0.7s ease 0.25s both;">
-      <div style="position: relative; border-radius: 21px; background: #0B0E17; padding: 40px; text-align: left; overflow: hidden;">
-        <div style="position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 22px 22px;
-          mask-image: radial-gradient(ellipse 700px 340px at 20% 0%, black, transparent 70%);
-          -webkit-mask-image: radial-gradient(ellipse 700px 340px at 20% 0%, black, transparent 70%); pointer-events: none;"></div>
-        <div style="position: absolute; top: -80px; right: -60px; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(circle, rgba(168,85,247,0.12), transparent 68%); filter: blur(60px); pointer-events: none;"></div>
-        <div style="position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 22px;">
-          <span style="width: 6px; height: 6px; border-radius: 50%; background: #5EEAD4;"></span>
-          <span style="font-size: 12px; font-weight: 800; letter-spacing: 0.1em; color: #5EEAD4;">REAL EXAMPLE</span>
-        </div>
-        <div style="position: relative; display: flex; align-items: center; gap: 10px; margin-bottom: 22px;">
-          <span style="display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: #10141F; border: 1px solid #1D2230; font-size: 11px; font-weight: 600; color: #7A8194;">
-            <span style="width: 5px; height: 5px; border-radius: 50%; background: #34D399;"></span>upwork.com/jobs
-          </span>
-        </div>
-        <div style="position: relative; display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; align-items: stretch;">
-          <div style="border-radius: 14px; background: #10141F; border: 1px solid #1D2230; padding: 22px; display: flex; flex-direction: column;">
-            <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: #8B92A5; margin-bottom: 12px;">JOB POST</div>
-            <div style="font-family: 'Sora', sans-serif; font-size: 16px; font-weight: 700; color: #F5F6FA; margin-bottom: 6px;">Senior React Native Developer: Bluetooth-Connected Fitness Hardware App</div>
-            <div style="font-size: 11.5px; color: #8B92A5; margin-bottom: 14px;">Posted yesterday · Worldwide</div>
-
-            <div style="font-size: 12.5px; color: #7A8194; line-height: 1.7; margin-bottom: 14px;">ATLETICA builds smart strength-training machines and runs a companion app, live on iOS and Android. A working proof-of-concept exists (the Bluetooth layer is already built by our hardware team), so this is about turning it into a polished, well-designed app.</div>
-
-            <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.05em; color: #8B92A5; margin-bottom: 8px;">WHAT YOU'LL BE DOING</div>
-            <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px;">
-              <div style="font-size: 12.5px; color: #9199AB; line-height: 1.6;">• Connect to the device, adjust weight presets, show live values</div>
-              <div style="font-size: 12.5px; color: #9199AB; line-height: 1.6;">• Device setup and pairing</div>
-              <div style="font-size: 12.5px; color: #9199AB; line-height: 1.6;">• User accounts + lightweight backend for login &amp; preferences</div>
-              <div style="font-size: 12.5px; color: #9199AB; line-height: 1.6;">• Basic progress view (think Garmin or Polar)</div>
-              <div style="font-size: 12.5px; color: #9199AB; line-height: 1.6;">• Turn wireframes into a smooth app across iOS &amp; Android</div>
-            </div>
-
-            <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.05em; color: #8B92A5; margin-bottom: 8px;">REQUIREMENTS</div>
-            <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
-              <div style="font-size: 12.5px; color: #9199AB; line-height: 1.6;">• 3+ years shipping production React Native apps</div>
-              <div style="font-size: 12.5px; color: #9199AB; line-height: 1.6;">• Comfortable with BLE/Bluetooth device integrations</div>
-              <div style="font-size: 12.5px; color: #9199AB; line-height: 1.6;">• Strong UI/UX instincts, portfolio of shipped apps required</div>
-            </div>
-
-            <div style="border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid #1D2230; padding: 12px 14px; margin-bottom: 14px;">
-              <div style="font-size: 10.5px; font-weight: 800; letter-spacing: 0.05em; color: #8B92A5; margin-bottom: 6px;">ABOUT THE CLIENT</div>
-              <div style="font-size: 12px; color: #9199AB; line-height: 1.7;">Payment verified · $52K spent · 4.9★ (86 reviews)<br>United States · Member since 2019</div>
-            </div>
-
-            <div style="flex: 1;"></div>
-            <div style="display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap;">
-              <span style="font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: rgba(94,234,212,0.14); color: #5EEAD4;">95% match</span>
-              <span style="font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,0.05); color: #9199AB;">$35–50/hr</span>
-              <span style="font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,0.05); color: #9199AB;">Hourly · Weekly cap</span>
-            </div>
-          </div>
-          <div style="border-radius: 14px; background: linear-gradient(160deg, rgba(168,85,247,0.1), rgba(11,14,23,0.4)); border: 1px solid rgba(168,85,247,0.3); padding: 22px; display: flex; flex-direction: column;">
-            <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: #C084FC; margin-bottom: 12px;">AI PROPOSAL</div>
-            <div style="display: flex; align-items: center; gap: 9px; margin-bottom: 14px;">
-              <span style="width: 24px; height: 24px; flex-shrink: 0; position: relative;">
-                <span style="position: absolute; left: 50%; top: 50%; width: 64%; height: 64%; transform: translate(-50%,-50%); border-radius: 50%; background: conic-gradient(from 200deg, #2DD4BF, #3B82F6 25%, #A855F7 55%, #EC4899 80%, #2DD4BF 100%);"></span>
-          <span style="position: absolute; inset: 25%; border-radius: 50%; background: #000;"></span>
-              </span>
-              <span style="font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #F5F6FA;">Snag AI</span>
-            </div>
-            <div style="font-size: 12px; color: #C6CBDA; line-height: 1.85; flex: 1;">
-              Hi Nick, I've built <strong style="color: #F5F6FA;">React Native apps that connect to real hardware and talk to live devices</strong>. I'd take your proof-of-concept, polish the UI/UX from wireframes, handle device pairing, build the lightweight backend, and ship a clean app across iOS and Android.
-              <br><br>
-              React Native, Node.js, TypeScript, my daily stack. I've shipped multiple apps from design to App Store.
-              <br><br>
-              <strong style="color: #F5F6FA;">RideLoop</strong>, a gig driver app with real-time device communication: <span style="color: #7DA6E0;">apps.apple.com/us/app/rideloop</span>
-              <br><br>
-              $38/hr, estimated 3–5 months based on scope.
-              <br><br>
-              Do you have Bluetooth integration tested end-to-end, or should I validate that during the build?
-              <br><br>
-              I'm free today between 9:00 AM-4:00 PM EST, what suits you for a quick call?
-              <br><br>
-              <span style="color: #9199AB;">100% JSS · Top Rated · NY, USA</span>
-              <br>
-              <span style="color: #C6CBDA; font-weight: 600;">Jordan Ellis</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- FEATURES -->
-  <section id="features" data-screen-label="Features" style="position: relative; z-index: 2; max-width: 1120px; margin: 0 auto; padding: 96px 40px; box-sizing: border-box; background: #090B12; overflow: hidden;">
-    <div style="position: absolute; top: 0; left: 0; right: 0; height: 640px; pointer-events: none; z-index: 0; overflow: hidden;">
-      <div style="position: absolute; inset: 0; background-image: radial-gradient(rgba(94,234,212,0.16) 1px, transparent 1px); background-size: 34px 34px;
-        mask-image: radial-gradient(ellipse 900px 480px at 15% 0%, black, transparent 70%);
-        -webkit-mask-image: radial-gradient(ellipse 900px 480px at 15% 0%, black, transparent 70%);"></div>
-      <div style="position: absolute; top: -120px; left: -80px; width: 620px; height: 620px; border-radius: 50%; background: radial-gradient(circle, rgba(94,234,212,0.14), transparent 68%); filter: blur(70px);"></div>
-      <div style="position: absolute; top: 40px; right: -100px; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(circle, rgba(168,85,247,0.12), transparent 68%); filter: blur(70px);"></div>
-    </div>
-    <div style="position: relative; z-index: 1; text-align: center; max-width: 620px; margin: 0 auto 80px;">
-      <h2 style="font-family: 'Sora', sans-serif; font-size: 42px; font-weight: 700; letter-spacing: -0.02em; color: #FAFAFC; margin: 0 0 16px;">Features</h2>
-      <p style="font-size: 15.5px; color: #8B92A5; line-height: 1.6; margin: 0;">Snag AI runs directly inside Upwork for both freelancer and agency profiles, no separate app, no copy-pasting.</p>
-    </div>
-
-    <div style="position: relative; z-index: 1; display: flex; flex-direction: column; gap: 120px;">
-
-      <!-- Feature 1: Cover Letter Assist -->
-      <div style="position: relative;">
-        <div style="position: relative; z-index: 1;">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
-            <span style="width: 38px; height: 38px; border-radius: 11px; background: rgba(168,85,247,0.18); display: flex; align-items: center; justify-content: center; color: #C084FC; flex-shrink: 0;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 11.5L20 3.5L14.5 20.5L11 13L3 11.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path><path d="M11 13L20 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
-            </span>
-            <span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: #2DD4BF;">COVER LETTER ASSIST</span>
-          </div>
-          <h3 style="font-family: 'Sora', sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; color: #F5F6FA; margin: 0 0 44px; max-width: 720px;">Write your cover letter without leaving the page</h3>
-
-          <div class="fx-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: stretch;">
-
-            <div style="order: 1;">
-              <p style="font-size: 15px; color: #8B92A5; line-height: 1.7; margin: 0 0 20px;">Snag AI reads the job's title, description, budget and client review, cross-references it against your synced profile and portfolio, and drafts a letter inside Upwork's own cover letter field, then you refine it in place with quick commands.</p>
-              <div style="display: flex; flex-direction: column; gap: 10px;">
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(45,212,191,0.18); color: #2DD4BF;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Writes directly inside Upwork's cover letter box, no separate app or copy-pasting</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(45,212,191,0.18); color: #2DD4BF;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Picks your 2 most relevant portfolio pieces and explains why they fit, with real project links</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(45,212,191,0.18); color: #2DD4BF;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Detects client screening questions on the page and answers each one automatically</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(45,212,191,0.18); color: #2DD4BF;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Refine in place with quick commands: shorter, more confident, better hook, add rate</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(45,212,191,0.18); color: #2DD4BF;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Works the same for freelancer and agency profiles</span>
-                </div>
-              </div>
-
-              <div style="margin-top: 22px; width: 320px; max-width: 100%; background: #0d1120; border: 1px solid rgba(99,102,241,0.35); border-radius: 18px; color: #f0eeea; box-shadow: 0 12px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow: hidden;">
-                <div style="display: flex; align-items: center; gap: 9px; padding: 12px 14px 10px; border-bottom: 1px solid rgba(255,255,255,0.06);">
-                  <span style="width: 24px; height: 24px; flex-shrink: 0; position: relative;">
-                    <span style="position: absolute; left: 50%; top: 50%; width: 64%; height: 64%; transform: translate(-50%,-50%); border-radius: 50%; background: conic-gradient(from 200deg, #2DD4BF, #3B82F6 25%, #A855F7 55%, #EC4899 80%, #2DD4BF 100%);"></span>
-          <span style="position: absolute; inset: 25%; border-radius: 50%; background: #000;"></span>
-                  </span>
-                  <div style="flex: 1;">
-                    <div style="font-size: 12px; font-weight: 700; letter-spacing: -0.01em; color: #f0eeea;">Snag AI</div>
-                    <div style="font-size: 10px; color: rgba(240,238,234,0.6);">Cover letter writer</div>
-                  </div>
-                  <span style="width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; color: rgba(240,238,234,0.5); font-size: 11px; flex-shrink: 0;">✕</span>
-                </div>
-                <div style="display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; color: #34d399;">
-                  <span style="width: 5px; height: 5px; border-radius: 50%; background: #34d399; flex-shrink: 0;"></span>Cover letter ready
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" style="margin-left: -1px;"><path d="M4 12.5L9.5 18L20 6" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                </div>
-                <div style="padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.06);">
-                  <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
-                    <span style="padding: 4px 11px; background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.25); border-radius: 999px; color: #a5b4fc; font-size: 11px; font-weight: 600;">Shorter</span>
-                    <span style="padding: 4px 11px; background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.25); border-radius: 999px; color: #a5b4fc; font-size: 11px; font-weight: 600;">More confident</span>
-                    <span style="padding: 4px 11px; background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.25); border-radius: 999px; color: #a5b4fc; font-size: 11px; font-weight: 600;">Add my rate</span>
-                  </div>
-                  <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                    <span style="padding: 4px 11px; background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.25); border-radius: 999px; color: #a5b4fc; font-size: 11px; font-weight: 600;">Better hook</span>
-                    <span style="padding: 4px 11px; background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.25); border-radius: 999px; color: #a5b4fc; font-size: 11px; font-weight: 600;">Fill questions</span>
-                  </div>
-                </div>
-                <div style="padding: 12px 14px;">
-                  <div style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 10px 8px 10px 14px;">
-                    <div style="flex: 1; font-size: 12px; color: rgba(240,238,234,0.6);">Shorter, add GitHub, more confident…</div>
-                    <span style="width: 30px; height: 30px; border-radius: 50%; background: #6366f1; box-shadow: 0 2px 8px rgba(99,102,241,0.35); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M4 20L21 12L4 4L4 10.5L15 12L4 13.5L4 20Z" fill="#fff"></path></svg>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div style="order: 2; position: relative; display: flex; flex-direction: column;">
-              <div style="position: absolute; inset: -1px; border-radius: 18px; background: linear-gradient(120deg, rgba(45,212,191,0.5), rgba(59,130,246,0.35)); opacity: 0.5;"></div>
-              <div style="position: relative; flex: 1; border-radius: 17px; background: #0B0E17; border: 1px solid #171B26; padding: 22px; overflow: hidden; display: flex; flex-direction: column;">
-                <div style="font-size: 13px; font-weight: 700; color: #C6CBDA; margin-bottom: 12px;">Cover Letter</div>
-                <div style="position: relative; border-radius: 11px; background: #0E1119; border: 1px solid #1D2230; padding: 16px 18px 44px; flex: 1; display: flex; flex-direction: column; justify-content: center;">
-                  <div style="font-size: 12.5px; color: #C6CBDA; line-height: 1.75;">
-                    Hi Jordan, I've built <strong style="color: rgb(245, 246, 250);">React Native apps that connect to real hardware and talk to live devices</strong>. <br><br>I'd take your proof-of-concept, polish the UI/UX from wireframes, handle device pairing, build the lightweight backend, and ship a clean app across iOS and Android.
-                    <br><br>
-                    React Native, Node.js, TypeScript my daily stack. I've shipped multiple apps from design to App Store.
-                    <br><br>
-                    <strong style="color: rgb(245, 246, 250);">RideLoop</strong>, a gig driver app with real-time device communication:<br>
-                    <span style="color: rgb(125, 166, 224);">apps.apple.com/us/app/rideloop</span>
-                    <br><br>
-                    $38/hr, estimated 3–5 months based on scope.
-                    <br><br>
-                    I'm free today between 9:00 AM-4:00 PM EST, what suits you for a quick call?
-                    <br><br>
-                    <span style="color: rgb(145, 153, 171);">100% JSS · Top Rated · NY, USA</span>
-                    <br>
-                    <span style="color: rgb(198, 203, 218); font-weight: 600;"><br>Jordan Ellis</span>
-                  </div>
-                  <div style="position: absolute; bottom: 12px; right: 16px; font-size: 10.5px; color: #4B5164;">2,140 characters left</div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-      <!-- Feature 2: Job Audits -->
-      <div style="position: relative;">
-        <div style="position: absolute; top: -60px; left: -60px; width: 480px; height: 480px; border-radius: 50%; background: radial-gradient(circle, rgba(245,185,94,0.22), transparent 68%); filter: blur(60px); pointer-events: none; z-index: 0;"></div>
-        <div style="position: absolute; bottom: -60px; right: -40px; width: 380px; height: 380px; border-radius: 50%; background: radial-gradient(circle, rgba(168,85,247,0.16), transparent 68%); filter: blur(60px); pointer-events: none; z-index: 0;"></div>
-        <div style="position: relative; z-index: 1;">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
-            <span style="width: 38px; height: 38px; border-radius: 11px; background: rgba(168,85,247,0.14); display: flex; align-items: center; justify-content: center; color: #C084FC; flex-shrink: 0;">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M9 3.5H6.5C5.67 3.5 5 4.17 5 5V19C5 19.83 5.67 20.5 6.5 20.5H17.5C18.33 20.5 19 19.83 19 19V5C19 4.17 18.33 3.5 17.5 3.5H15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path><rect x="9" y="2.5" width="6" height="3" rx="1" stroke="currentColor" stroke-width="1.6"></rect><path d="M8.5 12L10.7 14.2L15.5 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-            </span>
-            <span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: #C084FC;">JOB AUDITS</span>
-          </div>
-          <h3 style="font-family: 'Sora', sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; color: #F5F6FA; margin: 0 0 44px; max-width: 720px;">Know your odds before you spend a connect</h3>
-
-          <div class="fx-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: stretch;">
-
-            <div style="order: 2;">
-              <p style="font-size: 15px; color: #8B92A5; line-height: 1.7; margin: 0 0 20px;">Snag AI reads the job post for competition signals, budget clarity and scope red flags, and compares it against your own rate and skills, giving you a clear read (Apply, Apply carefully, or Skip) before you spend a connect.</p>
-              <div style="display: flex; flex-direction: column; gap: 10px;">
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.14); color: #C084FC;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">A clear recommendation (Apply, Apply carefully, or Skip), broken down in plain language</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.14); color: #C084FC;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Competition pressure and how well your profile matches the job, compared side by side</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.14); color: #C084FC;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Up to 3 real concerns and 3 genuine strengths, each explained</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.14); color: #C084FC;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Publicly listed job-page stats like client spend and hire history, pulled together in one place</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.14); color: #C084FC;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">A ready-to-paste opening hook based on what's genuinely working in your favor</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.14); color: #C084FC;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Saved once run, reopen the same job any time at no extra cost</span>
-                </div>
-              </div>
-            </div>
-
-            <div style="order: 1; position: relative; display: flex; flex-direction: column; height: 100%;">
-              <div style="position: absolute; inset: -1px; border-radius: 18px; background: linear-gradient(120deg, rgba(99,102,241,0.4), rgba(168,85,247,0.3)); opacity: 0.5;"></div>
-              <div style="position: relative; flex: 1; display: flex; flex-direction: column; width: 100%; background: #0d1120; border: 1px solid rgba(99,102,241,0.3); border-radius: 17px; color: #f0eeea; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overflow: hidden;">
-                <div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.06);">
-                  <span style="width: 26px; height: 26px; flex-shrink: 0; position: relative;">
-                    <span style="position: absolute; left: 50%; top: 50%; width: 64%; height: 64%; transform: translate(-50%,-50%); border-radius: 50%; background: conic-gradient(from 200deg, #2DD4BF, #3B82F6 25%, #A855F7 55%, #EC4899 80%, #2DD4BF 100%);"></span>
-          <span style="position: absolute; inset: 25%; border-radius: 50%; background: #000;"></span>
-                  </span>
-                  <div style="flex: 1;">
-                    <div style="font-size: 13px; font-weight: 700; color: #f0eeea;">Snag AI</div>
-                    <div style="font-size: 11px; color: rgba(240,238,234,0.6);">Job analysis</div>
-                  </div>
-                  <span style="width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; color: rgba(240,238,234,0.5); font-size: 11px; flex-shrink: 0;">✕</span>
-                </div>
-
-                <div style="padding: 16px 18px; background: rgba(250,204,21,0.05); border-bottom: 2px solid #facc15;">
-                  <div style="font-family: 'Sora', sans-serif; font-size: 26px; font-weight: 900; letter-spacing: -0.03em; color: #facc15; margin-bottom: 8px;">Apply carefully.</div>
-                  <div style="font-size: 12.5px; color: rgba(240,238,234,0.65); line-height: 1.6;">50+ proposals and a strong client (4.98★) creates high competition; you undercut by 47% ($20 vs $29.37), signaling underpricing despite excellent portfolio fit.</div>
-                </div>
-
-                <div style="padding: 16px 18px; flex: 1; display: flex; flex-direction: column; justify-content: center;">
-                <div style="display: flex; align-items: stretch; gap: 16px; margin-bottom: 20px;">
-                  <div style="flex: 1;">
-                    <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.06em; color: rgba(240,238,234,0.6); margin-bottom: 8px;">COMPETITION</div>
-                    <div style="height: 5px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; margin-bottom: 8px;"><div style="width: 92%; height: 100%; border-radius: 999px; background: #f87171;"></div></div>
-                    <div style="font-size: 13px; font-weight: 700; color: #f87171;">Extreme</div>
-                  </div>
-                  <div style="width: 1px; background: rgba(255,255,255,0.08);"></div>
-                  <div style="flex: 1;">
-                    <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.06em; color: rgba(240,238,234,0.6); margin-bottom: 8px;">YOU VS THE JOB</div>
-                    <div style="height: 5px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; margin-bottom: 8px;"><div style="width: 90%; height: 100%; border-radius: 999px; background: #4ade80;"></div></div>
-                    <div style="font-size: 13px; font-weight: 700; color: #4ade80;">Excellent</div>
-                  </div>
-                </div>
-
-                <div style="font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; color: #f87171; margin-bottom: 10px;">WHY YOU WON'T WIN</div>
-                <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px;">
-                  <div style="display: flex; align-items: flex-start; gap: 9px;">
-                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #f87171; margin-top: 6px; flex-shrink: 0;"></span>
-                    <div>
-                      <div style="font-size: 13px; font-weight: 700; color: #f0eeea;">50+ proposals, no interviews yet</div>
-                      <div style="font-size: 12px; color: rgba(240,238,234,0.5); line-height: 1.5; margin-top: 2px;">Job posted 7h ago, already at proposal cap with no client screening started.</div>
-                    </div>
-                  </div>
-                  <div style="display: flex; align-items: flex-start; gap: 9px;">
-                    <span style="width: 8px; height: 8px; border-radius: 50%; background: #f87171; margin-top: 6px; flex-shrink: 0;"></span>
-                    <div>
-                      <div style="font-size: 13px; font-weight: 700; color: #f0eeea;">You charge $20/hr, client pays $29.37/hr avg</div>
-                      <div style="font-size: 12px; color: rgba(240,238,234,0.5); line-height: 1.5; margin-top: 2px;">47% undercut signals underpricing, not an advantage, to this client.</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div style="font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; color: #4ade80; margin-bottom: 10px;">WHAT'S GENUINELY GOOD</div>
-                <div style="display: flex; align-items: flex-start; gap: 9px;">
-                  <span style="width: 8px; height: 8px; border-radius: 50%; background: #4ade80; margin-top: 6px; flex-shrink: 0;"></span>
-                  <div>
-                    <div style="font-size: 13px; font-weight: 700; color: #f0eeea;">Proven full-stack, shipped at scale</div>
-                    <div style="font-size: 12px; color: rgba(240,238,234,0.5); line-height: 1.5; margin-top: 2px;">Portfolio shows apps with 1M+ downloads and real production traffic.</div>
-                  </div>
-                </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-      <!-- Feature 3: Profile Audits -->
-      <div style="position: relative;">
-        <div style="position: absolute; top: -60px; right: -60px; width: 480px; height: 480px; border-radius: 50%; background: radial-gradient(circle, rgba(59,130,246,0.22), transparent 68%); filter: blur(60px); pointer-events: none; z-index: 0;"></div>
-        <div style="position: absolute; bottom: -60px; left: -40px; width: 380px; height: 380px; border-radius: 50%; background: radial-gradient(circle, rgba(94,234,212,0.16), transparent 68%); filter: blur(60px); pointer-events: none; z-index: 0;"></div>
-        <div style="position: relative; z-index: 1;">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
-            <span style="width: 38px; height: 38px; border-radius: 11px; background: rgba(168,85,247,0.14); display: flex; align-items: center; justify-content: center; color: #C084FC; flex-shrink: 0;">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7"></circle><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></svg>
-            </span>
-            <span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: #C084FC;">PROFILE AUDITS</span>
-          </div>
-          <h3 style="font-family: 'Sora', sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; color: #F5F6FA; margin: 0 0 44px; max-width: 720px;">A detailed, section-by-section profile review</h3>
-
-          <div class="fx-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: stretch;">
-
-            <div style="order: 1;">
-              <p style="font-size: 15px; color: #8B92A5; line-height: 1.7; margin: 0 0 20px;">Snag AI reviews your profile copy across 9 sections (title, bio, skills, portfolio, work history, credibility, certificates, completeness and positioning) and hands you a literal copy-paste fix for each one that needs it.</p>
-              <div style="display: flex; flex-direction: column; gap: 10px;">
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.14); color: #C084FC;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">One overall rating out of 10 for your profile copy, plus a quick summary of where to focus first</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.14); color: #C084FC;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">9 sections reviewed individually: title, bio, portfolio, credibility and more</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.14); color: #C084FC;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Prioritized top wins and top fixes, each rated by real impact</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.14); color: #C084FC;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">A rate insight comparing what you charge to what similar profiles earn</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.14); color: #C084FC;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Real PDF export: a vector-drawn report, not a screenshot</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(168,85,247,0.14); color: #C084FC;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Covers freelancer and agency profiles from the same quota</span>
-                </div>
-              </div>
-
-              <div style="margin-top: 22px; border-radius: 13px; background: #10141F; border: 1px solid rgba(168,85,247,0.3); padding: 18px 20px;">
-                <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: #C084FC; margin-bottom: 10px;">WHY IT MATTERS</div>
-                <p style="font-size: 13.5px; color: #9199AB; line-height: 1.7; margin: 0;">Most profiles lose clients in the first two lines: a vague title or a keyword-stuffed overview that reads like it was written for an algorithm, not a person. Snag AI reviews your copy section by section for clarity and readability, then tells you exactly what to change first.</p>
-              </div>
-            </div>
-
-            <div style="order: 2; position: relative; display: flex; flex-direction: column;">
-              <div style="position: absolute; inset: -1px; border-radius: 18px; background: linear-gradient(120deg, rgba(59,130,246,0.4), rgba(45,212,191,0.3)); opacity: 0.5;"></div>
-              <div style="position: relative; flex: 1; border-radius: 17px; background: #0B0E17; border: 1px solid #171B26; padding: 22px; overflow: hidden; display: flex; flex-direction: column;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
-                  <div style="display: flex; align-items: center; gap: 12px;">
-                    <span style="width: 30px; height: 30px; flex-shrink: 0; position: relative;">
-                      <span style="position: absolute; left: 50%; top: 50%; width: 64%; height: 64%; transform: translate(-50%,-50%); border-radius: 50%; background: conic-gradient(from 200deg, #2DD4BF, #3B82F6 25%, #A855F7 55%, #EC4899 80%, #2DD4BF 100%);"></span>
-          <span style="position: absolute; inset: 25%; border-radius: 50%; background: #000;"></span>
-                    </span>
-                    <div>
-                      <div style="font-size: 13.5px; font-weight: 700; color: #F5F6FA;">Snag AI</div>
-                      <div style="font-size: 11.5px; color: #7A8194;">Profile analysis</div>
-                    </div>
-                  </div>
-                  <span style="font-size: 10.5px; font-weight: 700; color: #7A8194; padding: 4px 10px; border-radius: 999px; border: 1px solid #232838;">PDF</span>
-                </div>
-
-                <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 16px;">
-                  <div style="width: 54px; height: 54px; border-radius: 50%; border: 2px solid #3B82F6; display: flex; align-items: center; justify-content: center; font-family: 'Sora', sans-serif; font-size: 18px; font-weight: 700; color: #93C5FD; flex-shrink: 0;">6.2</div>
-                  <div>
-                    <div style="font-family: 'Sora', sans-serif; font-size: 16px; font-weight: 700; color: #F5F6FA;">Good profile</div>
-                    <div style="font-size: 12px; color: #7A8194;">Room to improve before your next push</div>
-                  </div>
-                </div>
-                <div style="font-size: 13.5px; color: #C6CBDA; font-style: italic; line-height: 1.6; margin-bottom: 18px;">"Impressive outcomes buried under a keyword-stuffing problem that hurts readability."</div>
-                <div style="height: 1px; background: #171B26; margin-bottom: 16px;"></div>
-
-                <div style="font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; color: #F87171; margin-bottom: 10px;">NEEDS WORK</div>
-                <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px;">
-                  <div style="display: flex; align-items: flex-start; gap: 9px;">
-                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #F87171; margin-top: 6px; flex-shrink: 0;"></span>
-                    <div>
-                      <div style="font-size: 13px; font-weight: 700; color: #F5F6FA;">Professional Title</div>
-                      <div style="font-size: 12px; color: #7A8194; line-height: 1.5; margin-top: 2px;">'Full Stack Developer' tells a client nothing about your strongest skills or niche.</div>
-                    </div>
-                  </div>
-                  <div style="display: flex; align-items: flex-start; gap: 9px;">
-                    <span style="width: 7px; height: 7px; border-radius: 50%; background: #F87171; margin-top: 6px; flex-shrink: 0;"></span>
-                    <div>
-                      <div style="font-size: 13px; font-weight: 700; color: #F5F6FA;">Overview reads keyword-stuffed</div>
-                      <div style="font-size: 12px; color: #7A8194; line-height: 1.5; margin-top: 2px;">Dense skill lists up top push your real outcomes below the fold.</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div style="font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; color: #34D399; margin-bottom: 10px;">WORKING WELL</div>
-                <div style="display: flex; align-items: flex-start; gap: 9px;">
-                  <span style="width: 7px; height: 7px; border-radius: 50%; background: #34D399; margin-top: 6px; flex-shrink: 0;"></span>
-                  <div>
-                    <div style="font-size: 13px; font-weight: 700; color: #F5F6FA;">Strong, quantified portfolio results</div>
-                    <div style="font-size: 12px; color: #7A8194; line-height: 1.5; margin-top: 2px;">Real numbers (downloads, latency, revenue impact) build trust fast.</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-      <!-- Feature 4: Smart Job Alerts -->
-      <div style="position: relative;">
-        <div style="position: relative; z-index: 1;">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
-            <span style="width: 38px; height: 38px; border-radius: 11px; background: rgba(94,234,212,0.18); display: flex; align-items: center; justify-content: center; color: #5EEAD4; flex-shrink: 0;">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
-            </span>
-            <span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: #5EEAD4;">SMART JOB ALERTS</span>
-          </div>
-          <h3 style="font-family: 'Sora', sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; color: #F5F6FA; margin: 0 0 44px; max-width: 720px;">Get pinged only for jobs worth your time</h3>
-
-          <div class="fx-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: stretch;">
-
-            <div style="order: 2;">
-              <p style="font-size: 15px; color: #8B92A5; line-height: 1.7; margin: 0 0 20px;">Snag AI checks every job page you open against filters you control (proposal count, publicly listed client hire rate and spend, payment verification, rate mismatch, job age and more) then shows an on-page toast telling you whether it clears your bar, and exactly why not if it doesn't.</p>
-              <div style="display: flex; flex-direction: column; gap: 10px;">
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(94,234,212,0.18); color: #5EEAD4;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">13+ filters: proposals, interviewing count, client rating, spend, payment verification and more</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(94,234,212,0.18); color: #5EEAD4;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Checks fire automatically as you browse: every job page you open</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(94,234,212,0.18); color: #5EEAD4;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Conservative, Balanced or Aggressive presets, or fully custom thresholds</span>
-                </div>
-                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; display: flex; align-items: center; justify-content: center; background: rgba(94,234,212,0.18); color: #5EEAD4;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
-                  <span style="font-size: 14px; color: #9199AB; line-height: 1.6;">Shows exactly which filters a job fails, not just a pass or fail badge</span>
-                </div>
-              </div>
-
-              <div style="margin-top: 22px; border-radius: 13px; background: #10141F; border: 1px solid rgba(94,234,212,0.3); padding: 18px 20px;">
-                <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: #5EEAD4; margin-bottom: 10px;">WHY IT MATTERS</div>
-                <p style="font-size: 13.5px; color: #9199AB; line-height: 1.7; margin: 0;">The best jobs get buried fast under a flood of new postings. Snag AI checks every job page you open against the thresholds you set, so you see instantly whether it's worth your time, and exactly why, if it's not.</p>
-              </div>
-            </div>
-
-            <div style="order: 1; position: relative; display: flex; flex-direction: column;">
-              <div style="position: absolute; inset: -1px; border-radius: 18px; background: linear-gradient(120deg, rgba(45,212,191,0.45), rgba(59,130,246,0.3)); opacity: 0.5;"></div>
-              <div style="position: relative; flex: 1; border-radius: 17px; background: #0B0E17; border: 1px solid #171B26; padding: 22px; overflow: hidden; display: flex; flex-direction: column;">
-                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 18px;">
-                  <span style="width: 22px; height: 22px; flex-shrink: 0; position: relative;">
-                    <span style="position: absolute; left: 50%; top: 50%; width: 64%; height: 64%; transform: translate(-50%,-50%); border-radius: 50%; background: conic-gradient(from 200deg, #2DD4BF, #3B82F6 25%, #A855F7 55%, #EC4899 80%, #2DD4BF 100%);"></span>
-          <span style="position: absolute; inset: 25%; border-radius: 50%; background: #000;"></span>
-                  </span>
-                  <span style="font-size: 12.5px; font-weight: 700; color: #C6CBDA;">Smart Job Alert</span>
-                </div>
-                <div style="border-radius: 11px; background: #10141F; border: 1px solid #1D2230; padding: 16px 18px; margin-bottom: 16px;">
-                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                    <span style="font-family: 'Sora', sans-serif; font-size: 14.5px; font-weight: 700; color: #F5F6FA;">React Native Mobile App</span>
-                    <span style="font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: rgba(94,234,212,0.14); color: #5EEAD4;">96% match</span>
-                  </div>
-                  <div style="font-size: 12.5px; color: #7A8194;">Posted 2 min ago · $40–60/hr · Payment verified</div>
-                </div>
-
-                <div style="font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; color: #8B92A5; margin-bottom: 10px;">RECENT NOTIFICATIONS</div>
-                <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;">
-                  <div style="display: flex; align-items: center; justify-content: space-between; border-radius: 12px; border: 1px solid rgba(94,234,212,0.35); background: #0E1119; padding: 10px 14px;">
-                    <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-                      <span style="width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; position: relative; overflow: hidden;">
-                        <span style="position: absolute; inset: 0; background: conic-gradient(from 200deg, #2DD4BF, #3B82F6 25%, #A855F7 55%, #EC4899 80%, #2DD4BF 100%);"></span>
-                        <span style="position: absolute; inset: 4px; border-radius: 50%; background: #0E1119;"></span>
-                      </span>
-                      <span style="font-size: 13px; font-weight: 700; color: #F5A9C7;">1 mismatch</span>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                      <span style="width: 24px; height: 24px; border-radius: 50%; background: #171B26; display: flex; align-items: center; justify-content: center; color: #9199AB; font-size: 15px; line-height: 1;">▾</span>
-                      <span style="width: 24px; height: 24px; border-radius: 50%; background: rgba(248,113,113,0.14); display: flex; align-items: center; justify-content: center; color: #F87171; font-size: 10px;">✕</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div style="height: 1px; background: #171B26; margin-bottom: 16px;"></div>
-
-                <div style="font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; color: #8B92A5; margin-bottom: 10px;">JOB FILTERS</div>
-                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 18px;">
-                  <div style="border-radius: 10px; padding: 8px 9px; background: #10141F; border: 1px solid #1D2230;">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                      <span style="width: 9px; height: 9px; border-radius: 50%; border: 1.4px solid #4B5164; flex-shrink: 0;"></span>
-                      <span style="font-size: 10.5px; font-weight: 600; color: #9199AB;">Conservative</span>
-                    </div>
-                    <div style="font-size: 8.5px; color: #8B92A5; margin-top: 2px; margin-left: 15px;">Protect Connects</div>
-                  </div>
-                  <div style="border-radius: 10px; padding: 8px 9px; background: linear-gradient(145deg, rgba(168,85,247,0.16), rgba(11,14,23,0.4)); border: 1px solid rgba(168,85,247,0.6); box-shadow: 0 0 0 1px rgba(168,85,247,0.15);">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                      <span style="width: 13px; height: 13px; border-radius: 50%; background: #A855F7; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                        <svg width="8" height="8" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                      </span>
-                      <span style="font-size: 10.5px; font-weight: 700; color: #F5F6FA;">Balanced</span>
-                    </div>
-                    <div style="font-size: 8.5px; font-weight: 700; color: #5EEAD4; margin-top: 2px; margin-left: 19px;">Recommended</div>
-                  </div>
-                  <div style="border-radius: 10px; padding: 8px 9px; background: #10141F; border: 1px solid #1D2230;">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                      <span style="width: 9px; height: 9px; border-radius: 50%; border: 1.4px solid #4B5164; flex-shrink: 0;"></span>
-                      <span style="font-size: 10.5px; font-weight: 600; color: #9199AB;">Aggressive</span>
-                    </div>
-                    <div style="font-size: 8.5px; color: #8B92A5; margin-top: 2px; margin-left: 15px;">Apply broadly</div>
-                  </div>
-                  <div style="border-radius: 10px; padding: 8px 9px; background: #10141F; border: 1px solid #1D2230;">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                      <span style="width: 9px; height: 9px; border-radius: 50%; border: 1.4px solid #4B5164; flex-shrink: 0;"></span>
-                      <span style="font-size: 10.5px; font-weight: 600; color: #9199AB;">Custom</span>
-                    </div>
-                    <div style="font-size: 8.5px; color: #8B92A5; margin-top: 2px; margin-left: 15px;">Your own mix</div>
-                  </div>
-                </div>
-
-                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 4px; background: rgba(94,234,212,0.14); display: flex; align-items: center; justify-content: center; color: #5EEAD4; flex-shrink: 0;">
-                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="3.6"></circle><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"></path></svg>
-                  </span>
-                  <span style="font-size: 9.5px; font-weight: 800; letter-spacing: 0.06em; color: #8B92A5;">CLIENT QUALITY</span>
-                </div>
-                <div style="margin-bottom: 14px;">
-                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;"><span style="font-size: 12px; color: #9199AB;">Min hire rate</span><span style="font-size: 12px; font-weight: 700; color: #5EEAD4;">30%</span></div>
-                  <div style="position: relative; height: 4px; border-radius: 999px; background: #1D2230;">
-                    <div style="position: absolute; inset: 0; width: 30%; border-radius: 999px; background: linear-gradient(90deg, #2DD4BF, #A855F7);"></div>
-                    <div style="position: absolute; left: 30%; top: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4);"></div>
-                  </div>
-                </div>
-
-                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px;">
-                  <span style="width: 16px; height: 16px; border-radius: 4px; background: rgba(168,85,247,0.16); display: flex; align-items: center; justify-content: center; color: #C084FC; flex-shrink: 0;">
-                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5L14.9 8.6L21.6 9.5L16.8 14.1L18 20.8L12 17.6L6 20.8L7.2 14.1L2.4 9.5L9.1 8.6L12 2.5Z"></path></svg>
-                  </span>
-                  <span style="font-size: 9.5px; font-weight: 800; letter-spacing: 0.06em; color: #8B92A5;">ALERT BEHAVIOUR</span>
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 8px;">
-                  <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <span style="font-size: 12px; color: #9199AB;">Payment verified</span>
-                    <span style="width: 30px; height: 17px; border-radius: 999px; background: linear-gradient(90deg, #2DD4BF, #A855F7); display: flex; align-items: center; padding: 2px; box-sizing: border-box; justify-content: flex-end; flex-shrink: 0;"><span style="width: 13px; height: 13px; border-radius: 50%; background: #fff;"></span></span>
-                  </div>
-                  <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <span style="font-size: 12px; color: #9199AB;">Auto-skip hired</span>
-                    <span style="width: 30px; height: 17px; border-radius: 999px; background: linear-gradient(90deg, #2DD4BF, #A855F7); display: flex; align-items: center; padding: 2px; box-sizing: border-box; justify-content: flex-end; flex-shrink: 0;"><span style="width: 13px; height: 13px; border-radius: 50%; background: #fff;"></span></span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- HOW IT WORKS -->
-  <section id="how-it-works" data-screen-label="How it works" style="position: relative; z-index: 2; max-width: 1120px; margin: 0 auto; padding: 40px 40px 96px; box-sizing: border-box; overflow: hidden;">
-    <div style="position: absolute; inset: 0; pointer-events: none; z-index: -1; overflow: hidden;">
-      <div style="position: absolute; inset: 0; background-image: linear-gradient(120deg, rgba(168,85,247,0.06) 1px, transparent 1px); background-size: 46px 46px;
-        mask-image: radial-gradient(ellipse 700px 520px at 85% 30%, black, transparent 70%);
-        -webkit-mask-image: radial-gradient(ellipse 700px 520px at 85% 30%, black, transparent 70%);"></div>
-      <div style="position: absolute; top: 10%; right: -140px; width: 520px; height: 520px; border-radius: 50%; background: radial-gradient(circle, rgba(236,72,153,0.14), transparent 68%); filter: blur(70px);"></div>
-      <div style="position: absolute; bottom: 5%; left: -120px; width: 460px; height: 460px; border-radius: 50%; background: radial-gradient(circle, rgba(94,234,212,0.1), transparent 68%); filter: blur(70px);"></div>
-    </div>
-
-    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
-      <span style="width: 38px; height: 38px; border-radius: 11px; background: rgba(168,85,247,0.18); display: flex; align-items: center; justify-content: center; color: #C084FC; flex-shrink: 0;">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M5 12L9 16L19 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-      </span>
-      <span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: #C084FC;">QUICK START</span>
-    </div>
-    <h2 style="font-family: 'Sora', sans-serif; font-size: 42px; font-weight: 700; letter-spacing: -0.02em; color: #FAFAFC; margin: 0 0 12px;">How It Works</h2>
-    <p style="font-size: 15.5px; color: #8B92A5; margin: 0 0 48px; max-width: 640px;">Up and running in about 5 minutes: verify once, sync your profile, and every job page after that has a Write Proposal button.</p>
-
-    <div style="display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: start;">
-      <div style="display: flex; flex-direction: column; gap: 0;">
-        <div style="display: flex; gap: 24px;">
-          <div style="display: flex; flex-direction: column; align-items: center; flex-shrink: 0;">
-            <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(94,234,212,0.14); border: 1px solid rgba(94,234,212,0.35); display: flex; align-items: center; justify-content: center; font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 700; color: #5EEAD4;">1</div>
-            <div style="width: 2px; flex: 1; background: linear-gradient(180deg, rgba(168,85,247,0.35), rgba(168,85,247,0.05)); margin: 8px 0;"></div>
-          </div>
-          <div style="padding-bottom: 36px;">
-            <h3 style="font-family: 'Sora', sans-serif; font-size: 17.5px; font-weight: 700; color: #F5F6FA; margin: 6px 0 7px;">Add your email and verify it</h3>
-            <p style="font-size: 13.5px; color: #8B92A5; line-height: 1.65; margin: 0; max-width: 440px;">In Settings, enter the same email you use (or plan to use) on Paddle, then verify it by clicking the link sent to your inbox.</p>
-          </div>
-        </div>
-        <div style="display: flex; gap: 24px;">
-          <div style="display: flex; flex-direction: column; align-items: center; flex-shrink: 0;">
-            <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(168,85,247,0.14); border: 1px solid rgba(168,85,247,0.4); display: flex; align-items: center; justify-content: center; font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 700; color: #C084FC;">2</div>
-            <div style="width: 2px; flex: 1; background: linear-gradient(180deg, rgba(168,85,247,0.35), rgba(168,85,247,0.05)); margin: 8px 0;"></div>
-          </div>
-          <div style="padding-bottom: 36px;">
-            <h3 style="font-family: 'Sora', sans-serif; font-size: 17.5px; font-weight: 700; color: #F5F6FA; margin: 6px 0 7px;">Add your Upwork profile URL</h3>
-            <p style="font-size: 13.5px; color: #8B92A5; line-height: 1.65; margin: 0; max-width: 440px;">In Subscription, paste your Upwork profile URL, standard or custom URLs both work. Pro supports 1 profile, Agency supports 2, covering both your freelancer and agency profiles.</p>
-          </div>
-        </div>
-        <div style="display: flex; gap: 24px;">
-          <div style="display: flex; flex-direction: column; align-items: center; flex-shrink: 0;">
-            <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(245,185,94,0.14); border: 1px solid rgba(245,185,94,0.4); display: flex; align-items: center; justify-content: center; font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 700; color: #F5B95E;">3</div>
-            <div style="width: 2px; flex: 1; background: linear-gradient(180deg, rgba(168,85,247,0.35), rgba(168,85,247,0.05)); margin: 8px 0;"></div>
-          </div>
-          <div style="padding-bottom: 36px;">
-            <h3 style="font-family: 'Sora', sans-serif; font-size: 17.5px; font-weight: 700; color: #F5F6FA; margin: 6px 0 7px;">Click "Sync Profile" on your Upwork page</h3>
-            <p style="font-size: 13.5px; color: #8B92A5; line-height: 1.65; margin: 0; max-width: 440px;">A circular logo button appears bottom-right on your profile page. Click Sync and it reads your rate, JSS, skills, bio, history and portfolio in a single pass, it glows green when done.</p>
-          </div>
-        </div>
-        <div style="display: flex; gap: 24px;">
-          <div style="display: flex; flex-direction: column; align-items: center; flex-shrink: 0;">
-            <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(236,72,153,0.14); border: 1px solid rgba(236,72,153,0.4); display: flex; align-items: center; justify-content: center; font-family: 'Sora', sans-serif; font-size: 15px; font-weight: 700; color: #F5A9C7;">4</div>
-          </div>
-          <div style="padding-bottom: 36px;">
-            <h3 style="font-family: 'Sora', sans-serif; font-size: 17.5px; font-weight: 700; color: #F5F6FA; margin: 6px 0 7px;">Add portfolio links, then write your first proposal</h3>
-            <p style="font-size: 13.5px; color: #8B92A5; line-height: 1.65; margin: 0; max-width: 440px;">Give portfolio items live URLs so the AI can reference them by name and link to them. Then open any job and click Write Proposal.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- visual: sync status card -->
-      <div style="position: relative;">
-        <div style="position: absolute; inset: -1px; border-radius: 18px; background: linear-gradient(120deg, rgba(168,85,247,0.5), rgba(94,234,212,0.35)); opacity: 0.5;"></div>
-        <div style="position: relative; border-radius: 17px; background: #0B0E17; border: 1px solid #171B26; padding: 24px; overflow: hidden;">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 18px;">
-            <span style="width: 24px; height: 24px; flex-shrink: 0; position: relative;">
-              <span style="position: absolute; left: 50%; top: 50%; width: 64%; height: 64%; transform: translate(-50%,-50%); border-radius: 50%; background: conic-gradient(from 200deg, #2DD4BF, #3B82F6 25%, #A855F7 55%, #EC4899 80%, #2DD4BF 100%);"></span>
-          <span style="position: absolute; inset: 25%; border-radius: 50%; background: #000;"></span>
-            </span>
-            <span style="font-size: 13px; font-weight: 700; color: #C6CBDA;">Setup checklist</span>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; border-radius: 11px; background: #10141F; border: 1px solid #1D2230; padding: 12px 14px;">
-              <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-                <span style="width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: rgba(52,211,153,0.16); color: #34D399;">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                </span>
-                <span style="font-size: 13px; font-weight: 600; color: #E7E9F0;">Email verified</span>
-              </div>
-              <span style="font-size: 11px; font-weight: 700; color: #34D399; flex-shrink: 0;">Done</span>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; border-radius: 11px; background: #10141F; border: 1px solid #1D2230; padding: 12px 14px;">
-              <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-                <span style="width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: rgba(52,211,153,0.16); color: #34D399;">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                </span>
-                <span style="font-size: 13px; font-weight: 600; color: #E7E9F0;">Upwork profile added</span>
-              </div>
-              <span style="font-size: 11px; font-weight: 700; color: #34D399; flex-shrink: 0;">Done</span>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; border-radius: 11px; background: #10141F; border: 1px solid #1D2230; padding: 12px 14px;">
-              <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-                <span style="width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: rgba(52,211,153,0.16); color: #34D399;">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M4 12.5L9.5 18L20 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                </span>
-                <span style="font-size: 13px; font-weight: 600; color: #E7E9F0;">Profile synced</span>
-              </div>
-              <span style="font-size: 11px; font-weight: 700; color: #34D399; flex-shrink: 0;">Done</span>
-            </div>
-          </div>
-
-          <div style="height: 1px; background: #171B26; margin-bottom: 16px;"></div>
-
-          <div style="font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; color: #8B92A5; margin-bottom: 10px;">PORTFOLIO LINK STATUS</div>
-          <div style="display: flex; flex-direction: column; gap: 9px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <div style="display: flex; align-items: center; gap: 8px; min-width: 0;"><span style="width: 7px; height: 7px; border-radius: 50%; background: #34D399; flex-shrink: 0;"></span><span style="font-size: 12.5px; color: #C6CBDA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">RideLoop · gig driver app</span></div>
-              <span style="font-size: 11px; font-weight: 700; color: #34D399; flex-shrink: 0;">Linked</span>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <div style="display: flex; align-items: center; gap: 8px; min-width: 0;"><span style="width: 7px; height: 7px; border-radius: 50%; background: #F5B95E; flex-shrink: 0;"></span><span style="font-size: 12.5px; color: #C6CBDA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">FitTrack · wearable companion</span></div>
-              <span style="font-size: 11px; font-weight: 700; color: #F5B95E; flex-shrink: 0;">No URL</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- PRICING -->
-  <section id="pricing" data-screen-label="Pricing" style="position: relative; z-index: 2; max-width: 1160px; margin: 0 auto; padding: 40px 40px 100px; box-sizing: border-box; background: #090B12;">
-    <div style="text-align: center; max-width: 560px; margin: 0 auto 48px;">
-      <h2 style="font-family: 'Sora', sans-serif; font-size: 42px; font-weight: 700; letter-spacing: -0.02em; color: #FAFAFC; margin: 0 0 14px;">Pricing</h2>
-      <p style="font-size: 15px; color: #8B92A5; margin: 0;">Start with Basic. Upgrade when you're winning more work than you can write for.</p>
-    </div>
-
-    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
-
-      <!-- BASIC -->
-      <div style="position: relative; border-radius: 20px; background: linear-gradient(165deg, rgba(94,234,212,0.06), rgba(11,14,23,0.2)); border: 1px solid rgba(94,234,212,0.24); padding: 28px 26px 26px; display: flex; flex-direction: column; overflow: hidden;">
-        <div style="position: absolute; top: -50px; right: -50px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, rgba(45,212,191,0.12), transparent 70%); filter: blur(30px); pointer-events: none;"></div>
-        <div style="position: relative; display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
-          <span style="width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 9px; letter-spacing: 2px; background: rgba(94,234,212,0.14); color: #5EEAD4;">◆</span>
-          <span style="font-family: 'Sora', sans-serif; font-size: 15.5px; font-weight: 700; letter-spacing: 0.01em; color: #5EEAD4;">BASIC</span>
-        </div>
-        <div style="position: relative; display: flex; align-items: baseline; gap: 4px; margin-bottom: 20px;">
-          <span style="font-family: 'Sora', sans-serif; font-size: 42px; font-weight: 700; color: #F5F6FA;">$19</span>
-          <span style="font-size: 14px; color: #8B92A5;">/mo</span>
-        </div>
-        <div style="height: 1px; background: #1B2030; margin-bottom: 20px;"></div>
-        <div style="position: relative; display: flex; flex-direction: column; gap: 14px; flex: 1;">
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #5EEAD426; color: #5EEAD4;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">1 Upwork profile (freelancer or agency)</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #5EEAD426; color: #5EEAD4;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">150 AI-written cover letters / month, 1 free revision each</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #5EEAD426; color: #5EEAD4;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">Smart job matching alerts</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: transparent; color: #3A4054;">✕</span><span style="font-size: 14px; color: #4B5164; line-height: 1.5;">AI job audits</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: transparent; color: #3A4054;">✕</span><span style="font-size: 14px; color: #4B5164; line-height: 1.5;">Profile audit</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: transparent; color: #3A4054;">✕</span><span style="font-size: 14px; color: #4B5164; line-height: 1.5;">Priority support</span></div>
-        </div>
-        <div style="position: relative; margin-top: 26px;">
-          <button onclick="openPaddleCheckout('starter')" style="width: 100%; padding: 13px 0; border-radius: 999px; border: 1px solid rgba(94,234,212,0.35); background: transparent; color: #5EEAD4; font-size: 14px; font-weight: 700; font-family: 'Manrope', sans-serif; cursor: pointer;">Get Basic</button>
-        </div>
-      </div>
-
-      <!-- PRO -->
-      <div style="position: relative; border-radius: 20px; background: linear-gradient(165deg, rgba(168,85,247,0.15), rgba(11,14,23,0.3)); border: 1px solid rgba(168,85,247,0.5); padding: 28px 26px 26px; display: flex; flex-direction: column; overflow: hidden;">
-        <div style="position: absolute; top: -50px; right: -50px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, rgba(168,85,247,0.18), transparent 70%); filter: blur(30px); pointer-events: none;"></div>
-        <div style="position: absolute; top: 22px; right: 22px; padding: 5px 13px; border-radius: 999px; background: linear-gradient(90deg, #A855F7, #EC4899); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap;">BEST VALUE</div>
-        <div style="position: relative; display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
-          <span style="width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 9px; letter-spacing: 2px; background: rgba(45,212,191,0.18); color: #2DD4BF;">◆◆</span>
-          <span style="font-family: 'Sora', sans-serif; font-size: 15.5px; font-weight: 700; letter-spacing: 0.01em; color: #C084FC;">PRO</span>
-        </div>
-        <div style="position: relative; display: flex; align-items: baseline; gap: 4px; margin-bottom: 20px;">
-          <span style="font-family: 'Sora', sans-serif; font-size: 42px; font-weight: 700; color: #F5F6FA;">$35</span>
-          <span style="font-size: 14px; color: #8B92A5;">/mo</span>
-        </div>
-        <div style="height: 1px; background: #1B2030; margin-bottom: 20px;"></div>
-        <div style="position: relative; display: flex; flex-direction: column; gap: 14px; flex: 1;">
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #C084FC26; color: #C084FC;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">1 Upwork profile (freelancer or agency)</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #C084FC26; color: #C084FC;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">400 AI-written cover letters / month, 1 free revision each</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #C084FC26; color: #C084FC;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">Smart job matching alerts</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #C084FC26; color: #C084FC;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">AI job audits</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #C084FC26; color: #C084FC;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">Monthly profile audit</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: transparent; color: #3A4054;">✕</span><span style="font-size: 14px; color: #4B5164; line-height: 1.5;">Priority support</span></div>
-        </div>
-        <div style="position: relative; margin-top: 26px;">
-          <button onclick="openPaddleCheckout('pro')" style="width: 100%; padding: 13px 0; border-radius: 999px; border: none; background: linear-gradient(90deg, #A855F7, #EC4899); color: #fff; font-size: 14px; font-weight: 700; font-family: 'Manrope', sans-serif; cursor: pointer;">Get Pro</button>
-        </div>
-      </div>
-
-      <!-- AGENCY -->
-      <div style="position: relative; border-radius: 20px; background: linear-gradient(165deg, rgba(236,72,153,0.07), rgba(11,14,23,0.2)); border: 1px solid rgba(236,72,153,0.28); padding: 28px 26px 26px; display: flex; flex-direction: column; overflow: hidden;">
-        <div style="position: absolute; top: -50px; right: -50px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, rgba(236,72,153,0.14), transparent 70%); filter: blur(30px); pointer-events: none;"></div>
-        <div style="position: relative; display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
-          <span style="width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 9px; letter-spacing: 2px; background: rgba(236,72,153,0.14); color: #F5A9C7;">◆◆◆</span>
-          <span style="font-family: 'Sora', sans-serif; font-size: 15.5px; font-weight: 700; letter-spacing: 0.01em; color: #F5A9C7;">AGENCY</span>
-        </div>
-        <div style="position: relative; display: flex; align-items: baseline; gap: 4px; margin-bottom: 20px;">
-          <span style="font-family: 'Sora', sans-serif; font-size: 42px; font-weight: 700; color: #F5F6FA;">$55</span>
-          <span style="font-size: 14px; color: #8B92A5;">/mo</span>
-        </div>
-        <div style="height: 1px; background: #1B2030; margin-bottom: 20px;"></div>
-        <div style="position: relative; display: flex; flex-direction: column; gap: 14px; flex: 1;">
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #F5A9C726; color: #F5A9C7;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">Both freelancer and agency profiles</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #F5A9C726; color: #F5A9C7;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">700 AI-written cover letters / month, 1 free revision each</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #F5A9C726; color: #F5A9C7;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">Smart job matching alerts</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #F5A9C726; color: #F5A9C7;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">AI job audits</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #F5A9C726; color: #F5A9C7;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">Audits for both profiles</span></div>
-          <div style="display: flex; align-items: flex-start; gap: 10px;"><span style="width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; margin-top: 1px; background: #F5A9C726; color: #F5A9C7;">✓</span><span style="font-size: 14px; color: #C6CBDA; line-height: 1.5;">Priority support</span></div>
-        </div>
-        <div style="position: relative; margin-top: 26px;">
-          <button onclick="openPaddleCheckout('agency')" style="width: 100%; padding: 13px 0; border-radius: 999px; border: 1px solid rgba(236,72,153,0.4); background: transparent; color: #F5A9C7; font-size: 14px; font-weight: 700; font-family: 'Manrope', sans-serif; cursor: pointer;">Get Agency</button>
-        </div>
-      </div>
-
-    </div>
-    <div style="text-align: center; font-size: 13px; color: #8B92A5; margin-top: 26px;">Cancel anytime · Instant activation</div>
-  </section>
-
-  <!-- FAQ -->
-  <section id="faq" data-screen-label="FAQ" style="position: relative; z-index: 2; max-width: 1000px; margin: 0 auto; padding: 40px 40px 100px; box-sizing: border-box; overflow: hidden;">
-    <div style="position: absolute; inset: 0; pointer-events: none; z-index: -1; overflow: hidden;">
-      <div style="position: absolute; inset: 0; background-image:
-        linear-gradient(rgba(94,234,212,0.07) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(94,234,212,0.07) 1px, transparent 1px);
-        background-size: 50px 50px;
-        mask-image: radial-gradient(ellipse 800px 460px at 50% 20%, black, transparent 72%);
-        -webkit-mask-image: radial-gradient(ellipse 800px 460px at 50% 20%, black, transparent 72%);"></div>
-      <div style="position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 760px; height: 460px; border-radius: 50%; background: radial-gradient(circle, rgba(94,234,212,0.14), transparent 68%); filter: blur(65px); animation: pulseGlow 9s ease-in-out infinite;"></div>
-    </div>
-    <div style="text-align: center; max-width: 520px; margin: 0 auto 48px;">
-      <h2 style="font-family: 'Sora', sans-serif; font-size: 42px; font-weight: 700; letter-spacing: -0.02em; color: #FAFAFC; margin: 0 0 14px;">FAQ</h2>
-      <p style="font-size: 15.5px; color: #8B92A5; margin: 0;">Questions, answered.</p>
-    </div>
-
-    <div style="display: flex; flex-direction: column; gap: 12px;" id="faq-list">
-      <div class="faq-item open" style="border-radius: 14px; background: #0B0E17; border: 1px solid #171B26; padding: 20px 24px; cursor: pointer;">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
-          <span style="font-family: 'Sora', sans-serif; font-size: 15.5px; font-weight: 700; color: #F5F6FA;">Does Snag AI work for both freelancer and agency profiles?</span>
-          <span style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(168,85,247,0.14); color: #C084FC; display: flex; align-items: center; justify-content: center;">
-            <svg class="faq-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" style="transition: transform 0.2s ease;"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          </span>
-        </div>
-        <div class="faq-answer">Yes. Every feature (cover letter writing, job audits, profile audits and smart alerts) works the same way whether you're applying as a freelancer or through an agency profile.</div>
-      </div>
-      <div class="faq-item" style="border-radius: 14px; background: #0B0E17; border: 1px solid #171B26; padding: 20px 24px; cursor: pointer;">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
-          <span style="font-family: 'Sora', sans-serif; font-size: 15.5px; font-weight: 700; color: #F5F6FA;">Where does Snag AI actually run?</span>
-          <span style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(168,85,247,0.14); color: #C084FC; display: flex; align-items: center; justify-content: center;">
-            <svg class="faq-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" style="transition: transform 0.2s ease;"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          </span>
-        </div>
-        <div class="faq-answer">Right inside Upwork. It's a Chrome extension that adds itself to the job post and cover letter pages you already use, with no separate app or dashboard to switch to.</div>
-      </div>
-      <div class="faq-item" style="border-radius: 14px; background: #0B0E17; border: 1px solid #171B26; padding: 20px 24px; cursor: pointer;">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
-          <span style="font-family: 'Sora', sans-serif; font-size: 15.5px; font-weight: 700; color: #F5F6FA;">Will the cover letters sound like me?</span>
-          <span style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(168,85,247,0.14); color: #C084FC; display: flex; align-items: center; justify-content: center;">
-            <svg class="faq-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" style="transition: transform 0.2s ease;"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          </span>
-        </div>
-        <div class="faq-answer">Snag AI drafts using your real portfolio, rate and tone settings, then lets you refine in place with one-click commands like "shorter" or "more confident" before you send anything.</div>
-      </div>
-      <div class="faq-item" style="border-radius: 14px; background: #0B0E17; border: 1px solid #171B26; padding: 20px 24px; cursor: pointer;">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
-          <span style="font-family: 'Sora', sans-serif; font-size: 15.5px; font-weight: 700; color: #F5F6FA;">What does a job audit actually check?</span>
-          <span style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(168,85,247,0.14); color: #C084FC; display: flex; align-items: center; justify-content: center;">
-            <svg class="faq-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" style="transition: transform 0.2s ease;"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          </span>
-        </div>
-        <div class="faq-answer">Competition level on the job post, publicly listed client stats like hire history and spend, and how your rate and skills line up, then gives you a plain recommendation on whether the job is worth a connect.</div>
-      </div>
-      <div class="faq-item" style="border-radius: 14px; background: #0B0E17; border: 1px solid #171B26; padding: 20px 24px; cursor: pointer;">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
-          <span style="font-family: 'Sora', sans-serif; font-size: 15.5px; font-weight: 700; color: #F5F6FA;">Can I cancel anytime?</span>
-          <span style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(168,85,247,0.14); color: #C084FC; display: flex; align-items: center; justify-content: center;">
-            <svg class="faq-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" style="transition: transform 0.2s ease;"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          </span>
-        </div>
-        <div class="faq-answer">Yes, all plans are month-to-month with no contract. Cancel from your billing page whenever you like and you'll keep access until the end of your current cycle.</div>
-      </div>
-      <div class="faq-item" style="border-radius: 14px; background: #0B0E17; border: 1px solid #171B26; padding: 20px 24px; cursor: pointer;">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
-          <span style="font-family: 'Sora', sans-serif; font-size: 15.5px; font-weight: 700; color: #F5F6FA;">Do unused cover letters roll over?</span>
-          <span style="flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: rgba(168,85,247,0.14); color: #C084FC; display: flex; align-items: center; justify-content: center;">
-            <svg class="faq-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" style="transition: transform 0.2s ease;"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          </span>
-        </div>
-        <div class="faq-answer">No, each plan's monthly allowance resets on your billing date. Upgrade anytime if you're consistently running out before the cycle ends.</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- REVIEWS -->
-  <section id="reviews" data-screen-label="Reviews" style="position: relative; z-index: 2; padding: 40px 0 100px; box-sizing: border-box; overflow: hidden; background: #090B12;">
-    <div style="text-align: center; max-width: 560px; margin: 0 auto 48px; padding: 0 40px;">
-      <h2 style="font-family: 'Sora', sans-serif; font-size: 42px; font-weight: 700; letter-spacing: -0.02em; color: #FAFAFC; margin: 0 0 14px;">Reviews</h2>
-      <p style="font-size: 15px; color: #8B92A5; margin: 0;">Real feedback from verified Snag AI customers.</p>
-    </div>
-
-    <div id="reviews-marquee-wrap" style="position: relative; display: none;">
-      <button id="reviews-prev" onclick="scrollReviews(-1)" aria-label="Previous reviews" class="reviews-arrow" style="position: absolute; top: 50%; left: 10px; transform: translateY(-50%); z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: none; background: linear-gradient(135deg, #2DD4BF, #A855F7, #EC4899); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px -8px rgba(45,212,191,0.5); transition: transform 0.15s ease, box-shadow 0.15s ease;">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-      </button>
-      <button id="reviews-next" onclick="scrollReviews(1)" aria-label="Next reviews" class="reviews-arrow" style="position: absolute; top: 50%; right: 10px; transform: translateY(-50%); z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: none; background: linear-gradient(135deg, #2DD4BF, #A855F7, #EC4899); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px -8px rgba(168,85,247,0.5); transition: transform 0.15s ease, box-shadow 0.15s ease;">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-      </button>
-      <div id="reviews-track" class="no-scrollbar" style="display: flex; gap: 20px; overflow-x: auto; padding: 4px 66px; -webkit-mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent); mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);"></div>
-    </div>
-
-    <div id="reviews-cta" style="max-width: 720px; margin: 40px auto 0; padding: 0 40px; text-align: center;">
-      <div style="position: relative; border-radius: 20px; background: linear-gradient(165deg, rgba(45,212,191,0.07), rgba(11,14,23,0.4)); border: 1px solid rgba(94,234,212,0.22); padding: 44px 48px; overflow: hidden;">
-        <div style="position: absolute; top: -60px; left: 50%; transform: translateX(-50%); width: 280px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(45,212,191,0.14), transparent 70%); filter: blur(30px); pointer-events: none;"></div>
-
-        <div id="reviews-cta-stars" style="position: relative; display: flex; align-items: center; justify-content: center; gap: 3px; margin-bottom: 16px;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5L14.9 8.6L21.6 9.5L16.8 14.1L18 20.8L12 17.6L6 20.8L7.2 14.1L2.4 9.5L9.1 8.6L12 2.5Z"></path></svg>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5L14.9 8.6L21.6 9.5L16.8 14.1L18 20.8L12 17.6L6 20.8L7.2 14.1L2.4 9.5L9.1 8.6L12 2.5Z"></path></svg>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5L14.9 8.6L21.6 9.5L16.8 14.1L18 20.8L12 17.6L6 20.8L7.2 14.1L2.4 9.5L9.1 8.6L12 2.5Z"></path></svg>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5L14.9 8.6L21.6 9.5L16.8 14.1L18 20.8L12 17.6L6 20.8L7.2 14.1L2.4 9.5L9.1 8.6L12 2.5Z"></path></svg>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5L14.9 8.6L21.6 9.5L16.8 14.1L18 20.8L12 17.6L6 20.8L7.2 14.1L2.4 9.5L9.1 8.6L12 2.5Z"></path></svg>
-        </div>
-
-        <h3 id="reviews-cta-heading" style="position: relative; font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 700; color: #F5F6FA; margin: 0 0 8px;">No reviews yet</h3>
-        <p id="reviews-cta-subtext" style="position: relative; font-size: 14.5px; color: #8B92A5; margin: 0 0 24px; line-height: 1.65; max-width: 480px; margin-left: auto; margin-right: auto;">Real reviews will show up here as soon as verified customers start sharing their experience. Yours could be the first.</p>
-
-        <div id="review-cta-default" style="position: relative;">
-          <button onclick="showReviewEmailInput()" style="border: none; cursor: pointer; padding: 13px 30px; border-radius: 999px; background: linear-gradient(90deg, #2DD4BF, #A855F7, #EC4899); color: #fff; font-size: 14px; font-weight: 700; font-family: 'Manrope', sans-serif; box-shadow: 0 10px 24px -10px rgba(45,212,191,0.45);">Write a review</button>
-        </div>
-
-        <div id="review-cta-form" style="position: relative; display: none; max-width: 360px; margin: 0 auto;">
-          <p style="font-size: 12px; font-weight: 400; background: linear-gradient(135deg, #A855F7, #EC4899); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; margin: 0 0 18px;">Enter your Snag AI plan email to get your review link.</p>
-          <div style="display: flex; gap: 8px;">
-            <input id="review-email-input" type="email" placeholder="Email on your Snag AI plan" style="flex: 1; min-width: 0; background: #10141F; border: 1px solid #1D2230; border-radius: 999px; padding: 12px 16px; color: #E7E9F0; font-family: 'Manrope', sans-serif; font-size: 13.5px;">
-            <button id="review-email-submit" onclick="submitReviewEmail()" style="border: none; cursor: pointer; padding: 0 22px; border-radius: 999px; background: linear-gradient(90deg, #2DD4BF, #A855F7); color: #fff; font-size: 13.5px; font-weight: 700; font-family: 'Manrope', sans-serif; flex-shrink: 0;">Send link</button>
-          </div>
-          <div id="review-email-error" style="font-size: 12px; color: #F87171; margin-top: 8px; display: none;"></div>
-        </div>
-
-        <div style="position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 26px;">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 2L19 5.5V11C19 15.4 16.1 19.2 12 20.5C7.9 19.2 5 15.4 5 11V5.5L12 2Z" stroke="#565D70" stroke-width="1.6" stroke-linejoin="round"></path></svg>
-          <span style="font-size: 11.5px; color: #8B92A5;">Reserved for verified Snag AI customers</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- REVIEW TOAST -->
-    <div id="review-toast" style="position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); z-index: 300; display: flex; align-items: center; gap: 10px; padding: 13px 20px; border-radius: 12px; background: #10141F; border: 1px solid #1D2230; box-shadow: 0 16px 40px -12px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease; max-width: 90vw;">
-      <span id="review-toast-icon"></span>
-      <span id="review-toast-text" style="font-size: 13.5px; color: #E7E9F0;"></span>
-    </div>
-  </section>
-
-  <!-- FLOATING SUPPORT WIDGET -->
-  <div id="support-panel" style="position: fixed; bottom: 68px; right: 28px; z-index: 51; width: 304px; max-width: calc(100vw - 32px); height: 456px; max-height: calc(100vh - 100px); display: none; flex-direction: column; border-radius: 16px; background: #0B0E17; border: 1px solid #1B2030; box-shadow: 0 30px 70px -16px rgba(0,0,0,0.75), 0 10px 30px -10px rgba(168,85,247,0.25); overflow: hidden; animation: bubbleIn 0.28s ease both;">
-    <div style="position: relative; padding: 14px 16px; flex-shrink: 0; overflow: hidden; background: linear-gradient(160deg, rgba(168,85,247,0.14), rgba(11,14,23,0) 70%);">
-      <div style="position: absolute; top: -60px; left: -20px; width: 200px; height: 130px; border-radius: 50%; background: radial-gradient(circle, rgba(168,85,247,0.26), transparent 70%); filter: blur(28px); pointer-events: none;"></div>
-      <div style="position: relative; display: flex; align-items: center; gap: 9px; margin-bottom: 12px;">
-        <div style="position: relative; width: 26px; height: 26px; flex-shrink: 0;">
-          <div style="position: absolute; left: 50%; top: 50%; width: 64%; height: 64%; transform: translate(-50%,-50%); border-radius: 50%; background: conic-gradient(from 200deg, #2DD4BF, #3B82F6 25%, #A855F7 55%, #EC4899 80%, #2DD4BF 100%);"></div>
-          <div style="position: absolute; inset: 25%; border-radius: 50%; background: #000;"></div>
-        </div>
-        <span style="font-size: 14px; font-weight: 700; color: #E7E9F0; font-family: 'Plus Jakarta Sans', sans-serif;">Snag AI Support</span>
-        <span style="width: 6px; height: 6px; border-radius: 50%; background: #34D399; box-shadow: 0 0 6px rgba(52,211,153,0.7); animation: pulseGlow 1.8s ease-in-out infinite; flex-shrink: 0;"></span>
-        <div style="flex: 1;"></div>
-        <button onclick="closeSupportWidget()" aria-label="Close" style="width: 24px; height: 24px; border-radius: 50%; background: rgba(239,68,68,0.12); border: none; color: #F87171; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>
-        </button>
-      </div>
-      <div id="support-home-greeting" style="position: relative;">
-        <div style="font-family: 'Sora', sans-serif; font-size: 17px; font-weight: 700; color: #F5F6FA; margin: 0 0 3px;">Hi there 👋</div>
-        <p style="font-size: 12px; color: #9BA2B5; margin: 0 0 11px; font-family: 'Plus Jakarta Sans', sans-serif;">How can we help?</p>
-        <div style="display: flex; align-items: center; gap: 7px; background: #10141F; border: 1px solid #232838; border-radius: 999px; padding: 6px 13px;">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6B7284" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-          <input id="support-search-field" type="text" placeholder="Ask a question..." style="flex: 1; min-width: 0; background: transparent; border: none; color: #F5F6FA; font-size: 12px; font-family: 'Plus Jakarta Sans', sans-serif; outline: none;">
-        </div>
-      </div>
-    </div>
-
-    <div id="support-home-body" class="no-scrollbar" style="flex: 1; overflow-y: auto; padding: 4px 12px 14px; background: #0B0E17;">
-      <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: #8B92A5; text-transform: uppercase; padding: 8px 3px 6px; font-family: 'Plus Jakarta Sans', sans-serif;">Browse topics</div>
-      <div id="support-topics-list" style="display: flex; flex-direction: column; gap: 5px;"></div>
-    </div>
-
-    <div id="support-thread" class="no-scrollbar" style="display: none; flex: 1; overflow-y: auto; padding: 14px 12px; flex-direction: column; gap: 10px; background: #0B0E17;"></div>
-
-    <div id="support-attachment-preview" style="display: none; align-items: center; gap: 8px; flex-shrink: 0; padding: 8px 12px 0; background: #0B0E17;"></div>
-    <div id="support-inline-input-row" style="display: none; align-items: center; gap: 8px; flex-shrink: 0; padding: 8px 12px 5px; background: #0B0E17; border-top: 1px solid #171B26;"></div>
-    <div id="support-inline-error" style="display: none; padding: 4px 12px 8px; font-size: 11px; color: #F87171; background: #0B0E17; flex-shrink: 0;"></div>
-  </div>
-
-  <button id="support-fab" onclick="toggleSupportWidget()" aria-label="Support" style="position: fixed; bottom: 28px; right: 28px; z-index: 51; width: 46px; height: 46px; border-radius: 50%; border: none; cursor: pointer; background: linear-gradient(135deg, #A855F7, #EC4899); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 26px -8px rgba(236,72,153,0.6);">
-    <span style="position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #5EEAD4; animation: pulseGlow 1.6s ease-in-out infinite;"></span>
-    <svg width="27" height="27" viewBox="0 0 24 24" fill="none">
-      <path d="M12 2C6.48 2 2 6.02 2 11C2 13.42 3.06 15.62 4.8 17.24C4.69 18.24 4.31 19.66 3.5 20.86C3.42 20.97 3.5 21.13 3.64 21.11C5.31 20.86 6.84 20.14 7.85 19.56C9.11 19.98 10.52 20.22 12 20.22C17.52 20.22 22 16.2 22 11.22C22 6.24 17.52 2 12 2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
-      <circle cx="8.2" cy="11" r="1.5" fill="currentColor"></circle>
-      <circle cx="12" cy="11" r="1.5" fill="currentColor"></circle>
-      <circle cx="15.8" cy="11" r="1.5" fill="currentColor"></circle>
+</header>
+
+<main id="main">
+
+<!-- HERO -->
+<section class="hero" data-screen-label="Hero">
+  <div class="hero-grid" aria-hidden="true"></div>
+  <div class="hero-beams" aria-hidden="true">
+    <svg viewBox="0 0 1400 760" preserveAspectRatio="none">
+      <defs>
+        <filter id="beamBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="38"/></filter>
+        <linearGradient id="beamFade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FF5A1F" stop-opacity="0"/>
+          <stop offset=".45" stop-color="#FF5A1F" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <g filter="url(#beamBlur)">
+        <polygon class="beam" points="560,0 640,0 520,760 380,760" fill="url(#beamFade)"/>
+        <polygon class="beam" points="760,0 820,0 980,760 860,760" fill="url(#beamFade)" opacity=".7"/>
+        <polygon class="beam" points="680,40 720,40 700,760 600,760" fill="url(#beamFade)" opacity=".5"/>
+      </g>
     </svg>
-  </button>
-  </main>
+  </div>
 
-  <!-- FOOTER -->
-  <footer style="position: relative; z-index: 2; border-top: 1px solid #171B26; padding: 44px 64px; max-width: 1280px; margin: 0 auto; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;">
-    <div style="display: flex; align-items: center; gap: 10px;">
-      <div style="position: relative; width: 26px; height: 26px; flex-shrink: 0;">
-        <div style="position: absolute; left: 50%; top: 50%; width: 64%; height: 64%; transform: translate(-50%,-50%); border-radius: 50%; background: conic-gradient(from 200deg, #2DD4BF, #3B82F6 25%, #A855F7 55%, #EC4899 80%, #2DD4BF 100%);"></div>
-          <div style="position: absolute; inset: 25%; border-radius: 50%; background: #000;"></div>
+  <div class="wrap">
+    <div class="hero-copy">
+      <span class="label">For Upwork Freelancers and Agencies</span>
+      <h1>Win more Upwork jobs<br>with proposals that actually convert.</h1>
+      <p class="lead">Snag AI audits jobs, audits your profile, and writes cover letters right on the page you apply from, for freelancer and agency profiles alike.</p>
+      <div class="hero-cta">
+        <a class="btn btn-secondary" href="#pricing">See pricing</a>
+        <a class="btn btn-secondary" href="#how-it-works">How it works</a>
       </div>
-      <span style="font-size: 13.5px; color: #8B92A5;">© 2026 Snag AI. All rights reserved.</span>
+      <div class="hero-meta"><a href="#pricing">Plans start at $19/mo</a> · Cancel anytime</div>
     </div>
-    <div style="display: flex; gap: 28px;">
-      <a href="terms.html" style="font-size: 13.5px; color: #7A8194; text-decoration: none;">Terms</a>
-      <a href="privacy.html" style="font-size: 13.5px; color: #7A8194; text-decoration: none;">Privacy</a>
-      <a href="refund.html" style="font-size: 13.5px; color: #7A8194; text-decoration: none;">Refunds</a>
-      <a href="mailto:support@snagai.pro" style="font-size: 13.5px; color: #7A8194; text-decoration: none;">Contact</a>
-    </div>
-  </footer>
 
-  <!-- CHECKOUT SIDEBAR -->
-  <div id="checkout-backdrop" onclick="closePaddleCheckout()" style="position: fixed; inset: 0; background: rgba(5,6,10,0.7); backdrop-filter: blur(2px); z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;"></div>
-  <aside id="checkout-drawer" style="position: fixed; top: 0; right: 0; height: 100vh; width: 380px; max-width: 92vw; background: #0d1120; border-left: 1px solid #1D2230; box-shadow: -24px 0 60px rgba(0,0,0,0.55); z-index: 201; transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column; overflow-y: auto;">
-    <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #1D2230; flex-shrink: 0;">
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <div style="position: relative; width: 22px; height: 22px; flex-shrink: 0;">
-          <div style="position: absolute; left: 50%; top: 50%; width: 64%; height: 64%; transform: translate(-50%,-50%); border-radius: 50%; background: conic-gradient(from 200deg, #2DD4BF, #3B82F6 25%, #A855F7 55%, #EC4899 80%, #2DD4BF 100%);"></div>
-          <div style="position: absolute; inset: 25%; border-radius: 50%; background: #000;"></div>
+    <!-- Real example: job post next to the AI proposal -->
+    <div class="window" data-reveal style="--d: 500ms">
+      <div class="window-bar">
+        <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="window-url"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>upwork.com/jobs</div>
+        <span class="window-label">Real example</span>
+      </div>
+      <div class="window-body">
+        <article class="pane">
+          <div class="pane-kicker">Job post</div>
+          <h3>Senior React Native Developer: Bluetooth-Connected Fitness Hardware App</h3>
+          <div class="meta">Posted yesterday · Worldwide</div>
+          <p>ATLETICA builds smart strength-training machines and runs a companion app, live on iOS and Android. A working proof-of-concept exists (the Bluetooth layer is already built by our hardware team), so this is about turning it into a polished, well-designed app.</p>
+          <div class="sub">What you'll be doing</div>
+          <ul>
+            <li>Connect to the device, adjust weight presets, show live values</li>
+            <li>Device setup and pairing</li>
+            <li>User accounts + lightweight backend for login &amp; preferences</li>
+            <li>Basic progress view (think Garmin or Polar)</li>
+            <li>Turn wireframes into a smooth app across iOS &amp; Android</li>
+          </ul>
+          <div class="sub">Requirements</div>
+          <ul>
+            <li>3+ years shipping production React Native apps</li>
+            <li>Comfortable with BLE/Bluetooth device integrations</li>
+            <li>Strong UI/UX instincts, portfolio of shipped apps required</li>
+          </ul>
+          <div class="client"><b>About the client</b>Payment verified · $52K spent · 4.9★ (86 reviews)<br>United States · Member since 2019</div>
+          <div class="pane-tags">
+            <span class="chip">$35–50/hr</span>
+            <span class="chip">Hourly · Weekly cap</span>
+          </div>
+        </article>
+
+        <article class="pane">
+          <div class="proposal-head">
+            <div>
+              <div class="pane-kicker">AI proposal</div>
+              <div class="proposal-by"><img src="assets/logo.png" alt="" width="24" height="24">Snag AI</div>
+              <div class="proposal-status"><span class="dot"></span>Cover letter ready</div>
+            </div>
+            <div class="match" aria-label="95% match">
+              <div class="match-num" data-count="95">95<small>%</small></div>
+              <div class="match-cap">match</div>
+            </div>
+          </div>
+          <div class="proposal-body" id="hero-proposal" data-type>
+            Hi Nick, I've built <strong>React Native apps that connect to real hardware and talk to live devices</strong>. I'd take your proof-of-concept, polish the UI/UX from wireframes, handle device pairing, build the lightweight backend, and ship a clean app across iOS and Android.
+            <br><br>
+            React Native, Node.js, TypeScript, my daily stack. I've shipped multiple apps from design to App Store.
+            <br><br>
+            <strong>RideLoop</strong>, a gig driver app with real-time device communication: <span class="link">apps.apple.com/us/app/rideloop</span>
+            <br><br>
+            $38/hr, estimated 3–5 months based on scope.
+            <br><br>
+            Do you have Bluetooth integration tested end-to-end, or should I validate that during the build?
+            <br><br>
+            I'm free today between 9:00 AM-4:00 PM EST, what suits you for a quick call?
+            <br><br>
+            <span class="sig">100% JSS · Top Rated · NY, USA</span>
+            <br>
+            <strong>Jordan Ellis</strong>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" id="features" data-screen-label="Features">
+  <div class="wrap">
+    <div class="section-head center" data-reveal>
+      <h2 class="h2">Features</h2>
+      <p class="lead">Snag AI runs directly inside Upwork for both freelancer and agency profiles, no separate app, no copy-pasting.</p>
+    </div>
+
+    <div class="feature">
+      <div class="feature-copy" data-reveal>
+        <span class="label">Cover letter assist</span>
+        <h3>Write your cover letter without leaving the page</h3>
+        <p>Snag AI reads the job's title, description, budget and client review, cross-references it against your synced profile and portfolio, and drafts a letter inside Upwork's own cover letter field, then you refine it in place with quick commands.</p>
+        <ul class="ticks">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Writes directly inside Upwork's cover letter box, no separate app or copy-pasting</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Picks your 2 most relevant portfolio pieces and explains why they fit, with real project links</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Detects client screening questions on the page and answers each one automatically</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Refine in place with quick commands: shorter, more confident, better hook, add rate</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Works the same for freelancer and agency profiles</li>
+        </ul>
+        <div class="keys" aria-hidden="true">
+          <span class="key">Shorter</span><span class="key">More confident</span><span class="key">Add my rate</span><span class="key">Better hook</span><span class="key">Fill questions</span>
         </div>
-        <span style="font-family: 'Sora', sans-serif; font-size: 13.5px; font-weight: 700; color: #F5F6FA;">Snag AI</span>
-        <span id="checkout-plan-label" style="font-size: 11px; font-weight: 700; letter-spacing: 0.02em; border-radius: 999px; padding: 4px 10px; line-height: 1;"></span>
       </div>
-      <button onclick="closePaddleCheckout()" aria-label="Close checkout" onmouseover="this.style.background='rgba(239,68,68,0.22)'" onmouseout="this.style.background='rgba(239,68,68,0.12)'" style="width: 26px; height: 26px; border-radius: 50%; background: rgba(239,68,68,0.12); border: none; color: #F87171; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.15s ease;">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+      <figure class="shot" data-reveal style="--d: 120ms; margin: 0">
+        <img src="assets/screens/cover-letter.png" alt="Snag AI cover letter writer inside Upwork's proposal page, showing a ready cover letter and refine commands" loading="lazy" width="652" height="522">
+      </figure>
+    </div>
+
+    <div class="feature flip">
+      <div class="feature-copy" data-reveal>
+        <span class="label">Job audits</span>
+        <h3>Know your odds before you spend a connect</h3>
+        <p>Snag AI reads the job post for competition signals, budget clarity and scope red flags, and compares it against your own rate and skills, giving you a clear read (Apply, Apply carefully, or Skip) before you spend a connect.</p>
+        <ul class="ticks">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>A clear recommendation (Apply, Apply carefully, or Skip), broken down in plain language</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Competition pressure and how well your profile matches the job, compared side by side</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Up to 3 real concerns and 3 genuine strengths, each explained</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Publicly listed job-page stats like client spend and hire history, pulled together in one place</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>A ready-to-paste opening hook based on what's genuinely working in your favor</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Saved once run, reopen the same job any time at no extra cost</li>
+        </ul>
+      </div>
+      <figure class="shot" data-reveal style="--d: 120ms; margin: 0">
+        <img src="assets/screens/job-audit.png" alt="Snag AI job analysis panel showing an Apply carefully verdict with reasons" loading="lazy" width="638" height="1680">
+      </figure>
+    </div>
+
+    <div class="feature">
+      <div class="feature-copy" data-reveal>
+        <span class="label">Profile audits</span>
+        <h3>A detailed, section-by-section profile review</h3>
+        <p>Snag AI reviews your profile copy across 9 sections (title, bio, skills, portfolio, work history, credibility, certificates, completeness and positioning) and hands you a literal copy-paste fix for each one that needs it.</p>
+        <ul class="ticks">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>One overall rating out of 10 for your profile copy, plus a quick summary of where to focus first</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>9 sections reviewed individually: title, bio, portfolio, credibility and more</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Prioritized top wins and top fixes, each rated by real impact</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>A rate insight comparing what you charge to what similar profiles earn</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Real PDF export: a vector-drawn report, not a screenshot</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Covers freelancer and agency profiles from the same quota</li>
+        </ul>
+        <div class="why"><b>Why it matters</b>Most profiles lose clients in the first two lines: a vague title or a keyword-stuffed overview that reads like it was written for an algorithm, not a person. Snag AI reviews your copy section by section for clarity and readability, then tells you exactly what to change first.</div>
+      </div>
+      <figure class="shot" data-reveal style="--d: 120ms; margin: 0">
+        <img src="assets/screens/profile-audit.png" alt="Snag AI profile analysis panel with an overall score and section results" loading="lazy" width="718" height="1800">
+      </figure>
+    </div>
+
+    <div class="feature flip">
+      <div class="feature-copy" data-reveal>
+        <span class="label">Smart job alerts</span>
+        <h3>Get pinged only for jobs worth your time</h3>
+        <p>Snag AI checks every job page you open against filters you control (proposal count, publicly listed client hire rate and spend, payment verification, rate mismatch, job age and more) then shows an on-page toast telling you whether it clears your bar, and exactly why not if it doesn't.</p>
+        <ul class="ticks">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>13+ filters: proposals, interviewing count, client rating, spend, payment verification and more</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Checks fire automatically as you browse: every job page you open</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Conservative, Balanced or Aggressive presets, or fully custom thresholds</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Shows exactly which filters a job fails, not just a pass or fail badge</li>
+        </ul>
+        <div class="why"><b>Why it matters</b>The best jobs get buried fast under a flood of new postings. Snag AI checks every job page you open against the thresholds you set, so you see instantly whether it's worth your time, and exactly why, if it's not.</div>
+      </div>
+      <figure class="shot" data-reveal style="--d: 120ms; margin: 0">
+        <img src="assets/screens/job-alerts.png" alt="Snag AI job filter settings with Conservative, Balanced, Aggressive and Custom presets" loading="lazy" width="1496" height="996">
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how-it-works" data-screen-label="How it works">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="label">Quick start</span>
+      <h2 class="h2">How It Works</h2>
+      <p class="lead">Up and running in about 5 minutes: verify once, sync your profile, and every job page after that has a Write Proposal button.</p>
+    </div>
+    <div class="how">
+      <ol class="steps" id="steps">
+        <span class="progress" aria-hidden="true"></span>
+        <li class="step" data-reveal><span class="step-num">1</span><div><h3>Add your email and verify it</h3><p>In Settings, enter the same email you use (or plan to use) on Paddle, then verify it by clicking the link sent to your inbox.</p></div></li>
+        <li class="step" data-reveal><span class="step-num">2</span><div><h3>Add your Upwork profile URL</h3><p>In Subscription, paste your Upwork profile URL, standard or custom URLs both work. Pro supports 1 profile, Agency supports 2, covering both your freelancer and agency profiles.</p></div></li>
+        <li class="step" data-reveal><span class="step-num">3</span><div><h3>Click "Sync Profile" on your Upwork page</h3><p>A circular logo button appears bottom-right on your profile page. Click Sync and it reads your rate, JSS, skills, bio, history and portfolio in a single pass, it glows green when done.</p></div></li>
+        <li class="step" data-reveal><span class="step-num">4</span><div><h3>Add portfolio links, then write your first proposal</h3><p>Give portfolio items live URLs so the AI can reference them by name and link to them. Then open any job and click Write Proposal.</p></div></li>
+      </ol>
+      <div class="card checklist" data-reveal style="--d: 120ms">
+        <h3>Setup checklist</h3>
+        <div class="row" data-check><div class="row-left"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Email verified</div><span class="status ok">Done</span></div>
+        <div class="row" data-check><div class="row-left"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Upwork profile added</div><span class="status ok">Done</span></div>
+        <div class="row" data-check><div class="row-left"><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Profile synced</div><span class="status ok">Done</span></div>
+        <div class="sub">Portfolio link status</div>
+        <div class="row"><div class="row-left">RideLoop · gig driver app</div><span class="status ok"><span class="dot"></span>Linked</span></div>
+        <div class="row"><div class="row-left">FitTrack · wearable companion</div><span class="status warn">No URL</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section" id="pricing" data-screen-label="Pricing">
+  <div class="wrap">
+    <div class="section-head center" data-reveal>
+      <h2 class="h2">Pricing</h2>
+      <p class="lead">Start with Basic. Upgrade when you're winning more work than you can write for.</p>
+    </div>
+    <div class="plans">
+      <div class="card plan" data-reveal>
+        <div class="plan-top"><span class="plan-name">Basic</span></div>
+        <div class="price"><b>$19</b><span>/mo</span></div>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>1 Upwork profile (freelancer or agency)</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>150 AI-written cover letters / month, 1 free revision each</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Smart job matching alerts</li>
+          <li class="no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>AI job audits</li>
+          <li class="no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>Profile audit</li>
+          <li class="no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>Priority support</li>
+        </ul>
+        <button class="btn btn-secondary btn-block" onclick="openPaddleCheckout('starter')">Get Basic</button>
+      </div>
+      <div class="card plan featured" data-reveal style="--d: 80ms">
+        <div class="plan-top"><span class="plan-name">Pro</span><span class="plan-chip">Most popular</span></div>
+        <div class="price"><b>$35</b><span>/mo</span></div>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>1 Upwork profile (freelancer or agency)</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>400 AI-written cover letters / month, 1 free revision each</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Smart job matching alerts</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>AI job audits</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Monthly profile audit</li>
+          <li class="no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>Priority support</li>
+        </ul>
+        <button class="btn btn-primary btn-block" onclick="openPaddleCheckout('pro')">Get Pro</button>
+      </div>
+      <div class="card plan" data-reveal style="--d: 160ms">
+        <div class="plan-top"><span class="plan-name">Agency</span></div>
+        <div class="price"><b>$55</b><span>/mo</span></div>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Both freelancer and agency profiles</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>700 AI-written cover letters / month, 1 free revision each</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Smart job matching alerts</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>AI job audits</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Audits for both profiles</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Priority support</li>
+        </ul>
+        <button class="btn btn-secondary btn-block" onclick="openPaddleCheckout('agency')">Get Agency</button>
+      </div>
+    </div>
+    <p class="plans-note">Cancel anytime · Instant activation</p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section" id="faq" data-screen-label="FAQ">
+  <div class="wrap">
+    <div class="section-head center" data-reveal>
+      <span class="label">FAQ</span>
+      <h2 class="h2">Questions, answered.</h2>
+    </div>
+    <div class="faq" id="faq-list" data-reveal>
+      <div class="faq-item"><button class="faq-q" type="button">Does Snag AI work for both freelancer and agency profiles?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="faq-answer"><div><p>Yes. Every feature (cover letter writing, job audits, profile audits and smart alerts) works the same way whether you're applying as a freelancer or through an agency profile.</p></div></div></div>
+      <div class="faq-item"><button class="faq-q" type="button">Where does Snag AI actually run?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="faq-answer"><div><p>Right inside Upwork. It's a Chrome extension that adds itself to the job post and cover letter pages you already use, with no separate app or dashboard to switch to.</p></div></div></div>
+      <div class="faq-item"><button class="faq-q" type="button">Will the cover letters sound like me?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="faq-answer"><div><p>Snag AI drafts using your real portfolio, rate and tone settings, then lets you refine in place with one-click commands like "shorter" or "more confident" before you send anything.</p></div></div></div>
+      <div class="faq-item"><button class="faq-q" type="button">What does a job audit actually check?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="faq-answer"><div><p>Competition level on the job post, publicly listed client stats like hire history and spend, and how your rate and skills line up, then gives you a plain recommendation on whether the job is worth a connect.</p></div></div></div>
+      <div class="faq-item"><button class="faq-q" type="button">Can I cancel anytime?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="faq-answer"><div><p>Yes, all plans are month-to-month with no contract. Cancel from your billing page whenever you like and you'll keep access until the end of your current cycle.</p></div></div></div>
+      <div class="faq-item"><button class="faq-q" type="button">Do unused cover letters roll over?<svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="faq-answer"><div><p>No, each plan's monthly allowance resets on your billing date. Upgrade anytime if you're consistently running out before the cycle ends.</p></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- REVIEWS -->
+<section class="section" id="reviews" data-screen-label="Reviews">
+  <div class="wrap">
+    <div class="section-head center" data-reveal>
+      <h2 class="h2">Reviews</h2>
+      <p class="lead">Real feedback from verified Snag AI customers.</p>
+    </div>
+  </div>
+  <div id="reviews-marquee-wrap">
+    <button id="reviews-prev" onclick="scrollReviews(-1)" aria-label="Previous reviews" class="reviews-arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button id="reviews-next" onclick="scrollReviews(1)" aria-label="Next reviews" class="reviews-arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div id="reviews-track" class="no-scrollbar"></div>
+  </div>
+  <div class="wrap">
+    <div id="reviews-cta" class="card review-cta" data-reveal>
+      <div id="reviews-cta-stars" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
+      </div>
+      <h3 id="reviews-cta-heading">No reviews yet</h3>
+      <p id="reviews-cta-subtext">Real reviews will show up here as soon as verified customers start sharing their experience. Yours could be the first.</p>
+      <div id="review-cta-default">
+        <button class="btn btn-secondary" onclick="showReviewEmailInput()">Write a review</button>
+      </div>
+      <div id="review-cta-form">
+        <p>Enter your Snag AI plan email to get your review link.</p>
+        <div class="input-row">
+          <input id="review-email-input" class="input" type="email" placeholder="Email on your Snag AI plan" aria-label="Email on your Snag AI plan">
+          <button id="review-email-submit" class="btn btn-secondary" onclick="submitReviewEmail()">Send link</button>
+        </div>
+        <div id="review-email-error"></div>
+      </div>
+      <div class="reserved">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <span>Reserved for verified Snag AI customers</span>
+      </div>
+    </div>
+  </div>
+  <!-- REVIEW TOAST -->
+  <div id="review-toast" role="status" aria-live="polite">
+    <span id="review-toast-icon"></span>
+    <span id="review-toast-text"></span>
+  </div>
+</section>
+
+<!-- FLOATING SUPPORT WIDGET -->
+<div id="support-panel" role="dialog" aria-label="Snag AI Support">
+  <div class="sp-head">
+    <div class="sp-title">
+      <img src="assets/logo.png" alt="" width="24" height="24">
+      <span>Snag AI Support</span>
+      <span class="dot" style="animation: pulseGlow 1.8s ease-in-out infinite;"></span>
+      <button class="sp-close" onclick="closeSupportWidget()" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>
       </button>
     </div>
-    <div style="margin: 12px 16px 0; display: flex; align-items: flex-start; gap: 9px; background: rgba(245,185,94,0.07); border-left: 2px solid #F5B95E; border-radius: 0 8px 8px 0; padding: 10px 12px;">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="flex-shrink: 0; margin-top: 2px;"><path d="M12 3.5L21.5 20H2.5L12 3.5Z" stroke="#F5B95E" stroke-width="1.6" stroke-linejoin="round"></path><path d="M12 10V14.5" stroke="#F5B95E" stroke-width="1.8" stroke-linecap="round"></path><circle cx="12" cy="17" r="1" fill="#F5B95E"></circle></svg>
-      <span style="font-size: 12px; color: #C6CBDA; line-height: 1.55;"><strong style="color: #F5B95E;">Use the correct email.</strong> This same email unlocks your plan in the extension.</span>
+    <div id="support-home-greeting">
+      <div class="sp-hi">Hi there 👋</div>
+      <p class="sp-help">How can we help?</p>
+      <div class="sp-search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B6F76" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+        <input id="support-search-field" type="text" placeholder="Ask a question..." aria-label="Ask a question">
+      </div>
     </div>
-    <div class="paddle-checkout-frame" style="flex: 1; padding: 4px 8px 16px;"></div>
-  </aside>
+  </div>
+
+  <div id="support-home-body" class="no-scrollbar">
+    <div class="sp-topics-label">Browse topics</div>
+    <div id="support-topics-list"></div>
+  </div>
+
+  <div id="support-thread" class="no-scrollbar"></div>
+
+  <div id="support-attachment-preview"></div>
+  <div id="support-inline-input-row"></div>
+  <div id="support-inline-error"></div>
 </div>
+
+<button id="support-fab" onclick="toggleSupportWidget()" aria-label="Support">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M12 2C6.48 2 2 6.02 2 11C2 13.42 3.06 15.62 4.8 17.24C4.69 18.24 4.31 19.66 3.5 20.86C3.42 20.97 3.5 21.13 3.64 21.11C5.31 20.86 6.84 20.140 7.85 19.56C9.11 19.98 10.52 20.22 12 20.22C17.52 20.22 22 16.2 22 11.22C22 6.24 17.52 2 12 2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path>
+    <circle cx="8.2" cy="11" r="1.4" fill="currentColor"></circle>
+    <circle cx="12" cy="11" r="1.4" fill="currentColor"></circle>
+    <circle cx="15.8" cy="11" r="1.4" fill="currentColor"></circle>
+  </svg>
+</button>
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <a class="brand" href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;"><img src="assets/logo.png" alt="" width="24" height="24"><span>Snag AI</span></a>
+    </div>
+    <span class="footer-copy" style="margin-right:auto">© 2026 Snag AI. All rights reserved.</span>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="refund.html">Refunds</a>
+      <a href="mailto:support@snagai.pro">Contact</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- CHECKOUT SIDEBAR -->
+<div id="checkout-backdrop" onclick="closePaddleCheckout()"></div>
+<aside id="checkout-drawer" aria-label="Checkout">
+  <div class="co-head">
+    <div class="co-brand">
+      <img src="assets/logo.png" alt="" width="22" height="22">
+      <span>Snag AI</span>
+      <span id="checkout-plan-label"></span>
+    </div>
+    <button class="co-close" onclick="closePaddleCheckout()" aria-label="Close checkout">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+    </button>
+  </div>
+  <div class="co-note">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3.5L21.5 20H2.5L12 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M12 10V14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path><circle cx="12" cy="17" r="1" fill="currentColor"></circle></svg>
+    <span><strong>Use the correct email.</strong> This same email unlocks your plan in the extension.</span>
+  </div>
+  <div class="paddle-checkout-frame"></div>
+</aside>
 
 <script>
   document.querySelectorAll('.faq-item').forEach(function(item) {
@@ -2095,39 +1360,6 @@
     });
   });
 </script>
-
-<script>
-  // Fixed header: hidden while scrolling down, revealed while scrolling up.
-  (function() {
-    var nav = document.getElementById('sn-nav');
-    var spacer = document.getElementById('sn-nav-spacer');
-    if (!nav || !spacer) return;
-
-    function syncSpacer() {
-      spacer.style.height = nav.getBoundingClientRect().height + 'px';
-    }
-    syncSpacer();
-    if (window.ResizeObserver) new ResizeObserver(syncSpacer).observe(nav);
-    window.addEventListener('resize', syncSpacer);
-    window.addEventListener('load', syncSpacer);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncSpacer);
-    setTimeout(syncSpacer, 200);
-    setTimeout(syncSpacer, 600);
-    setTimeout(syncSpacer, 1200);
-
-    var lastY = window.scrollY;
-
-    window.addEventListener('scroll', function() {
-      var y = window.scrollY;
-      var goingDown = y > lastY;
-      var hidden = goingDown && y > 120;
-      var scrolled = y > 8;
-      nav.classList.toggle('sn-nav-hidden', hidden);
-      nav.classList.toggle('sn-nav-scrolled', scrolled);
-      lastY = y;
-    }, { passive: true });
-  })();
-</script>
-
+<script src="site.js"></script>
 </body>
 </html>
