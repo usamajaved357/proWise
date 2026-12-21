@@ -77,3 +77,111 @@
   }, { passive: true });
   if (sections[0]) setActive(sections[0].id);
 })();
+
+// ── Homepage polish: live rating, current section in the header, hero motion ──
+(function () {
+  'use strict';
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Ratings: the Chrome Web Store rating once it has ratings, otherwise the
+  // average of the site's own verified reviews (both real, never hard-coded).
+  var siteReviews = null, store = null;
+  var REVIEWS_URL = 'https://chromewebstore.google.com/detail/snag-ai-upwork-proposal-w/ofkoamemnfkojlpbdbpdfpampppgodde/reviews';
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+  function initials(name) { return String(name || '?').trim().split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
+  function activeRating() {
+    if (store && store.count > 0) return { score: store.rating, short: 'on Chrome Web Store', long: 'on Chrome Web Store · ' + plural(store.count, 'rating'), href: store.reviewsUrl || REVIEWS_URL, ext: true };
+    var list = (siteReviews || []).filter(function (r) { return Number(r.rating) > 0; });
+    if (!list.length) return null;
+    var avg = list.reduce(function (s, r) { return s + Number(r.rating); }, 0) / list.length;
+    return { score: Math.round(avg * 10) / 10, short: 'from ' + plural(list.length, 'verified review'), long: plural(list.length, 'verified review'), href: '#reviews', ext: false };
+  }
+  function setText(id, t) { var el = document.getElementById(id); if (el) el.textContent = t; }
+  function renderRatings() {
+    var r = activeRating();
+    // top strip
+    var tbScore = document.getElementById('tb-score'), tbDefault = document.getElementById('tb-default');
+    if (tbScore && r) {
+      setText('tb-avg', r.score.toFixed(1)); setText('tb-src', r.ext ? r.long : r.short);
+      var cta = document.querySelector('#rating-bar .tb-cta'); if (cta && cta.firstChild) cta.firstChild.nodeValue = r.ext ? 'Add your rating' : 'Rate us on the Chrome Web Store';
+      tbScore.hidden = false; if (tbDefault) tbDefault.hidden = true;
+    }
+    // hero chip
+    var chip = document.getElementById('hero-rating');
+    if (chip && r) {
+      setText('hero-rating-avg', r.score.toFixed(1)); setText('hero-rating-count', r.ext ? r.long : r.short);
+      chip.setAttribute('href', r.href);
+      if (r.ext) { chip.target = '_blank'; chip.rel = 'noopener'; } else { chip.removeAttribute('target'); }
+      chip.hidden = false;
+    }
+    // reviews summary
+    var sum = document.getElementById('rv-summary');
+    if (sum && r) {
+      var label = r.score >= 4.5 ? 'Excellent' : r.score >= 4 ? 'Great' : r.score >= 3 ? 'Good' : '';
+      setText('rv-sum-label', label); setText('rv-sum-score', r.score.toFixed(1));
+      var link = document.getElementById('rv-sum-link');
+      link.textContent = r.ext ? plural(store.count, 'rating') + ' on Chrome Web Store ›' : plural((siteReviews || []).length, 'verified review') + ' · Rate us on Chrome Web Store ›';
+      link.href = r.ext ? r.href : REVIEWS_URL; link.target = '_blank'; link.rel = 'noopener';
+      var av = document.getElementById('rv-avatars');
+      av.innerHTML = '';
+      (r.ext ? [] : (siteReviews || [])).slice(0, 4).forEach(function (rv) { var s = document.createElement('span'); s.textContent = initials(rv.name); av.appendChild(s); });
+      av.hidden = !av.children.length;
+      sum.hidden = false;
+    }
+  }
+  window.addEventListener('snag:reviews', function (e) { siteReviews = e.detail || []; renderRatings(); });
+  if (typeof SNAG_API_URL !== 'undefined' && document.getElementById('rating-bar')) {
+    fetch(SNAG_API_URL + '/chrome-store/rating').then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d) { store = d; renderRatings(); } }).catch(function () {});
+  }
+
+  // Header: mark the section currently on screen
+  var navMap = [
+    ['features', '#features-btn'], ['f-audit', '#features-btn'], ['f-profile', '#features-btn'], ['f-alerts', '#features-btn'],
+    ['how', '.navlinks a[href="#how"]'], ['pricing', '.navlinks a[href="#pricing"]'],
+    ['reviews', '.navlinks a[href="#reviews"]'], ['faq', '.navlinks a[href="#faq"]']
+  ];
+  var navEls = navMap.map(function (m) { return [document.getElementById(m[0]), document.querySelector(m[1])]; })
+    .filter(function (p) { return p[0] && p[1]; });
+  if (navEls.length) {
+    var allLinks = navEls.map(function (p) { return p[1]; });
+    function markCurrent() {
+      var line = window.innerHeight * 0.4, cur = null;
+      navEls.forEach(function (p) { if (p[0].getBoundingClientRect().top <= line) cur = p[1]; });
+      var last = navEls[navEls.length - 1][0].getBoundingClientRect();
+      if (last.bottom < line) cur = null;              // past the FAQ (closing banner, footer)
+      allLinks.forEach(function (l) { l.classList.toggle('cur', l === cur); });
+    }
+    window.addEventListener('scroll', markCurrent, { passive: true });
+    window.addEventListener('resize', markCurrent);
+    markCurrent();
+  }
+
+  // Hero: the match score counts up and the cover letter types itself out, once
+  var letter = document.getElementById('hero-letter');
+  var count = document.querySelector('.hero [data-count]');
+  if (reduce || !letter) return;
+  var full = letter.textContent;
+  var h = letter.offsetHeight;
+  letter.style.minHeight = h + 'px';           // keep the panel from jumping while typing
+  letter.setAttribute('aria-label', full);
+  letter.textContent = '';
+  var txt = document.createTextNode(''); var caret = document.createElement('span');
+  caret.className = 'caret'; caret.setAttribute('aria-hidden', 'true');
+  letter.appendChild(txt); letter.appendChild(caret);
+  if (count) count.textContent = '0';
+  var start = null, target = count ? +count.getAttribute('data-count') : 0;
+  setTimeout(function () {
+    var i = 0;
+    function step(t) {
+      if (!start) start = t;
+      var p = Math.min(1, (t - start) / 1200);
+      if (count) count.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      i = Math.min(full.length, i + 2);
+      txt.nodeValue = full.slice(0, i);
+      if (i < full.length || p < 1) requestAnimationFrame(step);
+      else setTimeout(function () { caret.remove(); }, 1600);
+    }
+    requestAnimationFrame(step);
+  }, 500);
+})();

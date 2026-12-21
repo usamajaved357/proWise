@@ -338,6 +338,7 @@
       setReviewsCtaState(true);
       startReviewsAutoScroll();
       injectAggregateRatingSchema(reviews);
+      window.dispatchEvent(new CustomEvent('snag:reviews', { detail: reviews }));
     } catch(e) {
       // Network hiccup — show the empty state rather than a broken/empty marquee
       marqueeWrap.style.display = 'none';
@@ -393,20 +394,12 @@
 </script>
 <script>
   const SUPPORT_ICONS = {
-    billing: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2.5"></rect><circle cx="12" cy="12.5" r="3"></circle><path d="M6 6v-.5A1.5 1.5 0 0 1 7.5 4h9A1.5 1.5 0 0 1 18 5.5V6"></path></svg>',
-    account: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"></circle><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"></path></svg>',
-    proposals: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5V20h2.5L17.8 8.7a1.8 1.8 0 0 0-2.5-2.5L4 17.5z"></path><path d="M13.5 7.5l3 3"></path></svg>',
-    audits: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"></path><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"></path></svg>',
-    bug: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="9" width="8" height="9" rx="4"></rect><path d="M9.5 9a2.5 2.5 0 0 1 5 0M6 12H3.5M20.5 12H18M6.5 16l-2 1.5M17.5 16l2 1.5M6.5 9.5l-1.7-1.8M17.5 9.5l1.7-1.8"></path></svg>',
-    other: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 8.6 8.6 0 0 1-3.3-.7L3 20l1-4.8a8.4 8.4 0 0 1-.9-3.7A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"></path></svg>'
-  };
-  const SUPPORT_ICON_COLORS = {
-    billing:   ['#F2F1EC', '#14161A'],
-    account:   ['#F2F1EC', '#14161A'],
-    proposals: ['#F2F1EC', '#14161A'],
-    audits:    ['#F2F1EC', '#14161A'],
-    bug:       ['#F2F1EC', '#14161A'],
-    other:     ['#F2F1EC', '#14161A']
+    billing: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2.5"></rect><circle cx="12" cy="12.5" r="3"></circle><path d="M6 6v-.5A1.5 1.5 0 0 1 7.5 4h9A1.5 1.5 0 0 1 18 5.5V6"></path></svg>',
+    account: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"></circle><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"></path></svg>',
+    proposals: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5V20h2.5L17.8 8.7a1.8 1.8 0 0 0-2.5-2.5L4 17.5z"></path><path d="M13.5 7.5l3 3"></path></svg>',
+    audits: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"></path><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"></path></svg>',
+    bug: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="9" width="8" height="9" rx="4"></rect><path d="M9.5 9a2.5 2.5 0 0 1 5 0M6 12H3.5M20.5 12H18M6.5 16l-2 1.5M17.5 16l2 1.5M6.5 9.5l-1.7-1.8M17.5 9.5l1.7-1.8"></path></svg>',
+    other: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 8.6 8.6 0 0 1-3.3-.7L3 20l1-4.8a8.4 8.4 0 0 1-.9-3.7A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"></path></svg>'
   };
 
   const SUPPORT_TREE = {
@@ -451,6 +444,7 @@
     other: { label: 'Something else', qas: [] }
   };
 
+  // ── State ─────────────────────────────────────────────────────────────
   let supportPanelOpen      = false;
   let supportInputMode      = null; // null | 'email' | 'message'
   let supportCollectedEmail = '';
@@ -458,11 +452,24 @@
   let supportViewedQuestions = new Set();
   let supportTranscript      = [];
   let supportPendingAttachments = []; // [{ name, size, type, dataBase64, dataUrl }]
-  const TALK_TO_AGENT_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-1a8 8 0 0 1 16 0v1"></path><path d="M20 13v3a2 2 0 0 1-2 2h-1"></path><rect x="3" y="13" width="4" height="5" rx="1.5"></rect><rect x="17" y="13" width="4" height="5" rx="1.5"></rect><path d="M14 19a2 2 0 0 1-2 2h-1"></path></svg>';
-  const ATTACH_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a5 5 0 0 1-7.07-7.07l9.19-9.19a3.5 3.5 0 0 1 4.95 4.95l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>';
+  const SUPPORT_POPULAR = [['billing', 0], ['account', 1], ['proposals', 0], ['billing', 2]];
+  const SP_ICON = {
+    chevron: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>',
+    agent: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1"></path><path d="M20 13v3a2 2 0 0 1-2 2h-1"></path><rect x="3" y="13" width="4" height="5" rx="1.5"></rect><rect x="17" y="13" width="4" height="5" rx="1.5"></rect><path d="M14 19a2 2 0 0 1-2 2h-1"></path></svg>',
+    attach: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a5 5 0 0 1-7.07-7.07l9.19-9.19a3.5 3.5 0 0 1 4.95 4.95l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>',
+    send: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>',
+    thumb: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11H4V10h3zM7 10l4-7a2 2 0 0 1 3 2l-1 5h5.5a2 2 0 0 1 2 2.4l-1.4 7A2 2 0 0 1 17.1 21H7"></path></svg>',
+    help: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>',
+    retry: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"></path></svg>',
+    grid: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>',
+    star: '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg>',
+    remove: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"></path></svg>'
+  };
   const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
   const MAX_ATTACHMENT_COUNT = 4;
   const MAX_ATTACHMENT_TOTAL_BYTES = 15 * 1024 * 1024;
+
+  function escapeSupportHTML(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
   function formatBytes(n) {
     if (n < 1024) return n + ' B';
@@ -470,17 +477,30 @@
     return (n / (1024 * 1024)).toFixed(1) + ' MB';
   }
 
+  // ── Open / close ──────────────────────────────────────────────────────
   function toggleSupportWidget(forceOpen) {
     supportPanelOpen = typeof forceOpen === 'boolean' ? forceOpen : !supportPanelOpen;
-    document.getElementById('support-panel').style.display = supportPanelOpen ? 'flex' : 'none';
-    document.getElementById('support-fab').style.display = supportPanelOpen ? 'none' : 'flex';
+    const panel = document.getElementById('support-panel');
+    const fab   = document.getElementById('support-fab');
+    panel.classList.toggle('is-open', supportPanelOpen);
+    panel.setAttribute('aria-hidden', supportPanelOpen ? 'false' : 'true');
+    fab.classList.toggle('is-open', supportPanelOpen);
+    fab.setAttribute('aria-expanded', supportPanelOpen ? 'true' : 'false');
+    fab.setAttribute('aria-label', supportPanelOpen ? 'Close support chat' : 'Open support chat');
+    document.body.classList.toggle('sp-locked', supportPanelOpen);
     if (supportPanelOpen) {
       renderSupportTopicsList();
       showSupportHome();
+      setTimeout(() => { const f = document.getElementById('support-search-field'); if (f && window.innerWidth > 560) f.focus(); }, 180);
+    } else {
+      fab.focus({ preventScroll: true });
     }
   }
   function closeSupportWidget() { toggleSupportWidget(false); }
 
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && supportPanelOpen) closeSupportWidget(); });
+
+  // ── Composer helpers ──────────────────────────────────────────────────
   function hideInlineInput() {
     const row = document.getElementById('support-inline-input-row');
     row.style.display = 'none';
@@ -505,17 +525,11 @@
     const preview = document.getElementById('support-attachment-preview');
     if (!supportPendingAttachments.length) { preview.style.display = 'none'; preview.innerHTML = ''; return; }
     preview.style.display = 'flex';
-    preview.style.flexWrap = 'wrap';
     preview.innerHTML = supportPendingAttachments.map((a, i) => `
-      <div style="display: flex; align-items: center; gap: 8px; background: #F2F1EC; border: 1px solid #E6E4DE; border-radius: 12px; padding: 5px 8px; max-width: 100%;">
-        <img src="${a.dataUrl}" alt="" style="width: 30px; height: 30px; border-radius: 7px; object-fit: cover; flex-shrink: 0;">
-        <div style="min-width: 0;">
-          <div style="font-size: 11px; color: #14161A; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px;">${a.name}</div>
-          <div style="font-size: 10px; color: #6B6F76;">${formatBytes(a.size)}</div>
-        </div>
-        <button data-remove-index="${i}" aria-label="Remove attachment" style="flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; border: none; cursor: pointer; background: #FBE7E4; color: #D93A2B; display: flex; align-items: center; justify-content: center; margin-left: 2px;">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"></path></svg>
-        </button>
+      <div class="sp-file">
+        <img src="${a.dataUrl}" alt="">
+        <div class="sp-file-meta"><b>${escapeSupportHTML(a.name)}</b><span>${formatBytes(a.size)}</span></div>
+        <button type="button" data-remove-index="${i}" aria-label="Remove ${escapeSupportHTML(a.name)}">${SP_ICON.remove}</button>
       </div>`).join('');
     preview.querySelectorAll('[data-remove-index]').forEach(btn => {
       btn.onclick = () => removePendingAttachment(Number(btn.dataset.removeIndex));
@@ -560,14 +574,18 @@
     const err = document.getElementById('support-inline-error');
     err.style.display = 'none';
     err.textContent = '';
+    const box = document.querySelector('#support-inline-input-row .sp-composer');
+    if (box) box.classList.remove('has-error');
   }
 
   function showInlineError(text) {
     const err = document.getElementById('support-inline-error');
     err.textContent = text;
     err.style.display = 'block';
+    const box = document.querySelector('#support-inline-input-row .sp-composer');
+    if (box) box.classList.add('has-error');
     const field = document.getElementById('support-inline-field');
-    if (field) { field.style.border = '1px solid #D93A2B'; field.focus(); }
+    if (field) field.focus();
     scrollThreadToBottom();
   }
 
@@ -575,7 +593,9 @@
     return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
   }
 
+  // ── Views ─────────────────────────────────────────────────────────────
   function showSupportHome() {
+    document.getElementById('support-panel').classList.remove('in-chat');
     document.getElementById('support-home-greeting').style.display = 'block';
     document.getElementById('support-home-body').style.display = 'block';
     const thread = document.getElementById('support-thread');
@@ -587,12 +607,16 @@
   }
 
   function showSupportChat() {
+    document.getElementById('support-panel').classList.add('in-chat');
+    document.getElementById('support-home-greeting').style.display = 'none';
     document.getElementById('support-home-body').style.display = 'none';
     const thread = document.getElementById('support-thread');
     thread.style.display = 'flex';
     thread.innerHTML = '';
     hideInlineInput();
   }
+
+  function supportGoHome() { showSupportHome(); }
 
   function logSupportStep(text) {
     supportTranscript.push(text);
@@ -602,15 +626,19 @@
     const list = document.getElementById('support-topics-list');
     if (list.dataset.rendered) return;
     list.dataset.rendered = '1';
-    list.innerHTML = Object.keys(SUPPORT_TREE).map(id => {
-      const [bg, color] = SUPPORT_ICON_COLORS[id];
-      return `<button class="support-topic-row" data-topic="${id}">
-        <span style="width: 24px; height: 24px; border-radius: 50%; background: ${bg}; color: ${color}; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">${SUPPORT_ICONS[id]}</span>
-        <span style="flex: 1;">${SUPPORT_TREE[id].label}</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6B6F76" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M9 6l6 6-6 6"></path></svg>
-      </button>`;
-    }).join('');
+    list.innerHTML = Object.keys(SUPPORT_TREE).map(id => `
+      <button type="button" class="sp-topic" data-topic="${id}">
+        <span class="sp-topic-ic">${SUPPORT_ICONS[id]}</span>
+        <span class="sp-topic-label">${SUPPORT_TREE[id].label}</span>
+      </button>`).join('');
     list.querySelectorAll('button').forEach(btn => { btn.onclick = () => selectSupportTopic(btn.dataset.topic); });
+
+    const pop = document.getElementById('support-popular-list');
+    if (pop) {
+      pop.innerHTML = SUPPORT_POPULAR.map(([t, i]) => `
+        <button type="button" class="sp-q" data-topic="${t}" data-q="${i}"><span>${SUPPORT_TREE[t].qas[i].q}</span>${SP_ICON.chevron}</button>`).join('');
+      pop.querySelectorAll('button').forEach(btn => { btn.onclick = () => openSupportQuestion(btn.dataset.topic, Number(btn.dataset.q)); });
+    }
   }
 
   function scrollThreadToBottom() {
@@ -620,15 +648,24 @@
     setTimeout(() => { thread.scrollTop = thread.scrollHeight; }, 80);
   }
 
+  // ── Messages ──────────────────────────────────────────────────────────
+  function botRow(contentEl) {
+    const row = document.createElement('div');
+    row.className = 'sp-row bot';
+    const ava = document.createElement('img');
+    ava.className = 'sp-ava'; ava.src = 'assets/logo.png'; ava.alt = '';
+    row.appendChild(ava);
+    row.appendChild(contentEl);
+    return row;
+  }
+
   function showTypingIndicator() {
     const thread = document.getElementById('support-thread');
-    const row = document.createElement('div');
-    row.style.cssText = 'display: flex; justify-content: flex-start;';
-    row.innerHTML = `<div style="background: #F2F1EC; padding: 7px 11px; border-radius: 12px; display: flex; align-items: center; gap: 4px;">
-      <span style="width: 5px; height: 5px; border-radius: 50%; background: #6B6F76; animation: msgDot 1.2s ease-in-out infinite;"></span>
-      <span style="width: 5px; height: 5px; border-radius: 50%; background: #6B6F76; animation: msgDot 1.2s ease-in-out 0.15s infinite;"></span>
-      <span style="width: 5px; height: 5px; border-radius: 50%; background: #6B6F76; animation: msgDot 1.2s ease-in-out 0.3s infinite;"></span>
-    </div>`;
+    const dots = document.createElement('div');
+    dots.className = 'sp-typing';
+    dots.setAttribute('aria-label', 'Snag AI is typing');
+    dots.innerHTML = '<span></span><span></span><span></span>';
+    const row = botRow(dots);
     thread.appendChild(row);
     scrollThreadToBottom();
     return row;
@@ -637,10 +674,9 @@
   function addUserMessage(text) {
     const thread = document.getElementById('support-thread');
     const row = document.createElement('div');
-    row.style.cssText = 'display: flex; justify-content: flex-end; margin-right: 12px;';
+    row.className = 'sp-row user';
     const bubble = document.createElement('div');
     bubble.className = 'msg-user2';
-    bubble.style.cssText = 'max-width: 78%; padding: 6px 10px 7px; font-size: 11.5px; line-height: 1.4; font-weight: 500;';
     bubble.textContent = text;
     row.appendChild(bubble);
     thread.appendChild(row);
@@ -651,13 +687,12 @@
     if (!attachments || !attachments.length) return;
     const thread = document.getElementById('support-thread');
     const row = document.createElement('div');
-    row.style.cssText = 'display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-right: 12px;';
+    row.className = 'sp-row user sp-thumbs';
     attachments.forEach(a => {
       const img = document.createElement('img');
       img.src = a.dataUrl;
       img.alt = a.name;
       img.title = `${a.name} (${formatBytes(a.size)})`;
-      img.style.cssText = 'width: 52px; height: 52px; border-radius: 10px; object-fit: cover; border: 1px solid #E6E4DE; flex-shrink: 0;';
       row.appendChild(img);
     });
     thread.appendChild(row);
@@ -669,28 +704,30 @@
     const typingRow = showTypingIndicator();
     setTimeout(() => {
       typingRow.remove();
-      const row = document.createElement('div');
-      row.style.cssText = 'display: flex; justify-content: flex-start; margin-left: 12px;';
       const bubble = document.createElement('div');
       bubble.className = 'msg-bot2';
-      bubble.style.cssText = 'max-width: 78%; padding: 6px 10px 7px; font-size: 11.5px; line-height: 1.4; font-weight: 400;';
       bubble.innerHTML = text;
-      row.appendChild(bubble);
-      thread.appendChild(row);
+      thread.appendChild(botRow(bubble));
       scrollThreadToBottom();
       if (then) then();
     }, 550);
   }
 
+  function lockChoices(wrap, picked) {
+    wrap.querySelectorAll('button').forEach(b => { b.disabled = true; if (b !== picked) b.classList.add('is-dim'); });
+    if (picked) picked.classList.add('is-picked');
+  }
+
   function addOptionsList(options) {
     const thread = document.getElementById('support-thread');
     const wrap = document.createElement('div');
-    wrap.style.cssText = 'display: flex; flex-direction: column; gap: 5px; align-self: stretch; margin: 2px 0;';
+    wrap.className = 'sp-options';
     options.forEach(opt => {
       const btn = document.createElement('button');
-      btn.style.cssText = "display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; box-sizing: border-box; text-align: left; padding: 6px 11px; border-radius: 999px; background: #F2F1EC; border: 1px solid #E6E4DE; color: #C5CAD9; font-size: 11px; font-weight: 500; font-family: 'Inter', sans-serif; cursor: pointer;";
-      btn.innerHTML = `<span>${opt.label}</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#6B6F76" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M9 6l6 6-6 6"></path></svg>`;
-      btn.onclick = () => { wrap.querySelectorAll('button').forEach(b => { b.disabled = true; b.style.opacity = '0.5'; b.style.cursor = 'default'; }); opt.onClick(); };
+      btn.type = 'button';
+      btn.className = 'sp-q' + (opt.variant ? ' ' + opt.variant : '');
+      btn.innerHTML = `${opt.icon ? `<span class="sp-q-ic">${opt.icon}</span>` : ''}<span>${opt.label}</span>${SP_ICON.chevron}`;
+      btn.onclick = () => { lockChoices(wrap, btn); opt.onClick(); };
       wrap.appendChild(btn);
     });
     thread.appendChild(wrap);
@@ -698,26 +735,15 @@
   }
 
   function addPills(options, variant) {
-    const isConnect = variant === 'connect';
     const thread = document.getElementById('support-thread');
     const wrap = document.createElement('div');
-    wrap.style.cssText = `display: flex; gap: 6px; justify-content: ${isConnect ? 'flex-end' : 'center'}; flex-wrap: wrap; align-self: stretch; margin: 2px 0;`;
+    wrap.className = 'sp-pills' + (variant === 'connect' ? ' connect' : '');
     options.forEach(opt => {
       const btn = document.createElement('button');
-      btn.style.cssText = isConnect
-        ? "display: flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; background: #14161A; border: none; color: #fff; font-size: 10px; font-weight: 600; font-family: 'Inter', sans-serif; cursor: pointer; box-shadow: 0 8px 18px -8px rgba(20,22,26,0.18);"
-        : "display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #E6E4DE; border: 1px solid #E6E4DE; color: #14161A; font-size: 10px; font-weight: 500; font-family: 'Inter', sans-serif; cursor: pointer;";
-      if (opt.icon) {
-        btn.innerHTML = `<span style="display:flex; flex-shrink:0;">${opt.icon}</span><span>${opt.label}</span>`;
-      } else {
-        const match = opt.label.match(/^(\S+)\s+(.*)$/);
-        if (match) {
-          btn.innerHTML = `<span style="font-size: ${isConnect ? '11px' : '11.5px'};">${match[1]}</span><span>${match[2]}</span>`;
-        } else {
-          btn.textContent = opt.label;
-        }
-      }
-      btn.onclick = () => { wrap.querySelectorAll('button').forEach(b => { b.disabled = true; b.style.opacity = '0.5'; b.style.cursor = 'default'; }); opt.onClick(); };
+      btn.type = 'button';
+      btn.className = 'sp-pill' + (opt.primary || variant === 'connect' ? ' primary' : '');
+      btn.innerHTML = (opt.icon ? `<span class="sp-pill-ic">${opt.icon}</span>` : '') + `<span>${opt.label}</span>`;
+      btn.onclick = () => { if (!opt.keep) lockChoices(wrap, btn); opt.onClick(); };
       wrap.appendChild(btn);
     });
     thread.appendChild(wrap);
@@ -728,36 +754,36 @@
     supportInputMode = mode;
     const row = document.getElementById('support-inline-input-row');
     const isEmail = mode === 'email';
-    row.style.alignItems = 'flex-end';
-    const attachButtonHtml = isEmail ? '' : `
-      <button id="support-attach-btn" type="button" aria-label="Attach an image" style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #E6E4DE; background: #F2F1EC; color: #6B6F76; cursor: pointer; display: flex; align-items: center; justify-content: center;">${ATTACH_ICON}</button>
-      <input id="support-attach-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple style="display: none;">`;
-    row.innerHTML = attachButtonHtml + (isEmail
-      ? `<input id="support-inline-field" type="email" placeholder="you@example.com" style="flex: 1; min-width: 0; padding: 9px 13px; border-radius: 999px; background: #F2F1EC; border: 1px solid #E6E4DE; color: #14161A; font-size: 12px; font-family: 'Inter', sans-serif; outline: none;">`
-      : `<textarea id="support-inline-field" rows="1" placeholder="What's going on?" style="flex: 1; min-width: 0; max-height: 96px; padding: 9px 13px; border-radius: 18px; background: #F2F1EC; border: 1px solid #E6E4DE; color: #14161A; font-size: 12px; font-family: 'Inter', sans-serif; outline: none; resize: none; overflow-y: hidden; line-height: 1.4;"></textarea>`);
-    row.innerHTML += `
-      <button id="support-inline-send" aria-label="Send" style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer; background: #5B5BF7; display: flex; align-items: center; justify-content: center;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M3 20l18-8L3 4v6l12 2-12 2v6z"></path></svg>
-      </button>`;
-    row.style.display = 'flex';
+    row.innerHTML = `
+      ${isEmail ? '<div class="sp-composer-hint">Where should we reply?</div>' : '<div class="sp-composer-hint">Describe the issue. You can attach screenshots.</div>'}
+      <div class="sp-composer">
+        ${isEmail ? '' : `<button id="support-attach-btn" type="button" class="sp-icon-btn" aria-label="Attach an image">${SP_ICON.attach}</button>
+        <input id="support-attach-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>`}
+        ${isEmail
+          ? '<input id="support-inline-field" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" aria-label="Your email">'
+          : '<textarea id="support-inline-field" rows="1" placeholder="What\'s going on?" aria-label="Your message"></textarea>'}
+        <button id="support-inline-send" type="button" class="sp-send" aria-label="Send">${SP_ICON.send}</button>
+      </div>`;
+    row.style.display = 'block';
     hideInlineError();
     scrollThreadToBottom();
     const field = row.querySelector('#support-inline-field');
     const send  = row.querySelector('#support-inline-send');
+    const syncSend = () => send.classList.toggle('is-ready', field.value.trim().length > 0 || supportPendingAttachments.length > 0);
     field.focus();
     send.onclick = () => handleInlineInputSubmit();
     if (!isEmail) {
       const attachBtn  = document.getElementById('support-attach-btn');
       const attachFile = document.getElementById('support-attach-file');
       attachBtn.onclick = () => attachFile.click();
-      attachFile.onchange = () => { handleAttachmentFiles(attachFile.files); attachFile.value = ''; };
+      attachFile.onchange = () => { handleAttachmentFiles(attachFile.files); attachFile.value = ''; setTimeout(syncSend, 120); };
     }
     field.addEventListener('input', () => {
-      field.style.border = '1px solid #E6E4DE';
       hideInlineError();
+      syncSend();
       if (!isEmail) {
         field.style.height = 'auto';
-        field.style.height = Math.min(field.scrollHeight, 96) + 'px';
+        field.style.height = Math.min(field.scrollHeight, 120) + 'px';
         scrollThreadToBottom();
       }
     });
@@ -787,7 +813,10 @@
 
     if (supportInputMode === 'message') {
       const attachments = supportPendingAttachments.slice();
-      if (!attachments.length && value.length < 5) return;
+      if (!attachments.length && value.length < 5) {
+        if (value.length) showInlineError('Add a little more detail so we can help.');
+        return;
+      }
       const finalMessage = value || (attachments.length > 1 ? 'See attached images.' : 'See attached image.');
       row.style.display = 'none';
       row.innerHTML = '';
@@ -804,6 +833,22 @@
     if (searchField) searchField.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitSupportSearch(); });
   });
 
+  // ── Search: match the question against every FAQ answer ──────────────
+  function findSupportMatches(query) {
+    const words = query.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+    if (!words.length) return [];
+    const hits = [];
+    Object.keys(SUPPORT_TREE).forEach(t => {
+      SUPPORT_TREE[t].qas.forEach((item, i) => {
+        const q = item.q.toLowerCase(), a = item.a.toLowerCase();
+        let score = 0;
+        words.forEach(w => { if (q.includes(w)) score += 3; else if (a.includes(w)) score += 1; });
+        if (score) hits.push({ t, i, score });
+      });
+    });
+    return hits.sort((x, y) => y.score - x.score).slice(0, 3);
+  }
+
   function submitSupportSearch() {
     const query = document.getElementById('support-search-field').value.trim();
     if (!query) return;
@@ -811,15 +856,32 @@
     showSupportChat();
     logSupportStep(`Searched: "${query}"`);
     addUserMessage(query);
-    addBotMessage("Let's find the right place for that, pick a topic below:", () => {
-      addOptionsList(Object.keys(SUPPORT_TREE).map(id => ({ label: SUPPORT_TREE[id].label, onClick: () => selectSupportTopic(id) })));
-    });
+    const hits = findSupportMatches(query);
+    const browse = { label: 'Browse all topics', icon: SP_ICON.grid, variant: 'muted', onClick: () => {
+      addBotMessage('Pick a topic:', () => addOptionsList(Object.keys(SUPPORT_TREE).map(id => ({ label: SUPPORT_TREE[id].label, onClick: () => selectSupportTopic(id) }))));
+    } };
+    if (hits.length) {
+      addBotMessage('Here’s what I found:', () => {
+        addOptionsList(hits.map(h => ({ label: SUPPORT_TREE[h.t].qas[h.i].q, onClick: () => { supportLastCategory = h.t; supportViewedQuestions = new Set(); selectSupportQuestion(h.t, h.i); } })).concat([browse]));
+      });
+    } else {
+      addBotMessage("I couldn't find an exact answer. Pick a topic, or message our team:", () => {
+        addOptionsList(Object.keys(SUPPORT_TREE).map(id => ({ label: SUPPORT_TREE[id].label, onClick: () => selectSupportTopic(id) })));
+      });
+    }
+  }
+
+  function openSupportQuestion(topicId, qIndex) {
+    supportLastCategory = topicId;
+    supportViewedQuestions = new Set();
+    showSupportChat();
+    selectSupportQuestion(topicId, qIndex);
   }
 
   function showTalkToAgentPill() {
     logSupportStep('Ran out of matching FAQ answers, offered to talk to a human.');
-    addBotMessage("That's everything I've got on this topic, want to talk to a real person?", () => {
-      addPills([{ label: 'Talk to agent', icon: TALK_TO_AGENT_ICON, onClick: () => addInlineInput('email') }], 'connect');
+    addBotMessage("That's everything I've got on this topic. Want to talk to a real person?", () => {
+      addPills([{ label: 'Talk to our team', icon: SP_ICON.agent, onClick: () => addInlineInput('email') }], 'connect');
     });
   }
 
@@ -831,11 +893,12 @@
     logSupportStep(`Selected topic: "${topic.label}"`);
     addUserMessage(topic.label);
     if (!topic.qas.length) {
-      addBotMessage("Got it, tell us more and we'll route it to a human.", () => addInlineInput('email'));
+      addBotMessage("Got it. Tell us more and we'll route it to a human.", () => addInlineInput('email'));
       return;
     }
-    addBotMessage('Common questions on this topic', () => {
-      addOptionsList(topic.qas.map((item, i) => ({ label: item.q, onClick: () => selectSupportQuestion(id, i) })));
+    addBotMessage('Common questions on this topic:', () => {
+      addOptionsList(topic.qas.map((item, i) => ({ label: item.q, onClick: () => selectSupportQuestion(id, i) }))
+        .concat([{ label: 'Something else? Talk to our team', icon: SP_ICON.agent, variant: 'muted', onClick: () => { logSupportStep('Chose to contact the team from the topic list.'); addUserMessage('Talk to our team'); addBotMessage("Sure. What's the best email to reach you?", () => addInlineInput('email')); } }]));
     });
   }
 
@@ -848,8 +911,8 @@
     addBotMessage(item.a, () => {
       addBotMessage('Did that answer your question?', () => {
         addPills([
-          { label: '👍 Yes, thanks', onClick: () => onSupportFeedbackYes() },
-          { label: '📩 No, I need more help', onClick: () => onSupportFeedbackNo(topicId) }
+          { label: 'Yes, thanks', icon: SP_ICON.thumb, onClick: () => onSupportFeedbackYes() },
+          { label: 'No, I need more help', icon: SP_ICON.help, onClick: () => onSupportFeedbackNo(topicId) }
         ]);
       });
     });
@@ -857,13 +920,18 @@
 
   function onSupportFeedbackYes() {
     logSupportStep('Marked the FAQ answer as helpful (resolved without agent).');
-    addUserMessage('👍 Yes, thanks');
-    addBotMessage('Glad that helped!', () => showSupportHome());
+    addUserMessage('Yes, thanks');
+    addBotMessage('Glad that helped! Anything else?', () => {
+      addPills([
+        { label: 'Rate us on Chrome Web Store', icon: SP_ICON.star, primary: true, keep: true, onClick: () => { logSupportStep('Opened the Chrome Web Store reviews page.'); window.open('https://chromewebstore.google.com/detail/snag-ai-upwork-proposal-w/ofkoamemnfkojlpbdbpdfpampppgodde/reviews', '_blank', 'noopener'); } },
+        { label: 'Back to topics', icon: SP_ICON.grid, onClick: () => showSupportHome() }
+      ]);
+    });
   }
 
   function onSupportFeedbackNo(topicId) {
     logSupportStep('Said the FAQ answer did not help.');
-    addUserMessage('📩 No, I need more help');
+    addUserMessage('No, I need more help');
     const topic     = SUPPORT_TREE[topicId];
     const remaining = topic.qas.map((_, i) => i).filter(i => !supportViewedQuestions.has(i));
     if (!remaining.length) {
@@ -871,7 +939,8 @@
       return;
     }
     addBotMessage('No worries, here are a few other things that might help:', () => {
-      addOptionsList(remaining.map(i => ({ label: topic.qas[i].q, onClick: () => selectSupportQuestion(topicId, i) })));
+      addOptionsList(remaining.map(i => ({ label: topic.qas[i].q, onClick: () => selectSupportQuestion(topicId, i) }))
+        .concat([{ label: 'Talk to our team', icon: SP_ICON.agent, variant: 'muted', onClick: () => { logSupportStep('Chose to contact the team after an unhelpful answer.'); addUserMessage('Talk to our team'); addBotMessage("Sure. What's the best email to reach you?", () => addInlineInput('email')); } }]));
     });
   }
 
@@ -890,9 +959,11 @@
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Something went wrong.');
-      addBotMessage("Thanks! We'll get back to you at " + email + " soon. 📬");
+      addBotMessage(`Thanks! Your message is with our team. We'll reply to <b>${escapeSupportHTML(email)}</b> soon.`, () => {
+        addPills([{ label: 'Back to topics', icon: SP_ICON.grid, onClick: () => showSupportHome() }]);
+      });
     } catch(e) {
-      addBotMessage(e.message, () => addPills([{ label: '🔁 Try again', onClick: () => addInlineInput('message') }], 'connect'));
+      addBotMessage(escapeSupportHTML(e.message), () => addPills([{ label: 'Try again', icon: SP_ICON.retry, onClick: () => addInlineInput('message') }], 'connect'));
     }
   }
 </script>
@@ -910,6 +981,15 @@
 
 
 <!-- HEADER -->
+<!-- RATING STRIP -->
+<div class="topbar" id="rating-bar">
+  <div class="topbar-in">
+    <span class="tb-score" id="tb-score" hidden><span class="stars5" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg></span><b id="tb-avg"></b><span id="tb-src"></span></span>
+    <span class="tb-default" id="tb-default">Snag AI for Chrome</span>
+    <span class="tb-sep" aria-hidden="true">·</span>
+    <a class="tb-cta" href="https://chromewebstore.google.com/detail/snag-ai-upwork-proposal-w/ofkoamemnfkojlpbdbpdfpampppgodde/reviews" target="_blank" rel="noopener">Rate us on the Chrome Web Store<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+  </div>
+</div>
 <header class="header">
   <div class="header-in">
     <a href="#top" class="brand" aria-label="Snag AI home"><img src="assets/logo.png" alt="" width="32" height="32">Snag AI</a>
@@ -937,6 +1017,7 @@
       <a href="https://chromewebstore.google.com/detail/snag-ai-upwork-proposal-w/ofkoamemnfkojlpbdbpdfpampppgodde" target="_blank" rel="noopener" class="btn btn-primary">Add to Chrome<svg aria-hidden="true"><use href="#i-arrow"></use></svg></a>
       <a href="#pricing" class="btn btn-ghost">See pricing</a>
     </div>
+    <a href="#reviews" class="rating-chip" id="hero-rating" hidden><span class="stars" aria-hidden="true">★★★★★</span><b id="hero-rating-avg"></b><span id="hero-rating-count"></span></a>
     <div class="trust"><span><svg aria-hidden="true"><use href="#i-check"></use></svg>Works inside Upwork</span><span><svg aria-hidden="true"><use href="#i-check"></use></svg>Freelancer and agency profiles</span><span><svg aria-hidden="true"><use href="#i-check"></use></svg>Plans from $19/mo, cancel anytime</span></div>
   </div>
   <div class="hero-stage wrap" aria-hidden="true">
@@ -957,9 +1038,9 @@
           <div class="pb">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
               <div><div class="status"><span class="dot"></span>Cover letter ready</div><div class="meta" style="margin-top: 4px">Best hook for this job</div></div>
-              <div style="text-align: right"><div class="score grad">95<small>%</small></div><div class="meta">match</div></div>
+              <div style="text-align: right"><div class="score grad"><span data-count="95">95</span><small>%</small></div><div class="meta">match</div></div>
             </div>
-            <div class="letter">Hi Nick, I've built React Native apps that talk to real hardware. I'd take your proof-of-concept, polish the UI, handle device pairing and ship it across iOS and Android.</div>
+            <div class="letter" id="hero-letter">Hi Nick, I've built React Native apps that talk to real hardware. I'd take your proof-of-concept, polish the UI, handle device pairing and ship it across iOS and Android.</div>
             <div class="chips"><span class="chip">Shorter</span><span class="chip">More confident</span><span class="chip">Add my rate</span></div>
           </div>
         </div>
@@ -979,7 +1060,6 @@
 
 <!-- FEATURE 01: COVER LETTERS -->
 <section class="feat f-white" id="features" aria-labelledby="f1-h"><span id="f-letter"></span>
-  <div class="bignum" aria-hidden="true">01</div>
   <div class="wrap feat-grid">
     <div class="feat-copy">
       <div class="kicker"><b>01</b>Cover letters</div>
@@ -1003,8 +1083,8 @@
           <div class="jobcard" style="background: var(--paper)">
             <div class="lbl">Portfolio picked</div>
             <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-              <div style="border-radius: 12px; background: var(--ink); color: #fff; padding: 14px; font-size: 13px; font-weight: 700; min-height: 84px">RideLoop<div style="font-weight: 500; color: #B9BCC2; margin-top: 4px">BLE device app</div></div>
-              <div style="border-radius: 12px; background: var(--pri); color: #fff; padding: 14px; font-size: 13px; font-weight: 700; min-height: 84px">FitPulse<div style="font-weight: 500; margin-top: 4px; color: #E2E1FE">Workout tracker</div></div>
+              <div style="border-radius: 12px; background: var(--ink); color: #fff; padding: 14px; font-size: 13px; font-weight: 700; min-height: 84px">RideLoop<div style="font-weight: 500; color: #B9BCC2; margin-top: 4px">Bluetooth app</div></div>
+              <div style="border-radius: 12px; background: var(--pri); color: #fff; padding: 14px; font-size: 13px; font-weight: 700; min-height: 84px">FitPulse<div style="font-weight: 500; margin-top: 4px; color: #E2E1FE">Fitness app</div></div>
             </div>
           </div>
         </div>
@@ -1024,7 +1104,6 @@
 
 <!-- FEATURE 02: JOB AUDITS -->
 <section class="feat f-tint flip" id="f-audit" aria-labelledby="f2-h">
-  <div class="bignum" aria-hidden="true" style="left: 40px; right: auto">02</div>
   <div class="wrap feat-grid">
     <div class="feat-copy">
       <div class="kicker"><b>02</b>Job audits</div>
@@ -1066,7 +1145,6 @@
 
 <!-- FEATURE 03: PROFILE AUDITS -->
 <section class="feat f-white dots" id="f-profile" aria-labelledby="f3-h">
-  <div class="bignum" aria-hidden="true">03</div>
   <div class="wrap feat-grid">
     <div class="feat-copy">
       <div class="kicker"><b>03</b>Profile audits</div>
@@ -1100,7 +1178,6 @@
 
 <!-- FEATURE 04: SMART ALERTS -->
 <section class="feat f-paper2 flip" id="f-alerts" aria-labelledby="f4-h">
-  <div class="bignum" aria-hidden="true" style="left: 40px; right: auto">04</div>
   <div class="wrap feat-grid">
     <div class="feat-copy">
       <div class="kicker"><b>04</b>Smart alerts</div>
@@ -1114,12 +1191,13 @@
     <div class="feat-visual stagebox" aria-hidden="true"><div class="vis-alerts">
       <div class="feed">
         <div class="lbl">Jobs you opened today</div>
-        <div class="feedrow hit">Analytics Dashboard Rebuild<span>React + D3</span></div>
-        <div class="feedrow">Senior React Native Developer<span>BLE · Hourly</span></div>
-        <div class="feedrow dim">Landing page in 24 hours<span>Fixed $50</span></div>
-        <div class="feedrow dim">WordPress plugin fix<span>Fixed $30</span></div>
-        <div class="feedrow">Next.js SaaS dashboard<span>Hourly</span></div>
+        <div class="feedrow hit"><b>Analytics Dashboard Rebuild</b><span>React + D3</span></div>
+        <div class="feedrow"><b>Senior React Native Developer</b><span>BLE · Hourly</span></div>
+        <div class="feedrow dim"><b>Landing page in 24 hours</b><span>Fixed $50</span></div>
+        <div class="feedrow dim"><b>WordPress plugin fix</b><span>Fixed $30</span></div>
+        <div class="feedrow"><b>Next.js SaaS dashboard</b><span>Hourly</span></div>
       </div>
+      <div class="toasts">
       <div class="toast t1 panel">
         <div class="ph"><img class="logo-sm" src="assets/logo.png" alt=""><div><div class="t" style="display: flex; align-items: center; gap: 8px"><span class="dot"></span>Strong match</div><div class="s">Clears all 13 of your filters</div></div><svg class="x" width="16" height="16" aria-hidden="true"><use href="#i-x"></use></svg></div>
       </div>
@@ -1130,6 +1208,7 @@
           <div style="display: flex; justify-content: space-between"><span>Client hire rate</span><b style="color: var(--badText)">12% · min 30%</b></div>
           <div style="display: flex; justify-content: space-between"><span>Job age</span><b style="color: var(--badText)">3 days · max 24h</b></div>
         </div>
+      </div>
       </div>
     </div>
     </div>
@@ -1284,15 +1363,18 @@
   <div class="wrap">
     <div class="head">
       <div><div class="kicker">Reviews</div><h2 class="h2" id="rev-h">From verified customers.</h2></div>
-      <button type="button" class="btn btn-ghost" onclick="document.getElementById('reviews-cta').scrollIntoView({behavior:'smooth',block:'center'});showReviewEmailInput()">Write a review</button>
+      <div class="rv-summary" id="rv-summary" hidden>
+        <div class="rv-sum-top"><span class="rv-sum-label" id="rv-sum-label"></span><b class="rv-sum-score" id="rv-sum-score"></b><span class="stars5" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg></span></div>
+        <div class="rv-sum-bottom"><span class="rv-avatars" id="rv-avatars" aria-hidden="true"></span><a id="rv-sum-link" href="#reviews-track"></a></div>
+      </div>
     </div>
     <div id="reviews-marquee-wrap">
         <button id="reviews-prev" onclick="scrollReviews(-1)" aria-label="Previous reviews" class="reviews-arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
         <button id="reviews-next" onclick="scrollReviews(1)" aria-label="Next reviews" class="reviews-arrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
         <div id="reviews-track" class="no-scrollbar"></div>
       </div>
-      <div class="wrap">
-        <div id="reviews-cta" class="review-cta" data-reveal>
+      <div>
+        <div id="reviews-cta" class="review-cta">
           <div class="rc-copy">
             <div id="reviews-cta-stars" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
@@ -1306,12 +1388,12 @@
             <div class="reserved"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Reserved for verified Snag AI customers</span></div>
           </div>
           <div class="rc-actions">
-            <div id="review-cta-default"><button class="btn" onclick="showReviewEmailInput()">Write a review</button></div>
+            <div id="review-cta-default" class="rc-buttons"><a class="btn btn-ghost" href="https://chromewebstore.google.com/detail/snag-ai-upwork-proposal-w/ofkoamemnfkojlpbdbpdfpampppgodde/reviews" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" style="color:#F5A524"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg>Rate on Chrome Web Store</a><button class="btn btn-primary" onclick="showReviewEmailInput()">Write a review</button></div>
             <div id="review-cta-form">
               <p>Enter your Snag AI plan email to get your review link.</p>
               <div class="input-row">
                 <input id="review-email-input" class="input" type="email" placeholder="Email on your Snag AI plan" aria-label="Email on your Snag AI plan">
-                <button id="review-email-submit" class="btn" onclick="submitReviewEmail()">Send link</button>
+                <button id="review-email-submit" class="btn btn-primary" onclick="submitReviewEmail()">Send link</button>
               </div>
               <div id="review-email-error"></div>
             </div>
@@ -1378,37 +1460,40 @@
 </section>
 
 <!-- FLOATING SUPPORT WIDGET -->
-<div id="support-panel" role="dialog" aria-label="Snag AI Support">
+<div id="support-panel" role="dialog" aria-modal="false" aria-label="Snag AI Support" aria-hidden="true">
   <div class="sp-head">
     <div class="sp-title">
+      <button type="button" class="sp-back" onclick="supportGoHome()" aria-label="Back to help home"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
       <img class="mark" src="assets/logo.png" alt="">
-      <span>Snag AI Support</span>
-      <span class="dot" style="animation: pulseGlow 1.8s ease-in-out infinite;"></span>
-      <button class="sp-close" onclick="closeSupportWidget()" aria-label="Close">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>
-      </button>
+      <div class="sp-title-text"><span>Snag AI Support</span><small><i aria-hidden="true"></i>Instant answers · Human help</small></div>
+      <button type="button" class="sp-close" onclick="closeSupportWidget()" aria-label="Close support chat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg></button>
     </div>
     <div id="support-home-greeting">
       <div class="sp-hi">Hi there 👋</div>
-      <p class="sp-help">How can we help?</p>
+      <p class="sp-help">How can we help you today?</p>
       <div class="sp-search">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5B6475" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
-        <input id="support-search-field" type="text" placeholder="Ask a question..." aria-label="Ask a question">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>
+        <input id="support-search-field" type="text" placeholder="Search for help, e.g. refund" aria-label="Search for help" autocomplete="off">
+        <button type="button" class="sp-search-go" onclick="submitSupportSearch()" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
       </div>
     </div>
   </div>
   <div id="support-home-body" class="no-scrollbar">
     <div class="sp-topics-label">Browse topics</div>
     <div id="support-topics-list"></div>
+    <div class="sp-topics-label">Popular questions</div>
+    <div id="support-popular-list" class="sp-options"></div>
+    <button type="button" class="sp-contact" onclick="selectSupportTopic('other')"><span class="sp-contact-ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span><span><b>Message our team</b><small>Can't find it? We'll reply by email.</small></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
   </div>
-  <div id="support-thread" class="no-scrollbar"></div>
+  <div id="support-thread" class="no-scrollbar" aria-live="polite"></div>
   <div id="support-attachment-preview"></div>
   <div id="support-inline-input-row"></div>
-  <div id="support-inline-error"></div>
+  <div id="support-inline-error" role="alert"></div>
 </div>
 
-<button id="support-fab" onclick="toggleSupportWidget()" aria-label="Support">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+<button id="support-fab" type="button" onclick="toggleSupportWidget()" aria-label="Open support chat" aria-expanded="false" aria-controls="support-panel">
+  <svg class="ic-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.9 8.4 8.6 8.6 0 0 1-3.3-.7L3 20l1-4.8a8.4 8.4 0 0 1-.9-3.7A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"></path><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.8"></path></svg>
+  <svg class="ic-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"></path></svg>
 </button>
 </main>
 

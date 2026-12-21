@@ -18,6 +18,7 @@ const agencyAuditRoute   = require('./routes/agency-audit');
 const usageHistoryRoute  = require('./routes/usage-history');
 const reviewsRoute       = require('./routes/reviews');
 const supportRoute       = require('./routes/support');
+const chromeStoreRoute   = require('./routes/chrome-store');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
@@ -70,6 +71,7 @@ app.use('/agency-audit',    agencyAuditRoute);
 app.use('/usage-history',   usageHistoryRoute);
 app.use('/reviews',         reviewsRoute);
 app.use('/support',         supportRoute);
+app.use('/chrome-store',    chromeStoreRoute);
 app.use(adminRoute); // handles /activate, /admin/grant, /admin/users
 
 app.listen(PORT, () => console.log(`Snag AI v7 on port ${PORT}`));
