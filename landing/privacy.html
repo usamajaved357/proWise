@@ -10,210 +10,158 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="signal-tokens.css">
-<link rel="stylesheet" href="site.css">
-<style>
-  /* Legal pages: Signal theme */
-  .tos-toc a { transition: color .15s, background .15s; }
-  .tos-toc a:hover { color: #14161A !important; background: #F2F1EC; }
-  .legal a { color: #14161A; }
-  @media (max-width: 900px) {
-    .tos-grid { grid-template-columns: 1fr !important; }
-    .tos-toc { position: static !important; max-height: none !important; flex-direction: row !important; flex-wrap: wrap; gap: 6px !important; margin-bottom: 32px; }
-    .tos-toc a { border-left: none !important; background: #FFFFFF; border: 1px solid #E6E4DE !important; }
-  }
-</style>
+<link rel="stylesheet" href="home.css">
 </head>
-<body>
-
-<div class="legal">
-
-  <!-- NAV -->
-  <header class="nav" id="sn-nav" data-screen-label="Nav">
-    <div class="wrap nav-inner">
-      <a class="brand" href="index.html"><img src="assets/logo.png" alt="" width="28" height="28"><span>Snag AI</span></a>
-      <nav class="nav-links" aria-label="Primary">
-        <a href="index.html#features">Features</a>
-        <a href="index.html#how-it-works">How it works</a>
-        <a href="index.html#pricing">Pricing</a>
-        <a href="index.html#faq">FAQ</a>
-        <a href="index.html#reviews">Reviews</a>
-      </nav>
-      <a class="btn btn-primary btn-sm" href="https://chromewebstore.google.com/detail/snag-ai-upwork-proposal-w/ofkoamemnfkojlpbdbpdfpampppgodde" target="_blank" rel="noopener">Add to Chrome</a>
+<body class="bx">
+<a class="sr-only skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></symbol>
+</svg>
+<header class="header">
+  <div class="header-in">
+    <a href="index.html" class="brand" aria-label="Snag AI home"><img src="assets/logo.png" alt="" width="32" height="32">Snag AI</a>
+    <nav class="navlinks" aria-label="Primary"><button type="button" id="features-btn" aria-expanded="false" aria-controls="features-menu">Features<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><a href="index.html#how">How it works</a><a href="index.html#pricing">Pricing</a><a href="index.html#reviews">Reviews</a><a href="index.html#faq">FAQ</a></nav>
+    <div class="header-r"><a class="txt" href="mailto:support@snagai.pro">Support</a><a href="https://chromewebstore.google.com/detail/snag-ai-upwork-proposal-w/ofkoamemnfkojlpbdbpdfpampppgodde" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Add to Chrome</a><button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="mnav" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button></div>
+    <nav class="mnav" id="mnav" aria-label="Mobile" hidden><a href="index.html#features">Features</a><a class="sub" href="index.html#f-letter">Cover letters</a><a class="sub" href="index.html#f-audit">Job audits</a><a class="sub" href="index.html#f-profile">Profile audits</a><a class="sub" href="index.html#f-alerts">Smart alerts</a><a href="index.html#how">How it works</a><a href="index.html#pricing">Pricing</a><a href="index.html#reviews">Reviews</a><a href="index.html#faq">FAQ</a><a href="mailto:support@snagai.pro">Support</a><a class="btn btn-primary" href="https://chromewebstore.google.com/detail/snag-ai-upwork-proposal-w/ofkoamemnfkojlpbdbpdfpampppgodde" target="_blank" rel="noopener">Add to Chrome</a></nav>
+  </div>
+    <div class="menu" id="features-menu" aria-label="Features" hidden>
+      <a class="mi" href="index.html#f-letter"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></span><div><b>Cover letters</b><span>Written inside Upwork's cover letter field, in your voice.</span></div></a>
+      <a class="mi" href="index.html#f-audit"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></span><div><b>Job audits</b><span>Apply, Apply carefully or Skip, before you spend a connect.</span></div></a>
+      <div class="menu-side"><div class="lbl">Also included</div><a href="index.html#features">Screening answers</a><a href="index.html#features">Portfolio matching</a><a href="index.html#features">One-click refine</a><a href="index.html#features">PDF reports</a><a href="index.html#features">Saved audits</a></div>
+      <a class="mi" href="index.html#f-profile"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg></span><div><b>Profile audits</b><span>9 sections scored, each with a copy-paste fix.</span></div></a>
+      <a class="mi" href="index.html#f-alerts"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg></span><div><b>Smart alerts</b><span>A ping only when a job clears your filters.</span></div></a>
     </div>
-  </header>
+</header>
 
-  <!-- CONTENT -->
-  <section style="position: relative; z-index: 2; max-width: 1160px; margin: 0 auto; padding: 32px 40px 100px; box-sizing: border-box;">
-    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
-      <span style="width: 38px; height: 38px; border-radius: 11px; background: #FFE9DF; display: flex; align-items: center; justify-content: center; color: #8A2A0B; flex-shrink: 0;">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 3L19.5 5.8V11C19.5 15.6 16.5 19.7 12 21C7.5 19.7 4.5 15.6 4.5 11V5.8L12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M9.2 12.2L11 14L15 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-      </span>
-      <span style="font-size: 12px; font-weight: 800; letter-spacing: 0.08em; color: #8A2A0B;">LEGAL</span>
-    </div>
-    <h1 style="font-family: 'Inter', sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; color: #14161A; margin: 0 0 12px;">Privacy Policy</h1>
-    <p style="font-size: 15px; color: #6B6F76; line-height: 1.7; margin: 0 0 40px;">Last updated June 2025 · Snag AI Chrome Extension</p>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <div class="kicker">Legal</div>
+    <h1>Privacy Policy</h1>
+    <p class="meta-line">Last updated June 2025 · Snag AI Chrome Extension</p>
+  </div>
+</section>
 
-    <div class="tos-grid" style="display: grid; grid-template-columns: 240px 1fr; gap: 56px; align-items: start;">
+<div class="wrap doc-grid">
+  <nav class="toc" aria-label="On this page">
+    <div class="lbl">On this page</div>
+        <a href="#introduction">1. Introduction</a>
+        <a href="#data-collected">2. Data We Collect</a>
+        <a href="#legal-basis">3. Legal Basis (GDPR)</a>
+        <a href="#data-use">4. How We Use Your Data</a>
+        <a href="#third-party">5. Third-Party Services</a>
+        <a href="#storage">6. Local Storage &amp; Cookies</a>
+        <a href="#retention">7. Data Retention</a>
+        <a href="#transfers">8. International Transfers</a>
+        <a href="#rights">9. Your Rights</a>
+        <a href="#children">10. Children's Privacy</a>
+        <a href="#changes">11. Changes to This Policy</a>
+        <a href="#contact">12. Contact Us</a>
+  </nav>
+  <article class="doc">
 
-      <!-- Sidebar table of contents -->
-      <nav class="tos-toc" style="position: sticky; top: 84px; display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 110px); overflow-y: auto;">
-        <a href="#introduction" style="font-size: 13px; color: #6B6F76; text-decoration: none; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent;">1. Introduction</a>
-        <a href="#data-collected" style="font-size: 13px; color: #6B6F76; text-decoration: none; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent;">2. Data We Collect</a>
-        <a href="#legal-basis" style="font-size: 13px; color: #6B6F76; text-decoration: none; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent;">3. Legal Basis (GDPR)</a>
-        <a href="#data-use" style="font-size: 13px; color: #6B6F76; text-decoration: none; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent;">4. How We Use Your Data</a>
-        <a href="#third-party" style="font-size: 13px; color: #6B6F76; text-decoration: none; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent;">5. Third-Party Services</a>
-        <a href="#storage" style="font-size: 13px; color: #6B6F76; text-decoration: none; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent;">6. Local Storage &amp; Cookies</a>
-        <a href="#retention" style="font-size: 13px; color: #6B6F76; text-decoration: none; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent;">7. Data Retention</a>
-        <a href="#transfers" style="font-size: 13px; color: #6B6F76; text-decoration: none; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent;">8. International Transfers</a>
-        <a href="#rights" style="font-size: 13px; color: #6B6F76; text-decoration: none; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent;">9. Your Rights</a>
-        <a href="#children" style="font-size: 13px; color: #6B6F76; text-decoration: none; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent;">10. Children's Privacy</a>
-        <a href="#changes" style="font-size: 13px; color: #6B6F76; text-decoration: none; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent;">11. Changes to This Policy</a>
-        <a href="#contact" style="font-size: 13px; color: #6B6F76; text-decoration: none; padding: 6px 10px; border-radius: 7px; border-left: 2px solid transparent;">12. Contact Us</a>
-      </nav>
-
-      <!-- Main content -->
-      <div style="min-width: 0;">
-    <div style="background: #FFFFFF; border: 1px solid #E6E4DE; border-radius: 12px; padding: 16px 20px; font-size: 13.5px; color: #14161A; line-height: 1.7; margin-bottom: 40px;">
+    <div class="note">
       We do not sell your data. We do not use it for advertising. Profile and job data is only sent off your device when you take an action, such as syncing your profile, running an audit, or generating a proposal.
     </div>
 
-    <h2 id="introduction" style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 700; color: #14161A; margin: 36px 0 12px; scroll-margin-top: 84px;">1. Introduction &amp; Data Controller</h2>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">This Privacy Policy explains how Snag AI ("we", "us", "our") collects, uses, stores, and protects information when you use the Snag AI Chrome Extension and associated backend services. We are committed to protecting your privacy and handling your data with transparency and care.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">By using Snag AI, you acknowledge that you have read and understood this Privacy Policy. If you have questions or concerns, you may contact us at <a href="mailto:support@snagai.pro">support@snagai.pro</a> at any time.</p>
+    <h2 id="introduction">1. Introduction &amp; Data Controller</h2>
+    <p>This Privacy Policy explains how Snag AI ("we", "us", "our") collects, uses, stores, and protects information when you use the Snag AI Chrome Extension and associated backend services. We are committed to protecting your privacy and handling your data with transparency and care.</p>
+    <p>By using Snag AI, you acknowledge that you have read and understood this Privacy Policy. If you have questions or concerns, you may contact us at <a href="mailto:support@snagai.pro">support@snagai.pro</a> at any time.</p>
 
-    <h2 id="data-collected" style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 700; color: #14161A; margin: 36px 0 12px; scroll-margin-top: 84px;">2. Data We Collect and How</h2>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Profile data (user-initiated sync)</strong>: When you click "Sync Profile" on your Upwork profile page (for either a freelancer or an agency profile), the extension reads publicly visible information from that page, including your display name, professional title, Job Success Score, hourly rate, Upwork tier badge, total earnings, total jobs completed, total hours worked, skills list, professional bio/overview, employment history, education, spoken languages, profile photo URL, availability status, and portfolio project titles, descriptions, skills, and attached links. For agency profiles, this additionally includes the agency description, services offered, featured clients, team member listings, and work history specific to the agency page. This data is stored exclusively in your browser's local Chrome storage on your device. It is transmitted to our backend server only when you generate a proposal, run a job audit, or run a profile audit, and only as part of that specific request.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Account email address</strong>: When you add your email in Settings, it is stored in Chrome's sync storage (which Chrome may synchronise across your devices if you are signed into Chrome). Your email is sent to our backend to verify your subscription plan status and to track your usage count against your plan limit. It is not used for unsolicited marketing communications.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Job listing data</strong>: When you visit an Upwork job page, the extension automatically reads publicly available job data from the page, including job title, description, budget, posted time, client statistics (hire rate, rating, spend, payment verification status), and current proposal/interview counts. This data is processed locally in your browser and is transmitted to our backend only when you click "Write Proposal" or run a job audit for that specific job.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Job audit data</strong>: When you run a job audit, the extension reads additional competition and client-history signals from the job page (proposal range, interviewing/hire counts, client spend and verification status) and combines them with your synced profile to generate a scored verdict, concerns, and strengths via our backend.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Profile audit data</strong>: When you run a profile audit, the extension sends your full synced profile (including portfolio items, certifications, testimonials, and employment history) to our backend to generate a scored, section-by-section review with specific rewrite suggestions. This is a user-triggered action, subject to your plan's monthly profile audit limit, and works the same way for both freelancer and agency profiles.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Smart job alert filters</strong>: Your custom job-matching thresholds (minimum match score, hourly rate, client verification requirements, proposal/interview caps, and similar filters) are stored locally in your browser and used to evaluate job pages you visit. These filters are not transmitted to our servers.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Usage count</strong>: We record the number of proposals, job audits, and profile audits you generate in each billing period to enforce your plan's monthly limits. This count is stored on our servers associated with your email address. We do not store the content of generated proposals or audit reports on our servers.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Device ID</strong>: A random identifier is generated and stored locally in your browser to prevent abuse of free trial limits on a single device. This ID is not linked to your identity and is not transmitted to our servers.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Technical usage data</strong>: We may log basic server-side request metadata (timestamps, error codes) for the purpose of debugging and maintaining service stability. We do not log the content of proposals or profile data beyond what is necessary to process requests.</p>
+    <h2 id="data-collected">2. Data We Collect and How</h2>
+    <p><strong>Profile data (user-initiated sync)</strong>: When you click "Sync Profile" on your Upwork profile page (for either a freelancer or an agency profile), the extension reads publicly visible information from that page, including your display name, professional title, Job Success Score, hourly rate, Upwork tier badge, total earnings, total jobs completed, total hours worked, skills list, professional bio/overview, employment history, education, spoken languages, profile photo URL, availability status, and portfolio project titles, descriptions, skills, and attached links. For agency profiles, this additionally includes the agency description, services offered, featured clients, team member listings, and work history specific to the agency page. This data is stored exclusively in your browser's local Chrome storage on your device. It is transmitted to our backend server only when you generate a proposal, run a job audit, or run a profile audit, and only as part of that specific request.</p>
+    <p><strong>Account email address</strong>: When you add your email in Settings, it is stored in Chrome's sync storage (which Chrome may synchronise across your devices if you are signed into Chrome). Your email is sent to our backend to verify your subscription plan status and to track your usage count against your plan limit. It is not used for unsolicited marketing communications.</p>
+    <p><strong>Job listing data</strong>: When you visit an Upwork job page, the extension automatically reads publicly available job data from the page, including job title, description, budget, posted time, client statistics (hire rate, rating, spend, payment verification status), and current proposal/interview counts. This data is processed locally in your browser and is transmitted to our backend only when you click "Write Proposal" or run a job audit for that specific job.</p>
+    <p><strong>Job audit data</strong>: When you run a job audit, the extension reads additional competition and client-history signals from the job page (proposal range, interviewing/hire counts, client spend and verification status) and combines them with your synced profile to generate a scored verdict, concerns, and strengths via our backend.</p>
+    <p><strong>Profile audit data</strong>: When you run a profile audit, the extension sends your full synced profile (including portfolio items, certifications, testimonials, and employment history) to our backend to generate a scored, section-by-section review with specific rewrite suggestions. This is a user-triggered action, subject to your plan's monthly profile audit limit, and works the same way for both freelancer and agency profiles.</p>
+    <p><strong>Smart job alert filters</strong>: Your custom job-matching thresholds (minimum match score, hourly rate, client verification requirements, proposal/interview caps, and similar filters) are stored locally in your browser and used to evaluate job pages you visit. These filters are not transmitted to our servers.</p>
+    <p><strong>Usage count</strong>: We record the number of proposals, job audits, and profile audits you generate in each billing period to enforce your plan's monthly limits. This count is stored on our servers associated with your email address. We do not store the content of generated proposals or audit reports on our servers.</p>
+    <p><strong>Device ID</strong>: A random identifier is generated and stored locally in your browser to prevent abuse of free trial limits on a single device. This ID is not linked to your identity and is not transmitted to our servers.</p>
+    <p><strong>Technical usage data</strong>: We may log basic server-side request metadata (timestamps, error codes) for the purpose of debugging and maintaining service stability. We do not log the content of proposals or profile data beyond what is necessary to process requests.</p>
 
-    <h2 id="legal-basis" style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 700; color: #14161A; margin: 36px 0 12px; scroll-margin-top: 84px;">3. Legal Basis for Processing (GDPR)</h2>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">For users in the European Economic Area, United Kingdom, or Switzerland, we process your personal data on the following legal bases:</p>
-    <ul style="padding-left: 20px; margin: 0 0 14px;">
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Contract performance</strong>: processing your email and usage data is necessary to provide you with the subscription service you have purchased, verify your plan, and enforce usage limits.</li>
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Legitimate interests</strong>: we process technical metadata to maintain the security and stability of the Service. We do not override your fundamental rights in doing so.</li>
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Consent</strong>: profile, job audit, and profile audit data is processed based on your explicit action of clicking "Sync Profile", "Audit this job", or "Audit this profile". You can withdraw this by clearing the extension's storage at any time.</li>
+    <h2 id="legal-basis">3. Legal Basis for Processing (GDPR)</h2>
+    <p>For users in the European Economic Area, United Kingdom, or Switzerland, we process your personal data on the following legal bases:</p>
+    <ul>
+      <li><strong>Contract performance</strong>: processing your email and usage data is necessary to provide you with the subscription service you have purchased, verify your plan, and enforce usage limits.</li>
+      <li><strong>Legitimate interests</strong>: we process technical metadata to maintain the security and stability of the Service. We do not override your fundamental rights in doing so.</li>
+      <li><strong>Consent</strong>: profile, job audit, and profile audit data is processed based on your explicit action of clicking "Sync Profile", "Audit this job", or "Audit this profile". You can withdraw this by clearing the extension's storage at any time.</li>
     </ul>
 
-    <h2 id="data-use" style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 700; color: #14161A; margin: 36px 0 12px; scroll-margin-top: 84px;">4. How We Use Your Data</h2>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">All data collected is used solely for the following purposes:</p>
-    <ul style="padding-left: 20px; margin: 0 0 14px;">
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Proposal generation</strong>: your profile data and the job listing data are combined and sent to the Anthropic Claude API to generate a personalised cover letter draft.</li>
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Job audits</strong>: job page signals and your profile data are sent to our backend and the Anthropic Claude API to produce a competition/fit verdict, concerns, and strengths before you spend a connect.</li>
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Profile audits</strong>: your full synced profile is sent to our backend and the Anthropic Claude API to produce a scored, section-by-section review with specific rewrite suggestions and a PDF export.</li>
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Smart job alerts</strong>: your filter thresholds are evaluated locally in your browser against job page data as you browse; this does not require any data to leave your device.</li>
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Plan verification</strong>: your email is used to look up your subscription status via Paddle's billing system to determine which features and usage limits apply to you.</li>
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Usage enforcement</strong>: we track how many proposals, job audits, and profile audits you have generated in the current billing period to enforce the limits of your plan.</li>
+    <h2 id="data-use">4. How We Use Your Data</h2>
+    <p>All data collected is used solely for the following purposes:</p>
+    <ul>
+      <li><strong>Proposal generation</strong>: your profile data and the job listing data are combined and sent to the Anthropic Claude API to generate a personalised cover letter draft.</li>
+      <li><strong>Job audits</strong>: job page signals and your profile data are sent to our backend and the Anthropic Claude API to produce a competition/fit verdict, concerns, and strengths before you spend a connect.</li>
+      <li><strong>Profile audits</strong>: your full synced profile is sent to our backend and the Anthropic Claude API to produce a scored, section-by-section review with specific rewrite suggestions and a PDF export.</li>
+      <li><strong>Smart job alerts</strong>: your filter thresholds are evaluated locally in your browser against job page data as you browse; this does not require any data to leave your device.</li>
+      <li><strong>Plan verification</strong>: your email is used to look up your subscription status via Paddle's billing system to determine which features and usage limits apply to you.</li>
+      <li><strong>Usage enforcement</strong>: we track how many proposals, job audits, and profile audits you have generated in the current billing period to enforce the limits of your plan.</li>
     </ul>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">We do not sell your data to any third party. We do not use your data for advertising purposes. We do not share your Upwork profile data or job data with any party other than Anthropic (for AI generation and analysis) and our hosting infrastructure providers.</p>
+    <p>We do not sell your data to any third party. We do not use your data for advertising purposes. We do not share your Upwork profile data or job data with any party other than Anthropic (for AI generation and analysis) and our hosting infrastructure providers.</p>
 
-    <h2 id="third-party" style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 700; color: #14161A; margin: 36px 0 12px; scroll-margin-top: 84px;">5. Third-Party Services &amp; Data Sharing</h2>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Anthropic (Claude API)</strong>: When you generate a proposal or run an audit, your profile data and job description are transmitted to Anthropic's API to produce the AI response. Anthropic processes this data in accordance with their API usage policies. We have configured our API settings to opt out of data use for model training. Anthropic's privacy policy is available at anthropic.com/privacy.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Paddle</strong>: All subscription payments are processed by Paddle, who acts as the Merchant of Record. Paddle collects and processes billing information, payment card details, and transaction records directly. We do not receive or store your payment card information. Paddle's privacy policy governs the handling of payment data and is available at paddle.com/legal/privacy.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Supabase</strong>: User account records (email address, subscription plan, usage count, billing status) are stored in a Supabase PostgreSQL database, with encryption at rest and in transit.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Render.com</strong>: Our backend API server is hosted on Render. Request processing occurs on Render's infrastructure.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">We do not share your data with any other third parties except as required by law (e.g., in response to a valid court order or legal process).</p>
+    <h2 id="third-party">5. Third-Party Services &amp; Data Sharing</h2>
+    <p><strong>Anthropic (Claude API)</strong>: When you generate a proposal or run an audit, your profile data and job description are transmitted to Anthropic's API to produce the AI response. Anthropic processes this data in accordance with their API usage policies. We have configured our API settings to opt out of data use for model training. Anthropic's privacy policy is available at anthropic.com/privacy.</p>
+    <p><strong>Paddle</strong>: All subscription payments are processed by Paddle, who acts as the Merchant of Record. Paddle collects and processes billing information, payment card details, and transaction records directly. We do not receive or store your payment card information. Paddle's privacy policy governs the handling of payment data and is available at paddle.com/legal/privacy.</p>
+    <p><strong>Supabase</strong>: User account records (email address, subscription plan, usage count, billing status) are stored in a Supabase PostgreSQL database, with encryption at rest and in transit.</p>
+    <p><strong>Render.com</strong>: Our backend API server is hosted on Render. Request processing occurs on Render's infrastructure.</p>
+    <p>We do not share your data with any other third parties except as required by law (e.g., in response to a valid court order or legal process).</p>
 
-    <h2 id="storage" style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 700; color: #14161A; margin: 36px 0 12px; scroll-margin-top: 84px;">6. Local Storage &amp; Cookies</h2>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">Snag AI uses Chrome's built-in storage APIs exclusively, specifically <code style="color: #14161A;">chrome.storage.local</code> and <code style="color: #14161A;">chrome.storage.sync</code>. We do not set browser cookies. All profile data, portfolio items, settings, and job filters are stored locally in your browser and are not accessible to websites or other extensions.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><code style="color: #14161A;">chrome.storage.local</code> data stays on your device only. <code style="color: #14161A;">chrome.storage.sync</code> data (your email address and basic settings) may be synchronised by Chrome to other devices where you are signed in, subject to Google's policies for Chrome sync data.</p>
+    <h2 id="storage">6. Local Storage &amp; Cookies</h2>
+    <p>Snag AI uses Chrome's built-in storage APIs exclusively, specifically <code>chrome.storage.local</code> and <code>chrome.storage.sync</code>. We do not set browser cookies. All profile data, portfolio items, settings, and job filters are stored locally in your browser and are not accessible to websites or other extensions.</p>
+    <p><code>chrome.storage.local</code> data stays on your device only. <code>chrome.storage.sync</code> data (your email address and basic settings) may be synchronised by Chrome to other devices where you are signed in, subject to Google's policies for Chrome sync data.</p>
 
-    <h2 id="retention" style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 700; color: #14161A; margin: 36px 0 12px; scroll-margin-top: 84px;">7. Data Retention</h2>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Local data</strong>: Profile data, portfolio, settings, and filters stored in Chrome's local storage are retained until you clear the extension's storage or uninstall it.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Server-side data</strong>: Account records (email, plan status, usage count) are retained for as long as your account is active and for a reasonable period thereafter for legal and accounting purposes. To delete your data, email <a href="mailto:support@snagai.pro">support@snagai.pro</a> with a deletion request. Our team will manually remove your personal data from our servers within 30 days, except where retention is required by law.</p>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;"><strong style="color: #14161A;">Request logs</strong>: Basic server logs (timestamps, response codes) may be retained for up to 90 days for debugging and security purposes. Proposal and audit content is not stored on our servers.</p>
+    <h2 id="retention">7. Data Retention</h2>
+    <p><strong>Local data</strong>: Profile data, portfolio, settings, and filters stored in Chrome's local storage are retained until you clear the extension's storage or uninstall it.</p>
+    <p><strong>Server-side data</strong>: Account records (email, plan status, usage count) are retained for as long as your account is active and for a reasonable period thereafter for legal and accounting purposes. To delete your data, email <a href="mailto:support@snagai.pro">support@snagai.pro</a> with a deletion request. Our team will manually remove your personal data from our servers within 30 days, except where retention is required by law.</p>
+    <p><strong>Request logs</strong>: Basic server logs (timestamps, response codes) may be retained for up to 90 days for debugging and security purposes. Proposal and audit content is not stored on our servers.</p>
 
-    <h2 id="transfers" style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 700; color: #14161A; margin: 36px 0 12px; scroll-margin-top: 84px;">8. International Data Transfers</h2>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">Snag AI operates globally. When you use the Service, your data may be processed in countries outside your own, including the United States and EU member states. We ensure that any international data transfers are carried out with appropriate safeguards in place, including where applicable the use of standard contractual clauses or equivalent mechanisms recognised by applicable data protection law.</p>
+    <h2 id="transfers">8. International Data Transfers</h2>
+    <p>Snag AI operates globally. When you use the Service, your data may be processed in countries outside your own, including the United States and EU member states. We ensure that any international data transfers are carried out with appropriate safeguards in place, including where applicable the use of standard contractual clauses or equivalent mechanisms recognised by applicable data protection law.</p>
 
-    <h2 id="rights" style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 700; color: #14161A; margin: 36px 0 12px; scroll-margin-top: 84px;">9. Your Rights</h2>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">Depending on your location, you may have the following rights regarding your personal data:</p>
-    <ul style="padding-left: 20px; margin: 0 0 14px;">
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Right of access</strong>: you may request a copy of the personal data we hold about you.</li>
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Right to rectification</strong>: you may request correction of inaccurate or incomplete data.</li>
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Right to erasure</strong>: you may request deletion of your personal data, subject to certain exceptions.</li>
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Right to restrict processing</strong>: you may request that we limit how we use your data in certain circumstances.</li>
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Right to data portability</strong>: you may request your data in a structured, machine-readable format.</li>
-      <li style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin-bottom: 6px;"><strong style="color: #14161A;">Right to object</strong>: you may object to processing based on legitimate interests.</li>
+    <h2 id="rights">9. Your Rights</h2>
+    <p>Depending on your location, you may have the following rights regarding your personal data:</p>
+    <ul>
+      <li><strong>Right of access</strong>: you may request a copy of the personal data we hold about you.</li>
+      <li><strong>Right to rectification</strong>: you may request correction of inaccurate or incomplete data.</li>
+      <li><strong>Right to erasure</strong>: you may request deletion of your personal data, subject to certain exceptions.</li>
+      <li><strong>Right to restrict processing</strong>: you may request that we limit how we use your data in certain circumstances.</li>
+      <li><strong>Right to data portability</strong>: you may request your data in a structured, machine-readable format.</li>
+      <li><strong>Right to object</strong>: you may object to processing based on legitimate interests.</li>
     </ul>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">To exercise any of these rights, contact us at <a href="mailto:support@snagai.pro">support@snagai.pro</a>. We will respond within 30 days. You also have the right to lodge a complaint with the data protection authority in your jurisdiction if you believe your data has been processed unlawfully.</p>
+    <p>To exercise any of these rights, contact us at <a href="mailto:support@snagai.pro">support@snagai.pro</a>. We will respond within 30 days. You also have the right to lodge a complaint with the data protection authority in your jurisdiction if you believe your data has been processed unlawfully.</p>
 
-    <h2 id="children" style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 700; color: #14161A; margin: 36px 0 12px; scroll-margin-top: 84px;">10. Children's Privacy</h2>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">Snag AI is not directed at individuals under the age of 18. We do not knowingly collect personal data from anyone under 18. If we become aware that we have collected data from a person under 18 without appropriate consent, we will take immediate steps to delete that data.</p>
+    <h2 id="children">10. Children's Privacy</h2>
+    <p>Snag AI is not directed at individuals under the age of 18. We do not knowingly collect personal data from anyone under 18. If we become aware that we have collected data from a person under 18 without appropriate consent, we will take immediate steps to delete that data.</p>
 
-    <h2 id="changes" style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 700; color: #14161A; margin: 36px 0 12px; scroll-margin-top: 84px;">11. Changes to This Policy</h2>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">We may update this Privacy Policy from time to time to reflect changes in our practices, technology, or legal requirements. When we make material changes, we will update the "Last updated" date at the top of this page and, where appropriate, notify you through the extension interface or by email. We encourage you to review this policy periodically.</p>
+    <h2 id="changes">11. Changes to This Policy</h2>
+    <p>We may update this Privacy Policy from time to time to reflect changes in our practices, technology, or legal requirements. When we make material changes, we will update the "Last updated" date at the top of this page and, where appropriate, notify you through the extension interface or by email. We encourage you to review this policy periodically.</p>
 
-    <h2 id="contact" style="font-family: 'Inter', sans-serif; font-size: 18px; font-weight: 700; color: #14161A; margin: 36px 0 12px; scroll-margin-top: 84px;">12. Contact Us</h2>
-    <p style="font-size: 14.5px; color: #6B6F76; line-height: 1.75; margin: 0 0 14px;">If you have any questions, concerns, or requests regarding this Privacy Policy or how we handle your data, please contact us at <a href="mailto:support@snagai.pro">support@snagai.pro</a>. We take all privacy enquiries seriously and aim to respond within 2 business days.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- FOOTER -->
-  <footer class="footer">
-    <div class="wrap footer-inner">
-      <a class="brand" href="index.html"><img src="assets/logo.png" alt="" width="24" height="24"><span>Snag AI</span></a>
-      <span class="footer-copy" style="margin-right:auto">© 2026 Snag AI. All rights reserved.</span>
-      <nav class="footer-links" aria-label="Footer">
-        <a href="terms.html">Terms</a>
-        <a href="privacy.html">Privacy</a>
-        <a href="refund.html">Refunds</a>
-        <a href="mailto:support@snagai.pro">Contact</a>
-      </nav>
-    </div>
-  </footer>
+    <h2 id="contact">12. Contact Us</h2>
+    <p>If you have any questions, concerns, or requests regarding this Privacy Policy or how we handle your data, please contact us at <a href="mailto:support@snagai.pro">support@snagai.pro</a>. We take all privacy enquiries seriously and aim to respond within 2 business days.</p>
+  </article>
 </div>
+</main>
 
-<script>
+<!-- FOOTER -->
+<footer class="foot">
+  <div class="wrap">
+    <div class="fgrid">
+      <div><a href="index.html#top" class="brand"><img src="assets/logo.png" alt="" width="32" height="32">Snag AI</a><p class="tl">Smarter proposals. More Upwork wins.</p></div>
+      <div><h4>Product</h4><a href="index.html#features">Features</a><a href="index.html#how">How it works</a><a href="index.html#pricing">Pricing</a><a href="index.html#faq">FAQ</a></div>
+      <div><h4>Support</h4><a href="index.html#faq">Help &amp; FAQ</a><a href="index.html#reviews">Write a review</a><a href="mailto:support@snagai.pro">Contact</a></div>
+      <div><h4>Legal</h4><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a><a href="refund.html">Refund policy</a></div>
+    </div>
+    <div class="fsmall"><span>© 2026 Snag AI. All rights reserved.</span><span>Not affiliated with Upwork Inc.</span></div>
+  </div>
+  <div class="wordmark" aria-hidden="true">Snag AI</div>
+</footer>
 
-  // Sidebar table of contents: highlight the section currently in view.
-  (function() {
-    var links = Array.prototype.slice.call(document.querySelectorAll('.tos-toc a'));
-    if (!links.length) return;
-    var sections = links.map(function(link) {
-      return document.getElementById(link.getAttribute('href').slice(1));
-    });
-
-    function setActive(id) {
-      links.forEach(function(link) {
-        var isActive = link.getAttribute('href') === '#' + id;
-        link.style.color = isActive ? '#14161A' : '#6B6F76';
-        link.style.background = isActive ? '#F2F1EC' : 'transparent';
-        link.style.borderLeftColor = isActive ? '#FF5A1F' : 'transparent';
-        link.style.fontWeight = isActive ? '600' : '400';
-      });
-    }
-
-    if (window.IntersectionObserver) {
-      var observer = new IntersectionObserver(function(entries) {
-        entries.forEach(function(entry) {
-          if (entry.isIntersecting) setActive(entry.target.id);
-        });
-      }, { rootMargin: '-90px 0px -70% 0px', threshold: 0 });
-      sections.forEach(function(section) { if (section) observer.observe(section); });
-    }
-
-    function checkBottom() {
-      var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-      if (atBottom) {
-        var last = sections[sections.length - 1];
-        if (last) setActive(last.id);
-      }
-    }
-    window.addEventListener('scroll', checkBottom, { passive: true });
-
-    setActive(sections[0] ? sections[0].id : '');
-  })();
-</script>
-
-<script src="site.js"></script>
+<script src="home.js"></script>
 </body>
 </html>
