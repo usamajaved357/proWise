@@ -147,6 +147,7 @@
       picks.forEach(function (o) { o.setAttribute('aria-pressed', String(on && o === btn)); });
       letter.innerHTML = LETTERS[on ? btn.getAttribute('data-letter') : 'first'];
       if (words) words.textContent = countWords();
+      letter.classList.remove('swap'); void letter.offsetWidth; letter.classList.add('swap');
     });
   });
 })();
@@ -224,7 +225,7 @@
   }
 
   var blocks = new Map();
-  each(document.querySelectorAll('.wy, .vis-letter, .verdicts, .vis-profile, .vis-alerts, .nums, .pairs, .who-grid, .steps, .plans, .faq-chat, .cl-card, .wordmark'), function (el) { blocks.set(el, new Block(el)); });
+  each(document.querySelectorAll('.app-page, .wy, .vis-letter, .verdicts, .vis-profile, .vis-alerts, .nums, .pairs, .who-grid, .steps, .plans, .faq-chat, .cl-card, .wordmark'), function (el) { blocks.set(el, new Block(el)); });
   if (!blocks.size) return;
 
   function watch() {
