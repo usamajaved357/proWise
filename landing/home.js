@@ -209,7 +209,7 @@
       io.unobserve(e.target);
     });
   }, { threshold: 0.25 });
-  Array.prototype.forEach.call(document.querySelectorAll('.verdicts, .vis-profile, .nums'), function (el) {
+  Array.prototype.forEach.call(document.querySelectorAll('.verdicts, .vis-profile, .nums, .pairs'), function (el) {
     el.classList.add('wait');
     Array.prototype.forEach.call(el.querySelectorAll('[data-count]'), function (b) { b.textContent = b.getAttribute('data-count').replace(/\d/g, '0'); });
     io.observe(el);
