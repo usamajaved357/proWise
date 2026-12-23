@@ -1,0 +1,11 @@
+---
+// The thin line above the homepage header. scripts/ratings.js puts the live rating in.
+import { REVIEWS_URL } from '../data/site.js';
+---
+<div class="topbar" id="rating-bar">
+  <div class="topbar-in">
+    <span class="tb-pt"><svg aria-hidden="true"><use href="#i-check"></use></svg>Live in about five minutes</span>
+    <span class="tb-pt"><svg aria-hidden="true"><use href="#i-check"></use></svg>One free revision on every letter</span>
+    <a class="tb-rate" id="tb-rate" href={REVIEWS_URL} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"></path></svg><b id="tb-avg"></b><span id="tb-src">Rate us on Chrome Web Store</span></a>
+  </div>
+</div>

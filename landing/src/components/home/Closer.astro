@@ -1,0 +1,27 @@
+---
+// Closing call to action.
+import { STORE_URL } from '../../data/site.js';
+import { PLANS } from '../../data/plans.js';
+---
+<section class="closer" aria-labelledby="close-h">
+  <div class="closer-in">
+    <div class="cl-copy">
+      <div class="kicker">Ready when you are</div>
+      <h2 class="mega" id="close-h">Win your<br> <span class="grad">next Upwork job.</span></h2>
+      <p class="lead">Audit the job, fix your profile and write the letter, right on the page you apply from.</p>
+      <div class="hero-ctas">
+        <a href={STORE_URL} target="_blank" rel="noopener" class="btn btn-primary">Add to Chrome<svg aria-hidden="true"><use href="#i-arrow"></use></svg></a>
+        <a href="#pricing" class="btn btn-ghost">See pricing</a>
+      </div>
+      <p class="hero-fine">Plans from ${PLANS[0].price}/mo · Cancel anytime</p>
+    </div>
+    <div class="cl-card" aria-hidden="true">
+      <div class="cl-job"><div><b>Senior React Native Developer</b><span>$35–50/hr · Hourly</span></div><em>Example</em></div>
+      <ul><li><svg><use href="#i-s-ok"></use></svg><span>Job audited</span><b>95% match</b></li><li><svg><use href="#i-s-ok"></use></svg><span>Profile fixed</span><b>7.8 / 10</b></li><li><svg><use href="#i-s-ok"></use></svg><span>Letter written</span><b>Ready</b></li></ul>
+      <div class="cl-reply">
+        <span class="cl-ava">N</span>
+        <div><small>Nick, the client</small><p><i class="fc-dots"><i></i><i></i><i></i></i><span>This is exactly what I need.<br> Can we talk tomorrow?</span></p></div>
+      </div>
+    </div>
+  </div>
+</section>

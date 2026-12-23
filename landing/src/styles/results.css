@@ -1,0 +1,52 @@
+/* RESULTS (light) */
+.bx .results { padding: 104px 0; background: #fff; position: relative; }
+/* one panel, four numbers, each with a drawing of what it counts */
+.bx .nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border-radius: 16px; background: #fff; border: 1px solid #DDDFEC; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 24px 44px -32px rgba(30,32,90,.4); }
+.bx .nums li { display: flex; flex-direction: column; min-width: 0; border-left: 1px solid #F8F8FF; }
+/* same border on every cell keeps the drawings level */
+.bx .nums li + li { border-left-color: #E6E8F1; }
+.bx .num-art { display: grid; place-items: center; padding: 34px 20px; background: #F8F8FF; border-bottom: 1px solid #E6E8F1; }
+.bx .num-art svg { width: 100%; max-width: 212px; height: auto; overflow: visible; }
+.bx .num-txt { flex: 1; padding: 26px 28px 28px; }
+.bx .num-txt b { display: block; width: max-content; padding-right: .06em; font-size: clamp(44px, 4.2vw, 58px); line-height: 1.05; letter-spacing: -.05em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bx .num-txt i { font-style: normal; }
+.bx .num-txt small { font-size: .42em; letter-spacing: -.02em; }
+.bx .num-txt span { display: block; margin-top: 10px; font-size: 16px; line-height: 1.45; color: var(--ink3); text-wrap: balance; }
+.bx .n-hand, .bx .n-wedge { transform-origin: 100px 53px; }
+.bx .n-hand { transform: rotate(30deg); }
+.bx .n-fill, .bx .n-lines path { stroke-dasharray: 1 1; }
+.bx .n-tab { opacity: .85; }
+/* plays once, the first time it comes on screen (home.js) */
+@keyframes nDraw { from { stroke-dashoffset: 1; opacity: 0; } 15% { opacity: 1; } }
+@keyframes nPin { from { transform: translateY(var(--h)); } }
+@keyframes nPop { from { opacity: .12; } }
+@keyframes nHand { from { transform: rotate(-330deg); } }
+@keyframes nWedge { from { opacity: 0; } }
+@keyframes nLeft { from { transform: translateX(-16px); opacity: 0; } 40% { transform: translateX(-16px); opacity: 1; } }
+@keyframes nRight { from { transform: translateX(16px); opacity: 0; } 40% { transform: translateX(16px); opacity: 1; } }
+.bx .nums.wait .num-art svg { opacity: 0; }
+.bx .nums.play .n-fill { animation: nDraw calc(0.5 * var(--T)) var(--ease) calc(var(--i) * .041 * var(--T)) backwards; }
+.bx .nums.play .n-pin { animation: nPin calc(0.5 * var(--T)) var(--ease) calc(var(--i) * .041 * var(--T)) backwards; }
+.bx .nums.play .n-seg { animation: nPop calc(0.2 * var(--T)) ease calc(var(--i) * .1 * var(--T)) backwards; }
+.bx .nums.play .n-hand { animation: nHand calc(0.85 * var(--T)) var(--ease) backwards; }
+.bx .nums.play .n-wedge { animation: nWedge calc(0.25 * var(--T)) ease calc(0.75 * var(--T)) backwards; }
+.bx .nums.play .t-l { animation: nLeft calc(0.75 * var(--T)) var(--ease) backwards; }
+.bx .nums.play .t-r { animation: nRight calc(0.75 * var(--T)) var(--ease) backwards; }
+.bx .nums.play .n-lines path { animation: nDraw calc(0.3 * var(--T)) var(--ease) calc((.5 + var(--i) * .1) * var(--T)) backwards; }
+.bx .results .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; margin-bottom: 52px; }
+.bx .results .head p { max-width: 340px; color: var(--ink3); font-size: 17px; line-height: 1.55; }
+@media (max-width: 760px) {
+  .bx .results .head { flex-direction: column; align-items: flex-start; }
+  .bx .results { padding: 90px 0; }
+}
+/* numbers: two by two on tablets and phones */
+@media (max-width: 1100px) {
+  .bx .nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bx .nums li:nth-child(3) { border-left-color: #F8F8FF; }
+  .bx .nums li:nth-child(n+3) { border-top: 1px solid #E6E8F1; }
+}
+@media (max-width: 560px) {
+  .bx .num-art { padding: 22px 12px; }
+  .bx .num-txt { padding: 18px 14px 20px 16px; }
+  .bx .num-txt b { font-size: 40px; } .bx .num-txt span { font-size: 14.5px; margin-top: 7px; }
+}

@@ -1,0 +1,72 @@
+/* HOW IT WORKS */
+.bx .how { padding: 104px 0; background: var(--paper2); }
+.bx .how .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; margin-bottom: 44px; }
+.bx .how .head .h2 { margin-top: 22px; }
+.bx .how .head p { max-width: 380px; font-size: 18px; line-height: 1.55; color: var(--ink3); }
+/* a walkthrough: .hit = step done, .doing = the one happening (home.js walks through them) */
+.bx .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.bx .st { display: flex; flex-direction: column; min-width: 0; }
+.bx .st-rail { position: relative; height: 38px; margin-bottom: 16px; }
+.bx .st-rail b { position: relative; z-index: 1; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 99px; background: #fff; border: 1.5px solid #D5D9E6; font-size: 16px; font-weight: 600; color: var(--ink3); transition: background .35s, color .35s, border-color .35s, box-shadow .35s; }
+.bx .st-rail::after, .bx .st-rail i { content: ""; position: absolute; left: 46px; right: -8px; top: 18px; height: 2px; border-radius: 2px; background: #DFE2EC; }
+.bx .st:last-child .st-rail::after, .bx .st:last-child .st-rail i { right: 0; }
+.bx .st:last-child .st-rail::after { background: linear-gradient(90deg, #DFE2EC, rgba(223,226,236,0)); }
+.bx .st:last-child .st-rail i { display: none; }
+.bx .st-rail i { z-index: 1; background: var(--pri); transform: scaleX(0); transform-origin: 0 50%; }
+.bx .st.hit .st-rail b { background: var(--pri); border-color: var(--pri); color: #fff; }
+.bx .st.hit .st-rail i { transform: none; }
+.bx .st.doing .st-rail b { box-shadow: 0 0 0 5px rgba(91,91,247,.16); }
+.bx .st-card { flex: 1; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; background: #fff; border: 1px solid #DDDFEC; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 18px 34px -24px rgba(30,32,90,.35); transition: border-color .35s, box-shadow .35s; }
+.bx .st.doing .st-card { border-color: var(--pri); box-shadow: 0 0 0 1px var(--pri), 0 22px 38px -22px rgba(50,48,160,.5); }
+.bx .st-art { height: 136px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 0 18px; background: #F8F8FF; border-bottom: 1px solid #E6E8F1; }
+.bx .st-field, .bx .st-btn { position: relative; display: flex; align-items: center; gap: 9px; height: 42px; border-radius: 10px; font-size: 14px; white-space: nowrap; }
+.bx .st-field { width: 100%; max-width: 252px; padding: 0 12px; background: #fff; border: 1px solid #D9DCEA; color: var(--ink2); box-shadow: 0 1px 2px rgba(16,24,40,.05); }
+.bx .st-field svg { flex: none; width: 17px; height: 17px; color: var(--pri); }
+.bx .st-btn { padding: 0 18px 0 15px; background: var(--pri); color: #fff; font-weight: 600; letter-spacing: -.01em; box-shadow: 0 10px 20px -10px rgba(91,91,247,.8); }
+.bx .st-btn > svg:first-child { width: 17px; height: 17px; }
+.bx .st-btn .st-cur { position: absolute; right: -9px; bottom: -13px; width: 25px; height: 25px; filter: drop-shadow(0 2px 3px rgba(16,24,40,.3)); }
+.bx .st-ok { display: inline-flex; align-items: center; gap: 6px; height: 26px; font-size: 13.5px; font-weight: 600; color: var(--okText); white-space: nowrap; }
+.bx .st-ok svg { width: 16px; height: 16px; color: #12A16B; }
+.bx .st-tags { display: flex; gap: 5px; }
+.bx .st-tags i { height: 26px; padding: 0 9px; border-radius: 7px; background: #fff; border: 1px solid var(--priLine); font-style: normal; font-size: 12.5px; font-weight: 600; line-height: 24px; color: var(--priText); }
+.bx .st-txt { padding: 20px 20px 22px; }
+.bx .st-txt h3 { font-size: 17.5px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; text-wrap: balance; }
+.bx .st-txt p { margin-top: 8px; font-size: 14.5px; line-height: 1.55; color: var(--ink3); text-wrap: pretty; }
+/* the walk: things appear once the step is reached, and reset without fading */
+.bx .steps.walk .st-ok, .bx .steps.walk .st-tags i { opacity: 0; transform: scale(.7); }
+.bx .steps.walk .hit .st-ok, .bx .steps.walk .hit .st-tags i { opacity: 1; transform: none; transition: opacity calc(0.08 * var(--T)) ease calc(0.08 * var(--T)), transform calc(0.16 * var(--T)) cubic-bezier(.3,1.5,.5,1) calc(0.08 * var(--T)); }
+.bx .steps.walk .hit .st-tags i:nth-child(2) { transition-delay: calc(0.12 * var(--T)); }
+.bx .steps.walk .hit .st-tags i:nth-child(3) { transition-delay: calc(0.16 * var(--T)); }
+.bx .steps.walk .hit .st-tags i:nth-child(4) { transition-delay: calc(0.2 * var(--T)); }
+.bx .steps.walk .hit .st-rail i { transition: transform calc(0.2 * var(--T)) cubic-bezier(.4,.1,.4,1) calc(0.06 * var(--T)); }
+@keyframes stSpin { to { transform: rotate(360deg); } }
+@keyframes stPress { 45% { transform: scale(.94); } }
+@keyframes stCur { from { transform: translate(26px, 20px); opacity: 0; } }
+.bx .steps.walk .doing .st-btn { animation: stPress calc(0.14 * var(--T)) ease calc(0.05 * var(--T)); }
+.bx .steps.walk .st:nth-child(3).doing .st-btn > svg:first-child { animation: stSpin calc(0.25 * var(--T)) ease-in-out; }
+.bx .steps.walk .doing .st-cur { animation: stCur calc(0.12 * var(--T)) var(--ease) backwards; }
+@media (max-width: 1100px) {
+  .bx .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .bx .steps { grid-template-columns: minmax(0, 1fr); }
+  .bx .how .head { flex-direction: column; align-items: flex-start; }
+  .bx .how { padding: 90px 0; }
+}
+/* steps: two by two on tablets, a vertical line on phones */
+@media (max-width: 1100px) {
+  .bx .steps { row-gap: 28px; }
+  .bx .st:nth-child(2) .st-rail::after, .bx .st:nth-child(2) .st-rail i { right: 0; }
+}
+@media (min-width: 1101px) and (max-width: 1259px) { .bx .st-art { padding: 0 12px; } .bx .st-field { font-size: 13px; padding: 0 10px; gap: 7px; } .bx .st-txt { padding: 18px 16px 20px; } }
+@media (max-width: 760px) {
+  .bx .steps { row-gap: 0; }
+  .bx .st { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 14px; }
+  .bx .st-rail { height: auto; margin: 0; } .bx .st-rail b { width: 34px; height: 34px; font-size: 15px; }
+  .bx .st-rail::after, .bx .st-rail i, .bx .st:nth-child(2) .st-rail::after, .bx .st:nth-child(2) .st-rail i { left: 16px; right: auto; top: 42px; bottom: 8px; width: 2px; height: auto; }
+  .bx .st:last-child .st-rail::after { display: none; }
+  .bx .st-rail i { transform: scaleY(0); transform-origin: 50% 0; }
+  .bx .st-card { margin-bottom: 16px; } .bx .st:last-child .st-card { margin-bottom: 0; }
+  .bx .st-art { height: 124px; }
+}
+@media (max-width: 385px) { .bx .st-art { padding: 0 12px; } .bx .st-field { padding: 0 10px; gap: 7px; font-size: 13px; } }

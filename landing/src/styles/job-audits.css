@@ -1,0 +1,74 @@
+/* three verdict cards: same four checks, three different calls */
+@property --vn { syntax: "<integer>"; inherits: false; initial-value: 0; }
+.bx .verdicts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.bx .vcard { --v: #12A16B; --vText: var(--okText); --vSoft: #EAF8F1; --vLine: #C4E9D8; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; background: #fff; border: 1px solid #DDDFEC; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 12px 24px -18px rgba(30,32,90,.35); }
+.bx .vcard.v-warn { --v: #D08A15; --vText: var(--warnText); --vSoft: #FEF6E2; --vLine: #F3DDAA; }
+.bx .vcard.v-bad { --v: #DC4537; --vText: var(--badText); --vSoft: #FDEFED; --vLine: #F6CDC8; }
+/* the job worth applying to stands taller than the other two, evenly above and below */
+.bx .vcard.hot { margin: -14px 0; border-color: var(--pri); box-shadow: 0 0 0 1px var(--pri), 0 2px 4px rgba(16,24,40,.05), 0 28px 44px -24px rgba(50,48,160,.5); }
+.bx .vc-main { padding: 20px 20px 18px; }
+.bx .vcard.hot .vc-main { padding-top: 34px; }
+/* the extra height sits outside, so every line matches its neighbours */
+.bx .vcard .badge { gap: 7px; height: 30px; padding: 0 11px 0 8px; border-radius: 8px; border: 1px solid var(--vLine); background: var(--vSoft); color: var(--vText); font-size: 13px; font-weight: 600; letter-spacing: -.005em; line-height: 1; white-space: nowrap; }
+.bx .vcard .badge svg { width: 16px; height: 16px; color: var(--v); }
+.bx .vc-score { margin-top: 20px; display: flex; align-items: baseline; gap: 7px; }
+.bx .vc-score b { font-size: 46px; font-weight: 600; line-height: 1; letter-spacing: -.055em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.bx .vc-score b { counter-reset: vn var(--vn); }
+.bx .vc-score b::before { content: counter(vn) "%"; }
+.bx .vc-score span { font-size: 13.5px; font-weight: 500; color: var(--ink3); }
+/* same rounded bar as the rest of the site, in the verdict's colour */
+.bx .vcard .meter { margin-top: 14px; }
+.bx .vcard .meter i { background: var(--v); }
+.bx .vcard .vt { margin-top: 20px; font-size: 18px; font-weight: 600; letter-spacing: -.025em; line-height: 1.2; }
+.bx .vcard p { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--ink3); }
+.bx .vc-rows { margin-top: auto; padding: 6px 20px; background: #FAFAFD; border-top: 1px solid #E6E8F1; }
+.bx .vcard.hot .vc-rows { padding-bottom: 20px; background: #F7F7FF; border-top-color: #DCDCFA; }
+.bx .vc-rows li { display: flex; align-items: center; gap: 8px; padding: 10px 0; font-size: 13px; line-height: 18px; color: var(--ink3); }
+.bx .vc-rows li + li { border-top: 1px solid #ECEDF4; }
+.bx .vc-rows b { margin-left: auto; font-weight: 600; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+.bx .vc-rows i { flex: 0 0 16px; height: 16px; }
+.bx .vc-rows i svg { width: 16px; height: 16px; }
+.bx .is-ok i { color: #12A16B; }
+.bx .is-warn i { color: #D08A15; }
+.bx .is-bad i { color: #DC4537; }
+/* plays once, the first time the cards come on screen (home.js) */
+@keyframes vcCount { from { --vn: 0; } }
+@keyframes vcTick { from { opacity: 0; transform: scale(.4); } }
+.bx .verdicts.wait .vc-score b { --vn: 0 !important; }
+.bx .verdicts.wait .meter i { transform: translateX(-101%); }
+.bx .verdicts.wait .vc-rows i { opacity: 0; }
+.bx .verdicts.play .vc-score b { animation: vcCount calc(0.7 * var(--T)) var(--ease) var(--d, 0s) backwards; }
+.bx .verdicts.play .meter i { animation: vcFill calc(0.7 * var(--T)) var(--ease) var(--d, 0s) backwards; }
+.bx .verdicts.play .vc-rows i { animation: vcTick calc(0.18 * var(--T)) var(--ease) calc(var(--d, 0s) + (.32 + var(--r, 0) * .1) * var(--T)) backwards; }
+.bx .vcard:nth-child(2) { --d: calc(0.1 * var(--T)); }
+.bx .vcard:nth-child(3) { --d: calc(0.2 * var(--T)); }
+.bx .vc-rows li:nth-child(2) { --r: 1; }
+.bx .vc-rows li:nth-child(3) { --r: 2; }
+.bx .vc-rows li:nth-child(4) { --r: 3; }
+.bx .vis-profile { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 16px; }
+.bx .ringcard, .bx .secrows { background: #fff; border: 1px solid #DDDFEC; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 18px 34px -24px rgba(30,32,90,.35); }
+.bx .ringcard { display: flex; flex-direction: column; align-items: center; padding-top: 24px; text-align: center; }
+.bx .ring { position: relative; width: 178px; height: 178px; margin: auto; display: grid; place-items: center; }
+.bx .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); filter: drop-shadow(0 8px 14px rgba(91,91,247,.2)); }
+.bx .ring-v { stroke-dasharray: 78 100; }
+.bx .ring > div { position: relative; }
+.bx .ring b { font-size: 50px; font-weight: 600; letter-spacing: -.055em; line-height: 1; display: block; margin-left: -.05em; font-variant-numeric: tabular-nums; }
+.bx .ring small { display: block; margin-top: 5px; font-size: 13px; line-height: 1.3; color: var(--ink3); }
+@media (max-width: 760px) {
+  .bx .verdicts { grid-template-columns: minmax(0, 1fr); }
+}
+.bx .vcard:not(.hot) { transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s; }
+.bx .vcard:not(.hot):hover { transform: translateY(-3px); box-shadow: 0 18px 40px -22px rgba(30,40,90,.35); border-color: var(--priLine); }
+@media (prefers-reduced-motion: reduce) {
+  .bx .vcard { transition: none; }
+  .bx .vcard:not(.hot):hover { transform: none; }
+}
+/* verdict cards on narrower screens */
+@media (max-width: 760px) {
+  .bx .vcard.hot { margin: 0; }
+  .bx .vcard.hot .vc-main { padding-top: 20px; }
+  .bx .vcard.hot .vc-rows { padding-bottom: 6px; }
+  .bx .vc-rows li { gap: 6px; }
+  .bx .vc-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(12px, 5vw, 32px); }
+  .bx .vc-rows li:nth-child(2) { border-top: 0; }
+}

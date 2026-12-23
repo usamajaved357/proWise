@@ -1,0 +1,29 @@
+---
+// Questions and answers come from data/faq.js. scripts/faq.js opens one at a time.
+import { FAQ } from '../../data/faq.js';
+---
+<section class="faq" id="faq" aria-labelledby="faq-h">
+  <div class="wrap faq-grid">
+    <div class="faq-side">
+      <div class="kicker">FAQ</div>
+      <h2 class="h2" id="faq-h">Questions, <span class="grad">answered.</span></h2>
+      <p>Can't find yours? Our support team answers right in the chat.</p>
+      <div class="faq-chat">
+        <div class="fc-top" aria-hidden="true"><img src="/assets/logo.svg" alt=""><b>Snag AI Support</b></div>
+        <div class="fc-body" aria-hidden="true">
+          <span class="fc-me">Will the letters sound like me?</span>
+          <span class="fc-them"><i class="fc-dots"><i></i><i></i><i></i></i><span>Yes. They use your real portfolio, rate and tone.</span></span>
+        </div>
+        <div class="fc-foot"><button type="button" class="btn btn-primary" data-support-open>Chat with support</button></div>
+      </div>
+    </div>
+    <div class="faq-list">
+      {FAQ.map(({ q, a }, i) => (
+        <div class={i === 0 ? 'qa open' : 'qa'}>
+          <button type="button" aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`faq-a${i}`} id={`faq-q${i}`}>{q}<span class="pm" aria-hidden="true"></span></button>
+          <div class="ans" id={`faq-a${i}`} role="region" aria-labelledby={`faq-q${i}`}><p>{a}</p></div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

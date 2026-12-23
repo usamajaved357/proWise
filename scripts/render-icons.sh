@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Render design/logo-mark.svg to the extension icons, site logo and favicons
-# with headless Chrome (transparent corners). Run after editing the SVG.
+# Render design/logo-mark.svg to the extension icons. The website has its own logo
+# files in landing/public/assets, which this no longer touches. Uses
+# headless Chrome (transparent corners). Run after editing the SVG.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -14,6 +15,3 @@ render() { # size out
   echo "rendered ${2#$root/} ($1px)"
 }
 for s in 16 32 48 128 256; do render $s "$root/extension/icons/icon$s.png"; done
-render 128 "$root/landing/assets/logo.png"
-render 16  "$root/landing/assets/favicon-16.png"
-render 32  "$root/landing/assets/favicon-32.png"

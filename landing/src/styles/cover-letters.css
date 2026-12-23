@@ -1,0 +1,61 @@
+/* feature visuals */
+.bx .vis-letter { display: grid; grid-template-columns: minmax(0, 17fr) minmax(0, 10fr); gap: 16px; }
+.bx .lt-main, .bx .lt-card { background: #fff; border: 1px solid #DDDFEC; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 18px 34px -24px rgba(30,32,90,.35); }
+.bx .lt-main { display: flex; flex-direction: column; overflow: hidden; }
+.bx .lt-head { display: flex; align-items: center; gap: 11px; padding: 16px 20px 16px 22px; border-bottom: 1px solid #ECEDF4; }
+.bx .lt-head img { width: 30px; height: 30px; border-radius: 8px; }
+.bx .lt-head b { font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
+.bx .lt-ok { display: inline-flex; align-items: center; gap: 7px; height: 30px; margin-left: auto; padding: 0 11px 0 8px; border-radius: 8px; border: 1px solid #C4E9D8; background: #EAF8F1; font-style: normal; font-size: 13px; font-weight: 600; color: var(--okText); white-space: nowrap; }
+.bx .lt-ok svg { width: 16px; height: 16px; color: #12A16B; }
+.bx .lt-body { flex: 1; display: flex; flex-direction: column; padding: 22px; }
+/* every version sits in the same place, so the card never changes height */
+.bx .lt-text { flex: 1; display: grid; align-items: start; }
+.bx .lt-text p { grid-area: 1 / 1; font-size: 17px; line-height: 1.68; letter-spacing: -.008em; color: var(--ink2); opacity: 0; transition: opacity .25s ease; }
+.bx .lt-text p.on { opacity: 1; }
+.bx .lt-text mark { padding: 2px 4px; margin: 0 -2px; border-radius: 5px; background: #E4E3FF; color: #2E299F; font-weight: 500; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.bx .lt-meta { display: flex; gap: 8px; margin-top: 14px; font-size: 13px; line-height: 18px; color: var(--ink3); }
+.bx .lt-words { display: grid; }
+.bx .lt-words b { grid-area: 1 / 1; font-weight: 600; color: var(--ink); opacity: 0; white-space: nowrap; }
+.bx .lt-words b.on { opacity: 1; }
+.bx .lt-tune { padding: 16px 22px 20px; background: #FAFAFD; border-top: 1px solid #E6E8F1; }
+.bx .lt-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.bx .lt-pills span { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 13px; border-radius: 10px; background: #fff; border: 1px solid #DDDFEC; font-size: 14px; font-weight: 500; letter-spacing: -.01em; white-space: nowrap; color: var(--ink2); transition: background .3s, color .3s, border-color .3s, box-shadow .3s; }
+.bx .lt-pills svg { flex: none; width: 17px; height: 17px; color: var(--pri); transition: color .3s; }
+.bx .lt-pills .on { background: var(--pri); border-color: var(--pri); color: #fff; box-shadow: 0 8px 18px -8px rgba(91,91,247,.7); }
+.bx .lt-pills .on svg { color: #fff; }
+.bx .lt-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.bx .lt-card { padding: 20px; }
+.bx .lt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 18px; }
+.bx .lt-top .lbl { white-space: nowrap; }
+.bx .lt-top svg { flex: none; width: 18px; height: 18px; color: #12A16B; }
+.bx .lt-q { margin-top: 14px !important; font-size: 16px; font-weight: 600; line-height: 1.35; letter-spacing: -.02em; color: var(--ink); text-wrap: balance; }
+.bx .lt-a { margin-top: 8px !important; text-wrap: balance; font-size: 14px; line-height: 1.55; color: var(--ink3); }
+.bx .lt-apps { flex: 1; display: flex; flex-direction: column; padding: 20px 0 0; overflow: hidden; }
+.bx .lt-apps .lt-top { padding: 0 20px; }
+.bx .lt-apps ul { flex: 1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 16px 12px; }
+.bx .lt-apps li { min-width: 0; text-align: center; }
+.bx .lt-apps li svg { width: 66px; height: 66px; margin: 0 auto; border-radius: 15px; box-shadow: 0 10px 20px -10px rgba(71,70,224,.55); }
+.bx .lt-apps b { display: block; margin-top: 12px; font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }
+.bx .lt-apps li span { display: block; font-size: 12.5px; line-height: 1.45; color: var(--ink3); }
+.bx .lt-link { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; background: #FAFAFD; border-top: 1px solid #E6E8F1; font-size: 13px; font-weight: 600; line-height: 18px; color: var(--priText); }
+.bx .lt-link svg { width: 15px; height: 15px; color: var(--pri); }
+/* a new version is written in from the top; home.js picks which one is .on */
+.bx .vis-letter.play .lt-text p.on { -webkit-mask-image: linear-gradient(#000 calc(var(--lt) - 25%), transparent var(--lt)); mask-image: linear-gradient(#000 calc(var(--lt) - 25%), transparent var(--lt)); animation: ltWrite calc(0.5 * var(--T)) cubic-bezier(.35,.2,.5,1) backwards; }
+.bx .vis-letter.wait .lt-text p, .bx .vis-letter.wait .lt-ok, .bx .vis-letter.wait .lt-a, .bx .vis-letter.wait .lt-apps li, .bx .vis-letter.wait .lt-top svg { opacity: 0; }
+.bx .vis-letter.play .lt-ok { animation: ltPop calc(0.2 * var(--T)) cubic-bezier(.3,1.5,.5,1) calc(0.8 * var(--T)) backwards; }
+.bx .vis-letter.play .lt-a { animation: ltRise calc(0.3 * var(--T)) var(--ease) calc(0.25 * var(--T)) backwards; }
+.bx .vis-letter.play .lt-top svg { animation: ltPop calc(0.2 * var(--T)) cubic-bezier(.3,1.5,.5,1) calc(0.5 * var(--T)) backwards; }
+.bx .vis-letter.play .lt-apps li { animation: ltRise calc(0.3 * var(--T)) var(--ease) calc(0.55 * var(--T)) backwards; }
+.bx .vis-letter.play .lt-apps li + li { animation-delay: calc(0.68 * var(--T)); }
+/* cover letter on narrower screens */
+@media (min-width: 1101px) and (max-width: 1259px) {
+  .bx .lt-text p { font-size: 16px; } .bx .lt-body { padding: 18px; } .bx .lt-tune { padding: 16px 18px 18px; } .bx .lt-pills span { padding: 0 10px; font-size: 13px; gap: 7px; }
+  .bx .lt-card { padding: 18px 16px; } .bx .lt-apps { padding: 18px 0 0; } .bx .lt-apps .lt-top { padding: 0 16px; } .bx .lt-apps ul { padding: 14px 6px; } .bx .lt-apps li svg { width: 56px; height: 56px; } .bx .lt-top .lbl { letter-spacing: .06em; }
+}
+@media (max-width: 640px) {
+  .bx .vis-letter { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .bx .lt-side { gap: 12px; }
+  .bx .lt-head { padding: 14px 14px 14px 16px; } .bx .lt-body { padding: 18px 16px; } .bx .lt-tune { padding: 16px; }
+  .bx .lt-text p { font-size: 16px; line-height: 1.65; }
+  .bx .lt-pills span { padding: 0 10px; gap: 8px; font-size: 13.5px; }
+}

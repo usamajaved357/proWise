@@ -1,0 +1,71 @@
+---
+import CheckoutDrawer from '../components/CheckoutDrawer.astro';
+import RatingLine from '../components/RatingLine.astro';
+import SupportChat from '../components/SupportChat.astro';
+import Hero from '../components/home/Hero.astro';
+import Why from '../components/home/Why.astro';
+import CoverLetters from '../components/home/CoverLetters.astro';
+import JobAudits from '../components/home/JobAudits.astro';
+import ProfileAudits from '../components/home/ProfileAudits.astro';
+import SmartAlerts from '../components/home/SmartAlerts.astro';
+import Results from '../components/home/Results.astro';
+import BeforeAfter from '../components/home/BeforeAfter.astro';
+import WhoItsFor from '../components/home/WhoItsFor.astro';
+import HowItWorks from '../components/home/HowItWorks.astro';
+import Pricing from '../components/home/Pricing.astro';
+import Reviews from '../components/home/Reviews.astro';
+import Faq from '../components/home/Faq.astro';
+import Closer from '../components/home/Closer.astro';
+import { PLANS } from '../data/plans.js';
+import { HOME_SCHEMA } from '../data/schema.js';
+import { SITE_URL } from '../data/site.js';
+import Site from '../layouts/Site.astro';
+
+const about = 'Snag AI is a Chrome extension that writes AI cover letters, audits jobs and profiles, and sends smart job alerts right on Upwork, for freelancers and agencies.';
+const shareTitle = 'Snag AI – AI Cover Letters, Job Audits & Profile Audits for Upwork';
+const shareImage = `${SITE_URL}/assets/logo-square.png`;
+---
+<Site home title="Snag AI for Upwork Freelancers & Agencies" description={`${about} Plans from $${PLANS[0].price}/mo.`} path="/">
+<Fragment slot="head">
+<meta name="theme-color" content="#FAFAF7">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Snag AI">
+<meta property="og:url" content={`${SITE_URL}/`}>
+<meta property="og:title" content={shareTitle}>
+<meta property="og:description" content={about}>
+<meta property="og:image" content={shareImage}>
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content={shareTitle}>
+<meta name="twitter:description" content={about}>
+<meta name="twitter:image" content={shareImage}>
+
+<link rel="preload" as="image" href="/assets/hero-desk.jpg?v=2" media="(min-width: 761px)">
+<link rel="preload" as="image" href="/assets/hero-laptop.webp?v=3" media="(min-width: 761px)">
+<link rel="preload" as="image" href="/assets/hero-wall.jpg?v=2" media="(max-width: 760px)">
+{HOME_SCHEMA.map((data) => <script type="application/ld+json" is:inline set:html={JSON.stringify(data)}></script>)}
+</Fragment>
+<RatingLine slot="top" />
+
+<Hero />
+<Why />
+<CoverLetters />
+<JobAudits />
+<ProfileAudits />
+<SmartAlerts />
+<Results />
+<BeforeAfter />
+<WhoItsFor />
+<HowItWorks />
+<Pricing />
+<Reviews />
+<Faq />
+<Closer />
+<SupportChat />
+
+<CheckoutDrawer slot="after" />
+</Site>
+<script>
+  import '../scripts/home.js';
+</script>

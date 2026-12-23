@@ -12,16 +12,31 @@ propwise/
 │   ├── content/
 │   ├── popup/
 │   └── icons/
-├── landing/         ← Landing page (deploy to GitHub Pages / Netlify)
-│   └── index.html
+├── landing/         ← Website, built with Astro (deployed by Netlify, see netlify.toml)
+│   ├── public/      ← Files served as they are: logos, images, sitemap
+│   └── src/
+│       ├── pages/       ← One file per page
+│       ├── components/  ← Header, footer, chat, checkout; home/ has the homepage sections
+│       ├── data/        ← Prices, questions, chat answers, links
+│       ├── scripts/     ← Behaviour, one file per job
+│       ├── styles/      ← One file per section; colours and page width in base.css
+│       └── config.js    ← Live or local server
 └── README.md
 ```
 
 ## Deploy
 
 **Server** → Render.com (connect this repo, root dir: `server`)
-**Landing** → Netlify (connect this repo, root dir: `landing`)
+**Landing** → Netlify (builds `landing/` with `npm run build`; the PADDLE_* variables are set in Netlify)
 **Extension** → Load unpacked from `extension/` folder in Chrome
+
+## Run the website on this computer
+
+```
+cd landing
+npm install      # first time only
+npm run dev      # http://localhost:5500
+```
 
 ## Environment variables (Render)
 
@@ -31,6 +46,6 @@ LICENSE_SECRET=your-secret
 RESEND_API_KEY=re_...        (from resend.com — free email sending)
 PADDLE_WEBHOOK_SECRET=...    (from Paddle dashboard)
 PADDLE_PRICE_STARTER=pri_... (Paddle price ID for $19 plan)
-PADDLE_PRICE_PRO=pri_...     (Paddle price ID for $39 plan)
-PADDLE_PRICE_AGENCY=pri_...  (Paddle price ID for $69 plan)
+PADDLE_PRICE_PRO=pri_...     (Paddle price ID for $35 plan)
+PADDLE_PRICE_AGENCY=pri_...  (Paddle price ID for $55 plan)
 ```
