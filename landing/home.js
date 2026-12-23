@@ -209,7 +209,7 @@
       io.unobserve(e.target);
     });
   }, { threshold: 0.25 });
-  Array.prototype.forEach.call(document.querySelectorAll('.vis-letter, .verdicts, .vis-profile, .nums, .pairs'), function (el) {
+  Array.prototype.forEach.call(document.querySelectorAll('.vis-letter, .verdicts, .vis-profile, .nums, .pairs, .plans'), function (el) {
     el.classList.add('wait');
     Array.prototype.forEach.call(el.querySelectorAll('[data-count]'), function (b) { b.textContent = b.getAttribute('data-count').replace(/\d/g, '0'); });
     io.observe(el);
@@ -258,7 +258,7 @@
   function show() {
     for (var i = 0; i < steps.length; i++) {
       steps[i].classList.toggle('hit', i <= at);
-      steps[i].classList.toggle('now', i === at);
+      steps[i].classList.toggle('doing', i === at);
     }
   }
   function next() { at = at >= last ? 0 : at + 1; show(); }
