@@ -150,31 +150,23 @@
     markCurrent();
   }
 
-  // Hero: the match score counts up and the cover letter types itself out, once
+  // Hero: the four buttons on the monitor rewrite the example letter.
+  // Pressing the active one again brings the first version back.
   var letter = document.getElementById('hero-letter');
-  var count = document.querySelector('.hero [data-count]');
-  if (reduce || !letter) return;
-  var full = letter.textContent;
-  var h = letter.offsetHeight;
-  letter.style.minHeight = h + 'px';           // keep the panel from jumping while typing
-  letter.setAttribute('aria-label', full);
-  letter.textContent = '';
-  var txt = document.createTextNode(''); var caret = document.createElement('span');
-  caret.className = 'caret'; caret.setAttribute('aria-hidden', 'true');
-  letter.appendChild(txt); letter.appendChild(caret);
-  if (count) count.textContent = '0';
-  var start = null, target = count ? +count.getAttribute('data-count') : 0;
-  setTimeout(function () {
-    var i = 0;
-    function step(t) {
-      if (!start) start = t;
-      var p = Math.min(1, (t - start) / 1200);
-      if (count) count.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
-      i = Math.min(full.length, i + 2);
-      txt.nodeValue = full.slice(0, i);
-      if (i < full.length || p < 1) requestAnimationFrame(step);
-      else setTimeout(function () { caret.remove(); }, 1600);
-    }
-    requestAnimationFrame(step);
-  }, 500);
+  if (!letter) return;
+  var LETTERS = {
+    first: letter.innerHTML,
+    short: "Hi Nick, I build React Native apps that <mark>pair with real hardware</mark>. I can take your proof-of-concept to iOS and Android.",
+    bold: "Hi Nick, <mark>pairing phones with hardware is what I do</mark>. I'll take your proof-of-concept, fix the pairing, sharpen the UI and ship it on iOS and Android.",
+    rate: "Hi Nick, I've built React Native apps that talk to real hardware. I'd polish the UI, handle device pairing and ship it across iOS and Android. <mark>My rate is $45/hr, inside your range.</mark>",
+    hook: "Nick, <mark>the hard part of your app is Bluetooth that never drops.</mark> I've solved that in React Native, live on both stores. I'd start with your proof-of-concept and ship iOS and Android."
+  };
+  var picks = document.querySelectorAll('.hero [data-letter]');
+  picks.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var on = btn.getAttribute('aria-pressed') !== 'true';
+      picks.forEach(function (o) { o.setAttribute('aria-pressed', String(on && o === btn)); });
+      letter.innerHTML = LETTERS[on ? btn.getAttribute('data-letter') : 'first'];
+    });
+  });
 })();
