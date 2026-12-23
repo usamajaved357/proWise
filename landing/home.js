@@ -209,7 +209,7 @@
       io.unobserve(e.target);
     });
   }, { threshold: 0.25 });
-  Array.prototype.forEach.call(document.querySelectorAll('.verdicts, .vis-profile, .nums, .pairs'), function (el) {
+  Array.prototype.forEach.call(document.querySelectorAll('.vis-letter, .verdicts, .vis-profile, .nums, .pairs'), function (el) {
     el.classList.add('wait');
     Array.prototype.forEach.call(el.querySelectorAll('[data-count]'), function (b) { b.textContent = b.getAttribute('data-count').replace(/\d/g, '0'); });
     io.observe(el);
@@ -225,5 +225,25 @@
   new IntersectionObserver(function (entries) {
     clearInterval(timer);
     if (entries[entries.length - 1].isIntersecting) timer = setInterval(function () { el.classList.toggle('fail'); }, 3800);
+  }, { threshold: 0.3 }).observe(el);
+})();
+
+// ── Cover letters: use each button in turn and rewrite the letter, on screen only ──
+(function () {
+  'use strict';
+  var el = document.querySelector('.vis-letter'), timer = null, at = 0;
+  if (!el || !('IntersectionObserver' in window)) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var letters = el.querySelectorAll('.lt-text p'), words = el.querySelectorAll('.lt-words b'), pills = el.querySelectorAll('.lt-pills span');
+  function show(n) {
+    at = n;
+    letters.forEach(function (p, i) { p.classList.toggle('on', i === n); });
+    words.forEach(function (b, i) { b.classList.toggle('on', i === n); });
+    pills.forEach(function (b, i) { b.classList.toggle('on', i === n - 1); }); // the first letter has no button
+  }
+  el.classList.add('live');
+  new IntersectionObserver(function (entries) {
+    clearInterval(timer);
+    if (entries[entries.length - 1].isIntersecting) timer = setInterval(function () { show((at + 1) % letters.length); }, 4200);
   }, { threshold: 0.3 }).observe(el);
 })();
