@@ -185,17 +185,17 @@
   }, { threshold: 0.3 }).observe(el);
 })();
 
-// ── Job and profile audits: scores and bars fill the first time they are seen ──
+// ── Job audits, profile audits, numbers: scores and bars fill the first time they are seen ──
 (function () {
   'use strict';
   if (!('IntersectionObserver' in window)) return;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   function countUp(b) {
-    var end = parseFloat(b.getAttribute('data-count')), t0 = null;
+    var goal = b.getAttribute('data-count'), end = parseFloat(goal), digits = (goal.split('.')[1] || '').length, t0 = null;
     function step(t) {
       if (t0 === null) t0 = t;
       var p = Math.min(1, (t - t0) / 1400);
-      b.textContent = (end * (1 - Math.pow(1 - p, 4))).toFixed(1);
+      b.textContent = (end * (1 - Math.pow(1 - p, 4))).toFixed(digits);
       if (p < 1) requestAnimationFrame(step);
     }
     requestAnimationFrame(step);
@@ -209,9 +209,9 @@
       io.unobserve(e.target);
     });
   }, { threshold: 0.25 });
-  Array.prototype.forEach.call(document.querySelectorAll('.verdicts, .vis-profile'), function (el) {
+  Array.prototype.forEach.call(document.querySelectorAll('.verdicts, .vis-profile, .nums'), function (el) {
     el.classList.add('wait');
-    Array.prototype.forEach.call(el.querySelectorAll('[data-count]'), function (b) { b.textContent = '0.0'; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-count]'), function (b) { b.textContent = b.getAttribute('data-count').replace(/\d/g, '0'); });
     io.observe(el);
   });
 })();
