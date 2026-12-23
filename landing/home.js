@@ -184,3 +184,19 @@
     el.classList.toggle('run', entries[entries.length - 1].isIntersecting);
   }, { threshold: 0.3 }).observe(el);
 })();
+
+// ── Job audits: count the three scores up the first time they are seen ──
+(function () {
+  'use strict';
+  var el = document.querySelector('.verdicts');
+  if (!el || !('IntersectionObserver' in window)) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  el.classList.add('wait');
+  var io = new IntersectionObserver(function (entries) {
+    if (!entries.some(function (e) { return e.isIntersecting; })) return;
+    el.classList.remove('wait');
+    el.classList.add('play');
+    io.disconnect();
+  }, { threshold: 0.25 });
+  io.observe(el);
+})();
