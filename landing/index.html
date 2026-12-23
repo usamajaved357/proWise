@@ -34,7 +34,7 @@
 <link rel="preload" as="image" href="assets/hero-laptop.webp?v=3" media="(min-width: 761px)">
 <link rel="preload" as="image" href="assets/hero-wall.jpg?v=2" media="(max-width: 760px)">
 <link rel="stylesheet" href="signal-tokens.css">
-<link rel="stylesheet" href="home.css?v=1224y">
+<link rel="stylesheet" href="home.css?v=1225a">
 
 <script type="application/ld+json">
 {
@@ -906,8 +906,6 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></symbol>
-  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></symbol>
 </svg>
 
 
@@ -1461,34 +1459,41 @@
   <div class="wrap faq-grid">
     <div class="faq-side">
       <div class="kicker">FAQ</div>
-      <h2 class="h2" id="faq-h">Questions, answered.</h2>
+      <h2 class="h2" id="faq-h">Questions, <span class="grad">answered.</span></h2>
       <p>Can't find yours? Our support team answers right in the chat.</p>
-      <button type="button" class="btn btn-primary" onclick="toggleSupportWidget(true)">Chat with support</button>
+      <div class="faq-chat">
+        <div class="fc-top" aria-hidden="true"><img src="assets/logo.png" alt=""><b>Snag AI Support</b></div>
+        <div class="fc-body" aria-hidden="true">
+          <span class="fc-me">Will the letters sound like me?</span>
+          <span class="fc-them"><i class="fc-dots"><i></i><i></i><i></i></i><span>Yes. They use your real portfolio, rate and tone.</span></span>
+        </div>
+        <div class="fc-foot"><button type="button" class="btn btn-primary" onclick="toggleSupportWidget(true)">Chat with support</button></div>
+      </div>
     </div>
     <div class="faq-list">
         <div class="qa open">
-          <button type="button" aria-expanded="true" aria-controls="faq-a0" id="faq-q0">Does Snag AI work for both freelancer and agency profiles?<span class="pm" aria-hidden="true"><svg width="18" height="18"><use href="#i-minus"></use></svg></span></button>
-          <p class="ans" id="faq-a0" role="region" aria-labelledby="faq-q0">Yes. Every feature (cover letter writing, job audits, profile audits and smart alerts) works the same way whether you're applying as a freelancer or through an agency profile.</p>
+          <button type="button" aria-expanded="true" aria-controls="faq-a0" id="faq-q0">Does Snag AI work for both freelancer and agency profiles?<span class="pm" aria-hidden="true"></span></button>
+          <div class="ans" id="faq-a0" role="region" aria-labelledby="faq-q0"><p>Yes. Every feature (cover letter writing, job audits, profile audits and smart alerts) works the same way whether you're applying as a freelancer or through an agency profile.</p></div>
         </div>
         <div class="qa">
-          <button type="button" aria-expanded="false" aria-controls="faq-a1" id="faq-q1">Where does Snag AI actually run?<span class="pm" aria-hidden="true"><svg width="18" height="18"><use href="#i-plus"></use></svg></span></button>
-          <p class="ans" id="faq-a1" role="region" aria-labelledby="faq-q1">Right inside Upwork. It's a Chrome extension that adds itself to the job post and cover letter pages you already use, with no separate app or dashboard to switch to.</p>
+          <button type="button" aria-expanded="false" aria-controls="faq-a1" id="faq-q1">Where does Snag AI actually run?<span class="pm" aria-hidden="true"></span></button>
+          <div class="ans" id="faq-a1" role="region" aria-labelledby="faq-q1"><p>Right inside Upwork. It's a Chrome extension that adds itself to the job post and cover letter pages you already use, with no separate app or dashboard to switch to.</p></div>
         </div>
         <div class="qa">
-          <button type="button" aria-expanded="false" aria-controls="faq-a2" id="faq-q2">Will the cover letters sound like me?<span class="pm" aria-hidden="true"><svg width="18" height="18"><use href="#i-plus"></use></svg></span></button>
-          <p class="ans" id="faq-a2" role="region" aria-labelledby="faq-q2">Snag AI drafts using your real portfolio, rate and tone settings, then lets you refine in place with one-click commands like "shorter" or "more confident" before you send anything.</p>
+          <button type="button" aria-expanded="false" aria-controls="faq-a2" id="faq-q2">Will the cover letters sound like me?<span class="pm" aria-hidden="true"></span></button>
+          <div class="ans" id="faq-a2" role="region" aria-labelledby="faq-q2"><p>Snag AI drafts using your real portfolio, rate and tone settings, then lets you refine in place with one-click commands like "shorter" or "more confident" before you send anything.</p></div>
         </div>
         <div class="qa">
-          <button type="button" aria-expanded="false" aria-controls="faq-a3" id="faq-q3">What does a job audit actually check?<span class="pm" aria-hidden="true"><svg width="18" height="18"><use href="#i-plus"></use></svg></span></button>
-          <p class="ans" id="faq-a3" role="region" aria-labelledby="faq-q3">Competition level on the job post, publicly listed client stats like hire history and spend, and how your rate and skills line up, then gives you a plain recommendation on whether the job is worth a connect.</p>
+          <button type="button" aria-expanded="false" aria-controls="faq-a3" id="faq-q3">What does a job audit actually check?<span class="pm" aria-hidden="true"></span></button>
+          <div class="ans" id="faq-a3" role="region" aria-labelledby="faq-q3"><p>Competition level on the job post, publicly listed client stats like hire history and spend, and how your rate and skills line up, then gives you a plain recommendation on whether the job is worth a connect.</p></div>
         </div>
         <div class="qa">
-          <button type="button" aria-expanded="false" aria-controls="faq-a4" id="faq-q4">Can I cancel anytime?<span class="pm" aria-hidden="true"><svg width="18" height="18"><use href="#i-plus"></use></svg></span></button>
-          <p class="ans" id="faq-a4" role="region" aria-labelledby="faq-q4">Yes, all plans are month-to-month with no contract. Cancel from your billing page whenever you like and you'll keep access until the end of your current cycle.</p>
+          <button type="button" aria-expanded="false" aria-controls="faq-a4" id="faq-q4">Can I cancel anytime?<span class="pm" aria-hidden="true"></span></button>
+          <div class="ans" id="faq-a4" role="region" aria-labelledby="faq-q4"><p>Yes, all plans are month-to-month with no contract. Cancel from your billing page whenever you like and you'll keep access until the end of your current cycle.</p></div>
         </div>
         <div class="qa">
-          <button type="button" aria-expanded="false" aria-controls="faq-a5" id="faq-q5">Do unused cover letters roll over?<span class="pm" aria-hidden="true"><svg width="18" height="18"><use href="#i-plus"></use></svg></span></button>
-          <p class="ans" id="faq-a5" role="region" aria-labelledby="faq-q5">No, each plan's monthly allowance resets on your billing date. Upgrade anytime if you're consistently running out before the cycle ends.</p>
+          <button type="button" aria-expanded="false" aria-controls="faq-a5" id="faq-q5">Do unused cover letters roll over?<span class="pm" aria-hidden="true"></span></button>
+          <div class="ans" id="faq-a5" role="region" aria-labelledby="faq-q5"><p>No, each plan's monthly allowance resets on your billing date. Upgrade anytime if you're consistently running out before the cycle ends.</p></div>
         </div>
     </div>
   </div>
@@ -1580,6 +1585,6 @@
   <div class="paddle-checkout-frame"></div>
 </aside>
 
-<script src="home.js?v=1224y"></script>
+<script src="home.js?v=1225a"></script>
 </body>
 </html>

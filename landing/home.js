@@ -41,8 +41,6 @@
     item.classList.toggle('open', open);
     var b = item.querySelector('button');
     if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
-    var use = item.querySelector('.pm use');
-    if (use) use.setAttribute('href', open ? '#i-minus' : '#i-plus');
   }
   items.forEach(function (item) {
     var b = item.querySelector('button');
@@ -209,7 +207,7 @@
       io.unobserve(e.target);
     });
   }, { threshold: 0.25 });
-  Array.prototype.forEach.call(document.querySelectorAll('.vis-letter, .verdicts, .vis-profile, .nums, .pairs, .plans'), function (el) {
+  Array.prototype.forEach.call(document.querySelectorAll('.vis-letter, .verdicts, .vis-profile, .nums, .pairs, .plans, .faq-chat'), function (el) {
     el.classList.add('wait');
     Array.prototype.forEach.call(el.querySelectorAll('[data-count]'), function (b) { b.textContent = b.getAttribute('data-count').replace(/\d/g, '0'); });
     io.observe(el);
