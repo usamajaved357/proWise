@@ -832,17 +832,22 @@ body.bx { --pri:#5B5BF7; --pri2:#4746E0; --priSoft:#EFEFFE; --priTint:#F6F6FF; -
 .bx .cl-card.play .cl-reply p > span { animation: fcSay .35s ease 3.05s backwards; }
 
 /* FOOTER */
-.bx .foot { background: #fff; padding: 30px 0 0; overflow: hidden; }
-.bx .fgrid { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 40px; padding-top: 52px; border-top: 1px solid var(--line); }
-.bx .fgrid h4 { font-size: 12.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #98A0AE; margin-bottom: 16px; }
-.bx .fgrid a, .bx .fgrid button.flink { display: block; font-size: 15.5px; padding: 6px 0; color: var(--ink2); text-align: left; }
-.bx .fgrid a:hover, .bx .fgrid button.flink:hover { color: var(--pri); }
-.bx .fgrid .brand { display: inline-flex; padding: 0; }
-.bx .fgrid .tl { margin-top: 16px; font-size: 16.5px; color: var(--ink3); max-width: 320px; line-height: 1.5; }
-.bx .fsmall { display: flex; justify-content: space-between; gap: 16px; margin-top: 60px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 14px; color: #98A0AE; }
-.bx .wordmark { font-size: clamp(120px, 21vw, 310px); font-weight: 800; letter-spacing: -.07em; line-height: .78; text-align: center; margin-top: 36px; white-space: nowrap; transform: translateY(14%);
-  background: linear-gradient(90deg, rgba(124,155,255,.6), rgba(91,91,247,.55) 50%, rgba(106,92,255,.55)); -webkit-background-clip: text; background-clip: text; color: transparent;
-  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 95%); mask-image: linear-gradient(180deg, #000 30%, transparent 95%); }
+.bx .foot { overflow: hidden; background: #fff; }
+.bx .foot .wrap::before { content: ""; display: block; height: 1px; background: #E6E8F1; }
+.bx .fgrid { display: grid; grid-template-columns: minmax(0, 5fr) repeat(3, minmax(0, 2.4fr)); gap: 32px; padding: 52px 0 44px; }
+.bx .foot .tl { margin-top: 16px; font-size: 16px; line-height: 1.55; color: var(--ink3); }
+.bx .foot h4 { margin-bottom: 14px; font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: -.01em; color: var(--ink); }
+.bx .fgrid > div:not(:first-child) > a, .bx .flink { display: block; width: max-content; max-width: 100%; padding: 5px 0; font-size: 15px; line-height: 22px; text-align: left; color: var(--ink3); transition: color .2s; }
+.bx .fgrid > div:not(:first-child) > a:hover, .bx .flink:hover { color: var(--pri); }
+.bx .fsmall { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; padding: 20px 0; border-top: 1px solid #E6E8F1; font-size: 13.5px; line-height: 20px; color: #667085; }
+/* the name as a quiet signature: hollow like the 01-04 numbers, edge to edge with the page */
+.bx .wordmark { position: relative; margin-top: 34px; -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+.bx .wordmark svg { display: block; width: 100%; height: auto; overflow: hidden; }
+.bx .wordmark text { font-family: Inter, sans-serif; font-size: 372px; font-weight: 700; letter-spacing: -.045em; fill: #fff; stroke: #C8CADB; stroke-width: 4px; paint-order: stroke fill; stroke-linejoin: round; }
+.bx .wordmark .wm-lit { position: absolute; inset: 0; -webkit-mask: linear-gradient(100deg, transparent 38%, #000 50%, transparent 62%) 130% 0 / 260% 100% no-repeat; mask: linear-gradient(100deg, transparent 38%, #000 50%, transparent 62%) 130% 0 / 260% 100% no-repeat; }
+.bx .wordmark .wm-lit text { stroke: var(--pri); }
+@keyframes wmLit { from { -webkit-mask-position: 130% 0; mask-position: 130% 0; } 70%, to { -webkit-mask-position: -30% 0; mask-position: -30% 0; } }
+.bx .wordmark.run .wm-lit { animation: wmLit 6s cubic-bezier(.45,.1,.5,1) infinite; }
 
 /* chat button */
 .bx .fab { position: fixed; right: 28px; bottom: 28px; width: 58px; height: 58px; border-radius: 99px; background: var(--pri); color: #fff; display: grid; place-items: center; box-shadow: 0 12px 30px -8px rgba(91,91,247,.6); z-index: 40; }
@@ -1053,7 +1058,7 @@ body.bx { --pri:#5B5BF7; --pri2:#4746E0; --priSoft:#EFEFFE; --priTint:#F6F6FF; -
 @media (max-width: 760px) {
   body.bx { --gut: 16px; }
   .bx .header { padding: 12px var(--gut) 0; } .bx .header-r .txt { display: none; }
-  .bx .who-grid, .bx .plans, .bx .verdicts, .bx .steps, .bx .fgrid { grid-template-columns: minmax(0, 1fr); }
+  .bx .who-grid, .bx .plans, .bx .verdicts, .bx .steps { grid-template-columns: minmax(0, 1fr); }
   .bx .plan.pro { margin: 0; } .bx .plan.pro .pl-top { padding-top: 20px; } .bx .plan.pro .btn { margin-bottom: 22px; }
   .bx .vis-alerts { grid-template-columns: minmax(0, 1fr); }
   .bx .results .head, .bx .how .head, .bx .pricing .head, .bx .reviews .head { flex-direction: column; align-items: flex-start; }
@@ -1266,7 +1271,7 @@ body.bx { --pri:#5B5BF7; --pri2:#4746E0; --priSoft:#EFEFFE; --priTint:#F6F6FF; -
   .bx .rv-row { flex-direction: column; }
   .bx .rv-row .input { flex: none; }
 }
-@media (prefers-reduced-motion: reduce) { .bx .wy.run { animation: none; } .bx .who-grid.run .w-run { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bx .wy.run { animation: none; } .bx .who-grid.run .w-run, .bx .wordmark.run .wm-lit { animation: none; } }
 
 /* verdict cards on narrower screens */
 @media (max-width: 760px) {
@@ -1419,4 +1424,12 @@ body.bx { --pri:#5B5BF7; --pri2:#4746E0; --priSoft:#EFEFFE; --priTint:#F6F6FF; -
   .bx .closer p.lead { font-size: 17.5px; margin: 14px 0 24px; }
   .bx .closer .hero-ctas { gap: 10px; flex-wrap: nowrap; } .bx .closer .hero-ctas .btn { flex: 1 1 auto; height: 48px; padding: 0 12px; font-size: 15px; gap: 8px; white-space: nowrap; }
   .bx .cl-job { padding: 16px; } .bx .cl-job b { font-size: 15.5px; } .bx .cl-card ul { padding: 4px 16px; } .bx .cl-card li { font-size: 15px; } .bx .cl-reply { padding: 16px; }
+}
+
+/* footer on narrower screens */
+@media (max-width: 760px) {
+  .bx .fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 20px; padding: 40px 0 32px; }
+  .bx .fgrid > div:first-child { grid-column: 1 / -1; }
+  .bx .fgrid > div:not(:first-child) > a, .bx .flink { padding: 8px 0; }
+  .bx .wordmark { margin-top: 22px; } .bx .wordmark text { stroke-width: 6px; }
 }

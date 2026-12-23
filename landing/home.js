@@ -173,14 +173,14 @@
   });
 })();
 
-// ── Why Snag AI, Who it's for: run the moving lines only while they are on screen ──
+// ── Why Snag AI, Who it's for, footer name: run the moving lines only while they are on screen ──
 (function () {
   'use strict';
   if (!('IntersectionObserver' in window)) return;
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) { e.target.classList.toggle('run', e.isIntersecting); });
   }, { threshold: 0.3 });
-  Array.prototype.forEach.call(document.querySelectorAll('.wy, .who-grid'), function (el) { io.observe(el); });
+  Array.prototype.forEach.call(document.querySelectorAll('.wy, .who-grid, .wordmark'), function (el) { io.observe(el); });
 })();
 
 // ── Job audits, profile audits, numbers: scores and bars fill the first time they are seen ──
