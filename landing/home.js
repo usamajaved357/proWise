@@ -185,18 +185,45 @@
   }, { threshold: 0.3 }).observe(el);
 })();
 
-// ── Job audits: count the three scores up the first time they are seen ──
+// ── Job and profile audits: scores and bars fill the first time they are seen ──
 (function () {
   'use strict';
-  var el = document.querySelector('.verdicts');
+  if (!('IntersectionObserver' in window)) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  function countUp(b) {
+    var end = parseFloat(b.getAttribute('data-count')), t0 = null;
+    function step(t) {
+      if (t0 === null) t0 = t;
+      var p = Math.min(1, (t - t0) / 1400);
+      b.textContent = (end * (1 - Math.pow(1 - p, 4))).toFixed(1);
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.remove('wait');
+      e.target.classList.add('play');
+      Array.prototype.forEach.call(e.target.querySelectorAll('[data-count]'), countUp);
+      io.unobserve(e.target);
+    });
+  }, { threshold: 0.25 });
+  Array.prototype.forEach.call(document.querySelectorAll('.verdicts, .vis-profile'), function (el) {
+    el.classList.add('wait');
+    Array.prototype.forEach.call(el.querySelectorAll('[data-count]'), function (b) { b.textContent = '0.0'; });
+    io.observe(el);
+  });
+})();
+
+// ── Smart alerts: switch between a job that passes and one that fails, on screen only ──
+(function () {
+  'use strict';
+  var el = document.querySelector('.vis-alerts'), timer = null;
   if (!el || !('IntersectionObserver' in window)) return;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  el.classList.add('wait');
-  var io = new IntersectionObserver(function (entries) {
-    if (!entries.some(function (e) { return e.isIntersecting; })) return;
-    el.classList.remove('wait');
-    el.classList.add('play');
-    io.disconnect();
-  }, { threshold: 0.25 });
-  io.observe(el);
+  new IntersectionObserver(function (entries) {
+    clearInterval(timer);
+    if (entries[entries.length - 1].isIntersecting) timer = setInterval(function () { el.classList.toggle('fail'); }, 3800);
+  }, { threshold: 0.3 }).observe(el);
 })();

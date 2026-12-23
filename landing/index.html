@@ -34,7 +34,7 @@
 <link rel="preload" as="image" href="assets/hero-laptop.webp?v=3" media="(min-width: 761px)">
 <link rel="preload" as="image" href="assets/hero-wall.jpg?v=2" media="(max-width: 760px)">
 <link rel="stylesheet" href="signal-tokens.css">
-<link rel="stylesheet" href="home.css?v=1223w">
+<link rel="stylesheet" href="home.css?v=1224d">
 
 <script type="application/ld+json">
 {
@@ -1218,16 +1218,30 @@
       <div class="vis-profile">
         <div class="ringcard">
           <div class="lbl">Profile score</div>
-          <div class="ring"><div><div><b>7.8</b><small>out of 10</small></div></div></div>
-          <span class="badge b-ok"><span class="dot"></span>Strong profile</span>
+          <div class="ring">
+            <svg viewBox="0 0 178 178" fill="none"><defs><linearGradient id="rg3" x1="20" y1="150" x2="150" y2="20" gradientUnits="userSpaceOnUse"><stop stop-color="#4E48E8"></stop><stop offset=".55" stop-color="#5B5BF7"></stop><stop offset="1" stop-color="#8F8BFF"></stop></linearGradient></defs><circle cx="89" cy="89" r="80" stroke="#ECECF8" stroke-width="16"></circle><circle class="ring-v" cx="89" cy="89" r="80" stroke="url(#rg3)" stroke-width="16" stroke-linecap="round" pathLength="100"></circle></svg>
+            <div><b data-count="7.8">7.8</b><small>out of 10</small></div>
+          </div>
+          <ul class="ring-sum">
+            <li class="is-ok"><i><svg><use href="#i-s-ok"></use></svg></i><span>Strong</span><b>5</b></li>
+            <li class="is-warn"><i><svg><use href="#i-s-warn"></use></svg></i><span>Can improve</span><b>3</b></li>
+            <li class="is-bad"><i><svg><use href="#i-s-bad"></use></svg></i><span>Needs a fix</span><b>1</b></li>
+          </ul>
         </div>
         <div class="secrows">
-          <div class="fixbox">Fix first: lead your overview with a number, e.g. “Rebuilt a logistics dashboard used by 40k drivers.”</div>
-          <div class="secrow"><b>Title</b><span>Clear stack keywords, no outcome or niche.</span><em>7/10</em></div>
-          <div class="secrow"><b>Overview</b><span>Opens with years, not a client result.</span><em>6/10</em></div>
-          <div class="secrow"><b>Skills</b><span>Eight focused skills that match your title.</span><em style="color: var(--okText)">8/10</em></div>
-          <div class="secrow"><b>Credibility</b><span>No certificates or employment history.</span><em style="color: var(--warnText)">5/10</em></div>
-          <div class="secrow"><b>Portfolio</b><span>Three projects, two without live links.</span><em>6/10</em></div>
+          <div class="fix">
+            <div class="fix-top"><span class="lbl">Fix this first</span><em><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" stroke-linecap="round"><rect x="5.500" y="5.500" width="8" height="8" rx="2"></rect><path d="M3.500 10.500A1.500 1.500 0 0 1 2.500 9V4a1.500 1.500 0 0 1 1.500-1.500h5a1.500 1.500 0 0 1 1.500 1"></path></svg>Copy-paste fix</em></div>
+            <p class="fix-was is-bad"><i><svg><use href="#i-s-bad"></use></svg></i><span>I have 7 years of experience.</span></p>
+            <p class="fix-now is-ok"><i><svg><use href="#i-s-ok"></use></svg></i><span>Rebuilt a logistics dashboard used by 40k drivers.</span></p>
+          </div>
+          <ul class="sec-grid">
+            <li class="is-warn"><span class="mini"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="19.500" stroke="#ECECF5" stroke-width="4"></circle><circle class="mini-v" style="--p: 70" cx="22" cy="22" r="19.500" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100"></circle></svg><b>7</b></span><div><strong>Title</strong><span>No niche yet</span></div></li>
+            <li class="is-bad"><span class="mini"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="19.500" stroke="#ECECF5" stroke-width="4"></circle><circle class="mini-v" style="--p: 50" cx="22" cy="22" r="19.500" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100"></circle></svg><b>5</b></span><div><strong>Overview</strong><span>Opens with years</span></div></li>
+            <li class="is-ok"><span class="mini"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="19.500" stroke="#ECECF5" stroke-width="4"></circle><circle class="mini-v" style="--p: 80" cx="22" cy="22" r="19.500" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100"></circle></svg><b>8</b></span><div><strong>Skills</strong><span>Match your title</span></div></li>
+            <li class="is-warn"><span class="mini"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="19.500" stroke="#ECECF5" stroke-width="4"></circle><circle class="mini-v" style="--p: 60" cx="22" cy="22" r="19.500" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100"></circle></svg><b>6</b></span><div><strong>Credibility</strong><span>No certificates</span></div></li>
+            <li class="is-warn"><span class="mini"><svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="19.500" stroke="#ECECF5" stroke-width="4"></circle><circle class="mini-v" style="--p: 60" cx="22" cy="22" r="19.500" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100"></circle></svg><b>6</b></span><div><strong>Portfolio</strong><span>2 without links</span></div></li>
+            <li class="more"><span class="mini"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" stroke-linecap="round"><path d="M8 2v7.500M5 6.700l3 3 3-3M2.500 11.500v1A1.500 1.500 0 0 0 4 14h8a1.500 1.500 0 0 0 1.500-1.500v-1"></path></svg></span><div><strong>4 more</strong><span>In your PDF report</span></div></li>
+          </ul>
         </div>
       </div>
     </div>
@@ -1246,29 +1260,37 @@
         <li><span class="ck"><svg aria-hidden="true"><use href="#i-check"></use></svg></span>Conservative, Balanced, Aggressive or fully custom</li>
       </ul>
     </div>
-    <div class="feat-visual stagebox" aria-hidden="true"><div class="vis-alerts">
-      <div class="feed">
-        <div class="lbl">Jobs you opened today</div>
-        <div class="feedrow hit"><b>Analytics Dashboard Rebuild</b><span>React + D3</span></div>
-        <div class="feedrow"><b>Senior React Native Developer</b><span>BLE · Hourly</span></div>
-        <div class="feedrow dim"><b>Landing page in 24 hours</b><span>Fixed $50</span></div>
-        <div class="feedrow dim"><b>WordPress plugin fix</b><span>Fixed $30</span></div>
-        <div class="feedrow"><b>Next.js SaaS dashboard</b><span>Hourly</span></div>
-      </div>
-      <div class="toasts">
-      <div class="toast t1 panel">
-        <div class="ph"><img class="logo-sm" src="assets/logo.png" alt=""><div><div class="t" style="display: flex; align-items: center; gap: 8px"><span class="dot"></span>Strong match</div><div class="s">Clears all 13 of your filters</div></div><svg class="x" width="16" height="16" aria-hidden="true"><use href="#i-x"></use></svg></div>
-      </div>
-      <div class="toast t2 panel">
-        <div class="ph"><img class="logo-sm" src="assets/logo.png" alt=""><div><div class="t" style="display: flex; align-items: center; gap: 8px"><span class="dot bad"></span>3 mismatches</div><div class="s">Fails your Balanced filters</div></div><svg class="x" width="16" height="16" aria-hidden="true"><use href="#i-x"></use></svg></div>
-        <div class="pb" style="gap: 10px; font-size: 13.5px">
-          <div style="display: flex; justify-content: space-between"><span>Proposals</span><b style="color: var(--badText)">50+ · max 20–50</b></div>
-          <div style="display: flex; justify-content: space-between"><span>Client hire rate</span><b style="color: var(--badText)">12% · min 30%</b></div>
-          <div style="display: flex; justify-content: space-between"><span>Job age</span><b style="color: var(--badText)">3 days · max 24h</b></div>
+    <div class="feat-visual" aria-hidden="true">
+      <div class="vis-alerts">
+        <div class="feed">
+          <div class="lbl">Jobs you opened</div>
+          <ul>
+          <li class="feed-on"></li>
+          <li><div><b>Analytics Dashboard Rebuild</b><span>React + D3</span></div><i class="is-ok"><svg><use href="#i-s-ok"></use></svg></i></li>
+          <li><div><b>React Native Developer</b><span>BLE · Hourly</span></div><i class="is-ok"><svg><use href="#i-s-ok"></use></svg></i></li>
+          <li><div><b>Landing page in 24 hours</b><span>Fixed $50</span></div><i class="is-bad"><svg><use href="#i-s-bad"></use></svg></i></li>
+          <li><div><b>WordPress plugin fix</b><span>Fixed $30</span></div><i class="is-bad"><svg><use href="#i-s-bad"></use></svg></i></li>
+          <li><div><b>Next.js SaaS dashboard</b><span>Hourly</span></div><i class="is-ok"><svg><use href="#i-s-ok"></use></svg></i></li>
+          </ul>
+        </div>
+        <div class="al-side">
+          <div class="alert">
+            <img src="assets/logo.png" alt="">
+            <div class="sw sw-l"><div><b>Strong match</b><span>Clears all 13 of your filters</span></div><div><b>3 mismatches</b><span>Fails your Balanced filters</span></div></div>
+            <div class="sw"><i class="is-ok"><svg><use href="#i-s-ok"></use></svg></i><i class="is-bad"><svg><use href="#i-s-bad"></use></svg></i></div>
+          </div>
+          <div class="filters">
+            <div class="seg"><span>Conservative</span><span class="on">Balanced</span><span>Aggressive</span><span>Custom</span></div>
+            <ul>
+            <li class="breaks" style="--x: 14%; --y: 94%"><div class="fl-top"><span>Proposals <small>max 50</small></span><span class="sw"><b>5 to 10</b><b>50+</b></span></div><div class="fl-track"><i class="fl-zone" style="left: 0%; right: 28%"></i><i class="fl-pin"></i></div></li>
+            <li class="breaks" style="--x: 86%; --y: 12%"><div class="fl-top"><span>Hire rate <small>min 30%</small></span><span class="sw"><b>86%</b><b>12%</b></span></div><div class="fl-track"><i class="fl-zone" style="left: 30%; right: 0%"></i><i class="fl-pin"></i></div></li>
+            <li class="breaks" style="--x: 9%; --y: 90%"><div class="fl-top"><span>Job age <small>max 24h</small></span><span class="sw"><b>2 hours</b><b>3 days</b></span></div><div class="fl-track"><i class="fl-zone" style="left: 0%; right: 38%"></i><i class="fl-pin"></i></div></li>
+            <li style="--x: 95%; --y: 71%"><div class="fl-top"><span>Client rating <small>min 4.0</small></span><span class="sw"><b>4.9</b><b>4.3</b></span></div><div class="fl-track"><i class="fl-zone" style="left: 60%; right: 0%"></i><i class="fl-pin"></i></div></li>
+            </ul>
+            <div class="fl-more">+ 9 more filters</div>
+          </div>
         </div>
       </div>
-      </div>
-    </div>
     </div>
   </div>
 </section>
@@ -1591,6 +1613,6 @@
   <div class="paddle-checkout-frame"></div>
 </aside>
 
-<script src="home.js?v=1223w"></script>
+<script src="home.js?v=1224d"></script>
 </body>
 </html>
