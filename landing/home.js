@@ -174,3 +174,13 @@
     });
   });
 })();
+
+// ── Why Snag AI: play the running line only while it is on screen ──────
+(function () {
+  'use strict';
+  var el = document.querySelector('.wy');
+  if (!el || !('IntersectionObserver' in window)) return;
+  new IntersectionObserver(function (entries) {
+    el.classList.toggle('run', entries[entries.length - 1].isIntersecting);
+  }, { threshold: 0.3 }).observe(el);
+})();
