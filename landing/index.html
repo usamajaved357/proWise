@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="signal-tokens.css">
-<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="home.css?v=1223b">
 
 <script type="application/ld+json">
 {
@@ -1058,8 +1058,8 @@
 <section class="feat f-white" id="features" aria-labelledby="f1-h"><span id="f-letter"></span>
   <div class="wrap feat-grid">
     <div class="feat-copy">
-      <div class="kicker"><b>01</b>Cover letters</div>
-      <h2 class="h2" id="f1-h">Your cover letter. Written where you apply.</h2>
+      <div class="fnum"><b>01</b><span>Cover letters</span></div>
+      <h2 class="h2" id="f1-h">Your cover letter. <span class="grad">Written where you apply.</span></h2>
       <p class="body">Snag AI drafts inside Upwork's own cover letter field using your real portfolio, rate and tone. Then refine it in place: shorter, more confident, a better hook.</p>
       <ul class="points">
         <li><span class="ck"><svg aria-hidden="true"><use href="#i-check"></use></svg></span>Answers each screening question on the page</li>
@@ -1069,28 +1069,27 @@
     </div>
     <div class="feat-visual" aria-hidden="true">
       <div class="stagebox vis-letter">
-        <div style="display: flex; flex-direction: column; gap: 14px">
-          <div class="jobcard" style="background: var(--paper)">
-            <div class="lbl">Screening question 1</div>
-            <h4 style="font-size: 16px">Describe a hardware-connected app you've shipped.</h4>
-            <div class="letter" style="background: #fff; border: 1px solid var(--line)">RideLoop: a React Native app that pairs with e-bikes over Bluetooth LE, live on both stores.</div>
-            <div class="status" style="color: var(--okText)"><span class="dot"></span>Answered</div>
+        <div class="vl-side">
+          <div class="vl-card">
+            <div class="vl-top"><span class="lbl">Screening question 1</span><span class="vl-ok"><svg><use href="#i-check"></use></svg>Answered</span></div>
+            <h4>Describe a hardware-connected app you've shipped.</h4>
+            <p class="vl-ans">RideLoop: a React Native app that pairs with e-bikes over Bluetooth LE, live on both stores.</p>
           </div>
-          <div class="jobcard" style="background: var(--paper)">
-            <div class="lbl">Portfolio picked</div>
-            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-              <div style="border-radius: 12px; background: var(--ink); color: #fff; padding: 14px; font-size: 13px; font-weight: 700; min-height: 84px">RideLoop<div style="font-weight: 500; color: #B9BCC2; margin-top: 4px">Bluetooth app</div></div>
-              <div style="border-radius: 12px; background: var(--pri); color: #fff; padding: 14px; font-size: 13px; font-weight: 700; min-height: 84px">FitPulse<div style="font-weight: 500; margin-top: 4px; color: #E2E1FE">Fitness app</div></div>
+          <div class="vl-card">
+            <div class="vl-top"><span class="lbl">Portfolio picked</span><span class="vl-count">2</span></div>
+            <div class="pf-list">
+              <div class="pf"><span class="pf-art"><svg viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="14" fill="url(#pa1)"></rect><circle cx="21" cy="41" r="8.500" stroke="#fff" stroke-width="2.600"></circle><circle cx="44" cy="41" r="8.500" stroke="#fff" stroke-width="2.600"></circle><path d="M21 41l7.500-14h11.500l4 14M28.500 27l7 14H21M25.500 22.500h6M40 27l-1.500-5h5" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"></path><path d="M47 12.500a7 7 0 0 1 7 7M47 17.300a2.300 2.300 0 0 1 2.300 2.300" stroke="#fff" stroke-opacity=".75" stroke-width="2.200" stroke-linecap="round"></path><defs><linearGradient id="pa1" x1="6" y1="0" x2="58" y2="64" gradientUnits="userSpaceOnUse"><stop stop-color="#8E8BFF"></stop><stop offset="1" stop-color="#4744E0"></stop></linearGradient></defs></svg></span><div class="pf-txt"><b>RideLoop</b><span>Bluetooth app</span><div class="pf-tags"><i>React Native</i><i>BLE</i></div></div><span class="pf-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.500a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.200 1.200M14 10.500a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.200-1.200"></path></svg></span></div>
+              <div class="pf"><span class="pf-art"><svg viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="14" fill="url(#pa2)"></rect><circle cx="32" cy="32" r="19" stroke="#5B5BF7" stroke-opacity=".2" stroke-width="5"></circle><path d="M32 13a19 19 0 1 1-17.900 25.400" stroke="#5B5BF7" stroke-width="5" stroke-linecap="round"></path><path d="M20.500 33h6l3.500-7.500 4.800 14 3.200-6.500h5.500" stroke="#3A34C4" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"></path><defs><linearGradient id="pa2" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop stop-color="#F1F0FF"></stop><stop offset="1" stop-color="#D3D1FF"></stop></linearGradient></defs></svg></span><div class="pf-txt"><b>FitPulse</b><span>Fitness app</span><div class="pf-tags"><i>iOS</i><i>Android</i></div></div><span class="pf-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.500a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.200 1.200M14 10.500a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.200-1.200"></path></svg></span></div>
             </div>
           </div>
         </div>
-        <div class="panel">
-          <div class="ph"><img class="logo-sm" src="assets/logo.png" alt=""><div><div class="t">Snag AI</div><div class="s">Cover letter writer</div></div><svg class="x" width="16" height="16" aria-hidden="true"><use href="#i-x"></use></svg></div>
+        <div class="panel vl-panel">
+          <div class="ph"><img class="logo-sm" src="assets/logo.png" alt=""><div><div class="t">Snag AI</div><div class="s">Cover letter writer</div></div><svg class="x" width="16" height="16"><use href="#i-x"></use></svg></div>
           <div class="pb">
-            <div class="status"><span class="dot"></span>Cover letter ready</div>
-            <div class="letter">Hi Nick, I've built React Native apps that connect to real hardware and talk to live devices. I'd take your proof-of-concept, polish the UI/UX, handle device pairing, build the lightweight backend, and ship a clean app across iOS and Android.<br><br>React Native, Node.js and TypeScript are my daily stack.</div>
-            <div class="chips"><span class="chip">Shorter</span><span class="chip">More confident</span><span class="chip">Add my rate</span><span class="chip">Better hook</span></div>
-            <div class="compose">Shorter, add GitHub…<span class="send"><svg width="16" height="16" aria-hidden="true" style="transform: rotate(-90deg)"><use href="#i-arrow"></use></svg></span></div>
+            <div class="vl-ready"><div class="status"><span class="dot"></span>Cover letter ready</div><span class="vl-match"><b>95%</b> match</span></div>
+            <div class="letter">Hi Nick, I've built React Native apps that <mark>connect to real hardware</mark> and talk to live devices. I'd take your proof-of-concept, polish the UI/UX, <mark>handle device pairing</mark>, build the lightweight backend, and ship a clean app across iOS and Android.<br><br>React Native, Node.js and TypeScript are my daily stack.</div>
+            <div class="chips"><span class="chip on">Shorter</span><span class="chip">More confident</span><span class="chip">Add my rate</span><span class="chip">Better hook</span></div>
+            <div class="compose">Shorter, add GitHub…<span class="send"><svg width="16" height="16" style="transform: rotate(-90deg)"><use href="#i-arrow"></use></svg></span></div>
           </div>
         </div>
       </div>
@@ -1102,7 +1101,7 @@
 <section class="feat f-tint flip" id="f-audit" aria-labelledby="f2-h">
   <div class="wrap feat-grid">
     <div class="feat-copy">
-      <div class="kicker"><b>02</b>Job audits</div>
+      <div class="fnum"><b>02</b><span>Job audits</span></div>
       <h2 class="h2" id="f2-h">Stop wasting <span class="grad">connects.</span></h2>
       <p class="body">Before you apply, Snag AI reads the job post, the client's public stats and how your rate and skills line up. Then it gives you one plain call.</p>
       <ul class="points">
@@ -1143,7 +1142,7 @@
 <section class="feat f-white dots" id="f-profile" aria-labelledby="f3-h">
   <div class="wrap feat-grid">
     <div class="feat-copy">
-      <div class="kicker"><b>03</b>Profile audits</div>
+      <div class="fnum"><b>03</b><span>Profile audits</span></div>
       <h2 class="h2" id="f3-h">Fix the profile clients actually read.</h2>
       <p class="body">A section-by-section review of your Upwork profile, with a literal copy-paste fix for every section that needs one, and a PDF report you can keep.</p>
       <ul class="points">
@@ -1176,7 +1175,7 @@
 <section class="feat f-paper2 flip" id="f-alerts" aria-labelledby="f4-h">
   <div class="wrap feat-grid">
     <div class="feat-copy">
-      <div class="kicker"><b>04</b>Smart alerts</div>
+      <div class="fnum"><b>04</b><span>Smart alerts</span></div>
       <h2 class="h2" id="f4-h">Only hear about jobs worth your time.</h2>
       <p class="body">Every job page you open is checked against thresholds you set. Pass, and you get a ping. Fail, and you see exactly which filters it broke.</p>
       <ul class="points">
@@ -1529,6 +1528,6 @@
   <div class="paddle-checkout-frame"></div>
 </aside>
 
-<script src="home.js"></script>
+<script src="home.js?v=1223b"></script>
 </body>
 </html>
