@@ -90,38 +90,31 @@
   function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
   function initials(name) { return String(name || '?').trim().split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase(); }
   function activeRating() {
-    if (store && store.count > 0) return { score: store.rating, short: 'on Chrome Web Store', long: 'on Chrome Web Store · ' + plural(store.count, 'rating'), href: store.reviewsUrl || REVIEWS_URL, ext: true };
+    if (store && store.count > 0) return { score: store.rating, count: store.count, href: store.reviewsUrl || REVIEWS_URL, ext: true };
     var list = (siteReviews || []).filter(function (r) { return Number(r.rating) > 0; });
     if (!list.length) return null;
     var avg = list.reduce(function (s, r) { return s + Number(r.rating); }, 0) / list.length;
-    return { score: Math.round(avg * 10) / 10, short: 'from ' + plural(list.length, 'verified review'), long: plural(list.length, 'verified review'), href: '#reviews', ext: false };
+    return { score: Math.round(avg * 10) / 10, count: list.length, href: '#reviews', ext: false };
   }
   function setText(id, t) { var el = document.getElementById(id); if (el) el.textContent = t; }
+  function setLink(el, r) {
+    el.setAttribute('href', r.href);
+    if (r.ext) { el.target = '_blank'; el.rel = 'noopener'; } else { el.removeAttribute('target'); el.removeAttribute('rel'); }
+  }
   function renderRatings() {
     var r = activeRating();
-    // top strip
-    var tbScore = document.getElementById('tb-score'), tbDefault = document.getElementById('tb-default');
-    if (tbScore && r) {
-      setText('tb-avg', r.score.toFixed(1)); setText('tb-src', r.ext ? r.long : r.short);
-      var cta = document.querySelector('#rating-bar .tb-cta'); if (cta && cta.firstChild) cta.firstChild.nodeValue = r.ext ? 'Add your rating' : 'Rate us on the Chrome Web Store';
-      tbScore.hidden = false; if (tbDefault) tbDefault.hidden = true;
-    }
-    // hero chip
-    var chip = document.getElementById('hero-rating');
-    if (chip && r) {
-      setText('hero-rating-avg', r.score.toFixed(1)); setText('hero-rating-count', r.ext ? r.long : r.short);
-      chip.setAttribute('href', r.href);
-      if (r.ext) { chip.target = '_blank'; chip.rel = 'noopener'; } else { chip.removeAttribute('target'); }
-      chip.hidden = false;
-    }
+    if (!r) return;
+    // line above the header
+    var line = document.getElementById('tb-rate');
+    if (line) { setText('tb-avg', r.score.toFixed(1)); setText('tb-src', r.ext ? 'rated on Chrome Web Store' : 'rated by verified customers'); setLink(line, r); }
     // reviews summary
     var sum = document.getElementById('rv-summary');
-    if (sum && r) {
-      var label = r.score >= 4.5 ? 'Excellent' : r.score >= 4 ? 'Great' : r.score >= 3 ? 'Good' : '';
-      setText('rv-sum-label', label); setText('rv-sum-score', r.score.toFixed(1));
-      var link = document.getElementById('rv-sum-link');
-      link.textContent = r.ext ? plural(store.count, 'rating') + ' on Chrome Web Store ›' : plural((siteReviews || []).length, 'verified review') + ' · Rate us on Chrome Web Store ›';
-      link.href = r.ext ? r.href : REVIEWS_URL; link.target = '_blank'; link.rel = 'noopener';
+    if (sum) {
+      setText('rv-sum-label', r.score >= 4.5 ? 'Excellent' : r.score >= 4 ? 'Great' : r.score >= 3 ? 'Good' : 'Rated');
+      setText('rv-sum-score', r.score.toFixed(1));
+      setText('rv-sum-link', r.ext ? plural(store.count, 'rating') + ' on Chrome Web Store ›' : plural(r.count, 'verified review'));
+      setLink(sum, r.ext ? r : { href: '#reviews-track' });
+      var fill = document.querySelector('#rv-sum-stars > span'); if (fill) fill.style.width = (r.score / 5 * 100) + '%';
       var av = document.getElementById('rv-avatars');
       av.innerHTML = '';
       (r.ext ? [] : (siteReviews || [])).slice(0, 4).forEach(function (rv) { var s = document.createElement('span'); s.textContent = initials(rv.name); av.appendChild(s); });

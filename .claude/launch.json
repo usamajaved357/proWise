@@ -3,7 +3,8 @@
   "configurations": [
     {
       "name": "landing",
-      "url": "http://localhost:5500",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["-m", "http.server", "5500", "--bind", "127.0.0.1", "--directory", "landing"],
       "port": 5500
     }
   ]
