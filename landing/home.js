@@ -126,28 +126,6 @@
       .then(function (d) { if (d) { store = d; renderRatings(); } }).catch(function () {});
   }
 
-  // Header: mark the section currently on screen
-  var navMap = [
-    ['features', '#features-btn'], ['f-audit', '#features-btn'], ['f-profile', '#features-btn'], ['f-alerts', '#features-btn'],
-    ['how', '.navlinks a[href="#how"]'], ['pricing', '.navlinks a[href="#pricing"]'],
-    ['reviews', '.navlinks a[href="#reviews"]'], ['faq', '.navlinks a[href="#faq"]']
-  ];
-  var navEls = navMap.map(function (m) { return [document.getElementById(m[0]), document.querySelector(m[1])]; })
-    .filter(function (p) { return p[0] && p[1]; });
-  if (navEls.length) {
-    var allLinks = navEls.map(function (p) { return p[1]; });
-    function markCurrent() {
-      var line = window.innerHeight * 0.4, cur = null;
-      navEls.forEach(function (p) { if (p[0].getBoundingClientRect().top <= line) cur = p[1]; });
-      var last = navEls[navEls.length - 1][0].getBoundingClientRect();
-      if (last.bottom < line) cur = null;              // past the FAQ (closing banner, footer)
-      allLinks.forEach(function (l) { l.classList.toggle('cur', l === cur); });
-    }
-    window.addEventListener('scroll', markCurrent, { passive: true });
-    window.addEventListener('resize', markCurrent);
-    markCurrent();
-  }
-
   // Hero: the four buttons on the monitor rewrite the example letter.
   // Pressing the active one again brings the first version back.
   var letter = document.getElementById('hero-letter');
@@ -173,97 +151,145 @@
   });
 })();
 
-// ── Why Snag AI, Who it's for, footer name: run the moving lines only while they are on screen ──
-(function () {
-  'use strict';
-  if (!('IntersectionObserver' in window)) return;
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) { e.target.classList.toggle('run', e.isIntersecting); });
-  }, { threshold: 0.3 });
-  Array.prototype.forEach.call(document.querySelectorAll('.wy, .who-grid, .wordmark'), function (el) { io.observe(el); });
-})();
-
-// ── Job audits, profile audits, numbers: scores and bars fill the first time they are seen ──
+// ── Section animations: one controller, one clock ──────────────────────
+// Every animated block starts when it is properly on screen, always from the beginning,
+// and is reset once it has left the screen, so it plays again on the next visit or refresh.
+// The clock is --T (length of the motion) and --beat (repeat) in home.css.
+// .wait = start position, .play = moving. Without JavaScript, or with animations turned
+// off, neither class is set and the finished picture shows.
 (function () {
   'use strict';
   if (!('IntersectionObserver' in window)) return;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  function countUp(b) {
-    var goal = b.getAttribute('data-count'), end = parseFloat(goal), digits = (goal.split('.')[1] || '').length, t0 = null;
-    function step(t) {
-      if (t0 === null) t0 = t;
-      var p = Math.min(1, (t - t0) / 1400);
-      b.textContent = (end * (1 - Math.pow(1 - p, 4))).toFixed(digits);
-      if (p < 1) requestAnimationFrame(step);
+  var css = getComputedStyle(document.body);
+  function ms(name) { var v = css.getPropertyValue(name).trim(); return parseFloat(v) * (/ms$/.test(v) ? 1 : 1000); }
+  var T = ms('--T'), BEAT = ms('--beat');
+  var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
+
+  // Blocks that change on every beat: set(n) shows state n, 0 being the start.
+  var scenes = {
+    'vis-letter': function (el) { // each button in turn rewrites the letter; the first one has no button
+      var letters = el.querySelectorAll('.lt-text p'), words = el.querySelectorAll('.lt-words b'), pills = el.querySelectorAll('.lt-pills span');
+      return { every: BEAT, set: function (n) {
+        n %= letters.length;
+        each(letters, function (p, i) { p.classList.toggle('on', i === n); });
+        each(words, function (b, i) { b.classList.toggle('on', i === n); });
+        each(pills, function (b, i) { b.classList.toggle('on', i === n - 1); });
+      } };
+    },
+    'vis-alerts': function (el) { // a job that passes, then one that fails
+      return { every: BEAT, set: function (n) { el.classList.toggle('fail', n % 2 === 1); } };
+    },
+    'steps': function (el) { // four steps in one T, then a rest with all of them done
+      var steps = el.children, quarter = T / steps.length, round = Math.round(BEAT / quarter);
+      el.classList.add('walk');
+      return { every: quarter, set: function (n, idle) {
+        var at = idle ? -1 : n % round;
+        each(steps, function (s, i) { s.classList.toggle('hit', i <= at); s.classList.toggle('doing', i === at); });
+      } };
     }
-    requestAnimationFrame(step);
+  };
+
+  function Block(el) {
+    var counts = el.querySelectorAll('[data-count]'), scene = null, timer = null, frame = null, on = false;
+    Object.keys(scenes).forEach(function (k) { if (el.classList.contains(k)) scene = scenes[k](el); });
+    function number(p) {
+      each(counts, function (b) {
+        var goal = b.getAttribute('data-count'), text = (parseFloat(goal) * p).toFixed((goal.split('.')[1] || '').length);
+        if (b.textContent !== text) b.textContent = text;
+      });
+    }
+    this.reset = function () {
+      on = false; clearInterval(timer); cancelAnimationFrame(frame);
+      el.classList.remove('play'); el.classList.add('wait');
+      if (scene) scene.set(0, true);
+      number(0);
+    };
+    this.start = function () {
+      if (on) return;
+      on = true;
+      el.classList.remove('wait'); el.classList.add('play');
+      if (scene) { var n = 0; scene.set(0); timer = setInterval(function () { scene.set(++n); }, scene.every); }
+      if (counts.length) {
+        var t0 = null;
+        frame = requestAnimationFrame(function step(t) {
+          if (t0 === null) t0 = t;
+          var p = Math.min(1, (t - t0) / (T * 0.9));
+          number(1 - Math.pow(1 - p, 4));
+          if (p < 1) frame = requestAnimationFrame(step);
+        });
+      }
+    };
+    this.reset();
   }
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      e.target.classList.remove('wait');
-      e.target.classList.add('play');
-      Array.prototype.forEach.call(e.target.querySelectorAll('[data-count]'), countUp);
-      io.unobserve(e.target);
+
+  var blocks = new Map();
+  each(document.querySelectorAll('.wy, .vis-letter, .verdicts, .vis-profile, .vis-alerts, .nums, .pairs, .who-grid, .steps, .plans, .faq-chat, .cl-card, .wordmark'), function (el) { blocks.set(el, new Block(el)); });
+  if (!blocks.size) return;
+
+  function watch() {
+    // start: the block has reached the middle part of the screen ...
+    var enter = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) blocks.get(e.target).start(); });
+    }, { rootMargin: '-12% 0px -32% 0px' });
+    // ... or is completely visible (the last ones on the page). Reset once it is gone.
+    var leave = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) blocks.get(e.target).reset();
+        else if (e.intersectionRatio > 0.97) blocks.get(e.target).start();
+      });
+    }, { threshold: [0, 0.98] });
+    blocks.forEach(function (b, el) { enter.observe(el); leave.observe(el); });
+  }
+  // On a refresh, wait until the font is in and the tab is really showing, so the start is never missed.
+  var begun = false;
+  function begin() {
+    if (begun || document.hidden) return;
+    begun = true;
+    requestAnimationFrame(function () { requestAnimationFrame(watch); });
+  }
+  document.addEventListener('visibilitychange', begin);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(begin);
+  setTimeout(begin, 700);
+})();
+
+// ── Header line: fills from dot to dot as the page is read. Each dot sits under a
+// link, so the fill reaches it when that section reaches the middle of the screen. ──
+(function () {
+  'use strict';
+  var header = document.querySelector('.header'), line = header && header.querySelector('.hd-line');
+  if (!line) return;
+  var nav = header.querySelector('.navlinks'), stops = [], queued = false;
+  var map = [['features', '#features-btn'], ['how', 'a[href="#how"]'], ['pricing', 'a[href="#pricing"]'], ['reviews', 'a[href="#reviews"]'], ['faq', 'a[href="#faq"]']];
+  var pairs = map.map(function (m) { return [document.getElementById(m[0]), nav.querySelector(m[1])]; }).filter(function (p) { return p[0] && p[1]; });
+  if (!pairs.length) header.classList.add('no-stops');
+  function measure() {
+    var wide = document.documentElement.clientWidth, y = window.scrollY, view = window.innerHeight;
+    var end = Math.max(1, document.documentElement.scrollHeight - view);
+    stops = [[0, 0, null]];
+    if (nav.offsetWidth) pairs.forEach(function (p) {
+      var r = p[1].getBoundingClientRect(), at = p[0].getBoundingClientRect().top + y - view * 0.4;
+      stops.push([Math.min(end - 1, Math.max(1, at)), (r.left + r.width / 2) / wide, p[1]]);
     });
-  }, { threshold: 0.25 });
-  Array.prototype.forEach.call(document.querySelectorAll('.vis-letter, .verdicts, .vis-profile, .nums, .pairs, .plans, .faq-chat, .cl-card'), function (el) {
-    el.classList.add('wait');
-    Array.prototype.forEach.call(el.querySelectorAll('[data-count]'), function (b) { b.textContent = b.getAttribute('data-count').replace(/\d/g, '0'); });
-    io.observe(el);
-  });
-})();
-
-// ── Smart alerts: switch between a job that passes and one that fails, on screen only ──
-(function () {
-  'use strict';
-  var el = document.querySelector('.vis-alerts'), timer = null;
-  if (!el || !('IntersectionObserver' in window)) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  new IntersectionObserver(function (entries) {
-    clearInterval(timer);
-    if (entries[entries.length - 1].isIntersecting) timer = setInterval(function () { el.classList.toggle('fail'); }, 3800);
-  }, { threshold: 0.3 }).observe(el);
-})();
-
-// ── Cover letters: use each button in turn and rewrite the letter, on screen only ──
-(function () {
-  'use strict';
-  var el = document.querySelector('.vis-letter'), timer = null, at = 0;
-  if (!el || !('IntersectionObserver' in window)) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var letters = el.querySelectorAll('.lt-text p'), words = el.querySelectorAll('.lt-words b'), pills = el.querySelectorAll('.lt-pills span');
-  function show(n) {
-    at = n;
-    letters.forEach(function (p, i) { p.classList.toggle('on', i === n); });
-    words.forEach(function (b, i) { b.classList.toggle('on', i === n); });
-    pills.forEach(function (b, i) { b.classList.toggle('on', i === n - 1); }); // the first letter has no button
+    stops.push([end, 1, null]);
+    paint();
   }
-  el.classList.add('live');
-  new IntersectionObserver(function (entries) {
-    clearInterval(timer);
-    if (entries[entries.length - 1].isIntersecting) timer = setInterval(function () { show((at + 1) % letters.length); }, 4200);
-  }, { threshold: 0.3 }).observe(el);
-})();
-
-// ── How it works: walk through the four steps, pause on the finished set, start again ──
-(function () {
-  'use strict';
-  var list = document.querySelector('.steps'), timer = null, at = -1;
-  if (!list || !('IntersectionObserver' in window)) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var steps = list.children, last = steps.length + 2; // two extra beats with everything done
-  function show() {
-    for (var i = 0; i < steps.length; i++) {
-      steps[i].classList.toggle('hit', i <= at);
-      steps[i].classList.toggle('doing', i === at);
-    }
+  function paint() {
+    queued = false;
+    var y = window.scrollY, i = 1;
+    while (i < stops.length - 1 && y >= stops[i][0]) i++;
+    var a = stops[i - 1], b = stops[i], t = Math.min(1, Math.max(0, (y - a[0]) / Math.max(1, b[0] - a[0])));
+    var closing = document.querySelector('.closer'), over = closing && closing.getBoundingClientRect().top < window.innerHeight * 0.4;
+    line.style.setProperty('--p', (a[1] + (b[1] - a[1]) * t).toFixed(4));
+    stops.forEach(function (s, n) {
+      if (!s[2]) return;
+      s[2].classList.toggle('past', n < i);
+      s[2].classList.toggle('cur', n === i - 1 && !over);
+    });
   }
-  function next() { at = at >= last ? 0 : at + 1; show(); }
-  list.classList.add('walk');
-  show();
-  new IntersectionObserver(function (entries) {
-    clearInterval(timer);
-    if (entries[entries.length - 1].isIntersecting) { if (at < 0) next(); timer = setInterval(next, 1900); }
-  }, { threshold: 0.3 }).observe(list);
+  window.addEventListener('scroll', function () { if (!queued) { queued = true; requestAnimationFrame(paint); } }, { passive: true });
+  window.addEventListener('resize', measure);
+  window.addEventListener('load', measure);
+  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(document.body); // reviews and images change the height
+  measure();
 })();
