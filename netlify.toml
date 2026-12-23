@@ -1,7 +1,10 @@
 [build]
   base = "landing"
-  command = "node build.js"
+  command = "npm run build"
   publish = "publish"
+
+[build.environment]
+  NODE_VERSION = "24"
 
 # Netlify serves the same content at both the .html path and the clean
 # extension-less path (e.g. /terms.html and /terms both 200). Search Console

@@ -1,0 +1,24 @@
+/* FOOTER */
+.bx .foot { overflow: hidden; background: #fff; }
+.bx .foot .wrap::before { content: ""; display: block; height: 1px; background: #E6E8F1; }
+.bx .fgrid { display: grid; grid-template-columns: minmax(0, 5fr) repeat(3, minmax(0, 2.4fr)); gap: 32px; padding: 52px 0 44px; }
+.bx .foot .tl { margin-top: 16px; font-size: 16px; line-height: 1.55; color: var(--ink3); }
+.bx .foot h4 { margin-bottom: 14px; font-size: 14px; font-weight: 600; line-height: 20px; letter-spacing: -.01em; color: var(--ink); }
+.bx .fgrid > div:not(:first-child) > a, .bx .flink { display: block; width: max-content; max-width: 100%; padding: 5px 0; font-size: 15px; line-height: 22px; text-align: left; color: var(--ink3); transition: color .2s; }
+.bx .fgrid > div:not(:first-child) > a:hover, .bx .flink:hover { color: var(--pri); }
+.bx .fsmall { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; padding: 20px 0; border-top: 1px solid #E6E8F1; font-size: 13.5px; line-height: 20px; color: #667085; }
+/* the name as a quiet signature: hollow like the 01-04 numbers, edge to edge with the page */
+.bx .wordmark { position: relative; margin-top: 34px; -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+.bx .wordmark svg { display: block; width: 100%; height: auto; overflow: hidden; }
+.bx .wordmark text { font-family: Inter, sans-serif; font-size: 372px; font-weight: 700; letter-spacing: -.045em; fill: #fff; stroke: #C8CADB; stroke-width: 4px; paint-order: stroke fill; stroke-linejoin: round; }
+.bx .wordmark .wm-lit { position: absolute; inset: 0; -webkit-mask: linear-gradient(100deg, transparent 38%, #000 50%, transparent 62%) 130% 0 / 260% 100% no-repeat; mask: linear-gradient(100deg, transparent 38%, #000 50%, transparent 62%) 130% 0 / 260% 100% no-repeat; }
+.bx .wordmark .wm-lit text { stroke: var(--pri); }
+@keyframes wmLit { from { -webkit-mask-position: 130% 0; mask-position: 130% 0; } 57%, to { -webkit-mask-position: -30% 0; mask-position: -30% 0; } }
+.bx .wordmark.play .wm-lit { animation: wmLit var(--beat) cubic-bezier(.45,.1,.5,1) infinite; }
+/* footer on narrower screens */
+@media (max-width: 760px) {
+  .bx .fgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 20px; padding: 40px 0 32px; }
+  .bx .fgrid > div:first-child { grid-column: 1 / -1; }
+  .bx .fgrid > div:not(:first-child) > a, .bx .flink { padding: 8px 0; }
+  .bx .wordmark { margin-top: 22px; } .bx .wordmark text { stroke-width: 6px; }
+}

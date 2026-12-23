@@ -60,18 +60,18 @@ window.SnagAI.showMatchToast = async function() {
     const isGood  = reasons.length === 0;
 
     const title      = isGood ? wp.verdict + ' match' : reasons.length + ' mismatch' + (reasons.length > 1 ? 'es' : '');
-    // Pink end of the border's teal→violet→pink gradient, so the mismatch
-    // title reads as part of the same color story instead of a plain red.
-    const titleColor = isGood ? wp.verdictColor : '#ec4899';
+    // Status dot colour: verdict colour for a match, danger for mismatches.
+    const titleColor = isGood ? wp.verdictColor : '#D93A2B';
 
     const toast = document.createElement('div');
     toast.id = 'sn-match-toast';
+    toast.className = 'sn-theme';
     toast.innerHTML = `
       <div class="sn-mt-row">
         <div class="sn-mt-logo">
           <img src="${chrome.runtime.getURL('icons/icon128.png')}" width="24" height="24" alt="">
         </div>
-        <div class="sn-mt-title" style="color:${titleColor}">${SnagAI.esc(title)}</div>
+        <div class="sn-mt-title"><span class="sn-mt-dot" style="background:${titleColor}"></span><span>${SnagAI.esc(title)}</span></div>
         ${!isGood ? `
         <button class="sn-mt-chevron" id="sn-mt-chevron" title="Show reasons">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>

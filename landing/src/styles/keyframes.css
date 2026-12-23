@@ -1,0 +1,13 @@
+/* Motion shared by several sections. Motion used once lives with its section. */
+@property --lt { syntax: "<percentage>"; inherits: false; initial-value: 125%; }
+@keyframes ltWrite { from { --lt: 0%; } }
+@keyframes ltPop { from { opacity: 0; transform: scale(.6); } }
+@keyframes ltRise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes vcFill { from { transform: translateX(-101%); } }
+@keyframes ringDraw { from { stroke-dasharray: 0 100; } }
+@keyframes fcIn { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+@keyframes fcDots { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fcDot { 30% { transform: translateY(-4px); } 60% { transform: none; } }
+@keyframes fcSay { from { opacity: 0; } }
+@keyframes bubbleIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes msgDot { 0%, 15%, 100% { transform: translateY(0); opacity: .4; } 7% { transform: translateY(-4px); opacity: 1; } }

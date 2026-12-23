@@ -46,10 +46,10 @@
       _setBtnState('done');
       const _sbBody = document.getElementById('sn-sb-body');
       if (_sbBody) _sbBody.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;text-align:center;gap:12px">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <div style="color:#f87171;font-size:14px;font-weight:600;letter-spacing:.01em">Job No Longer Available</div>
-          <div style="color:rgba(240,238,234,.45);font-size:12.5px;line-height:1.6;max-width:220px">This job has been closed or removed by the client. No audit available.</div>
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;text-align:center;gap:10px">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#D93A2B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div style="color:#14161A;font-size:15px;font-weight:600">Job No Longer Available</div>
+          <div style="color:#6B6F76;font-size:13px;line-height:1.6;max-width:240px">This job has been closed or removed by the client. No audit available.</div>
         </div>`;
       SnagAI.openSidebar();
       return;
@@ -197,18 +197,18 @@
       if (!hasRegisteredUrl) {
         document.getElementById('sn-body').innerHTML = `
           <div style="padding:32px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px">
-            <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,rgba(201,168,76,.15),rgba(201,168,76,.05));border:1px solid rgba(201,168,76,.25);display:flex;align-items:center;justify-content:center;font-size:26px">👤</div>
-            <div style="font-size:15px;font-weight:700;color:#f0eeea">Set up your profile first</div>
-            <div style="font-size:12px;color:rgba(240,238,234,.5);line-height:1.8;max-width:300px">
-              Go to <strong style="color:#c9a84c">Settings → Subscription</strong> and paste your Upwork profile URL.<br>
+            <div style="width:52px;height:52px;border-radius:14px;background:#F2F1EC;border:1px solid #E6E4DE;display:flex;align-items:center;justify-content:center;font-size:24px">👤</div>
+            <div style="font-size:17px;font-weight:700;letter-spacing:-.01em;color:#14161A">Set up your profile first</div>
+            <div style="font-size:13px;color:#6B6F76;line-height:1.7;max-width:320px">
+              Go to <strong style="color:#14161A;font-weight:600">Settings → Subscription</strong> and paste your Upwork profile URL.<br>
               Then visit that URL — Snag AI reads your data automatically.
             </div>
             <div style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:240px">
-              <button id="sn-open-settings-btn" style="padding:11px 24px;background:#c9a84c;color:#0d1120;border-radius:9px;font-size:13px;font-weight:700;border:none;cursor:pointer;font-family:inherit;width:100%">
+              <button id="sn-open-settings-btn" style="padding:11px 24px;background:#FF5A1F;color:#14161A;border-radius:10px;font-size:14px;font-weight:600;border:none;cursor:pointer;font-family:inherit;width:100%">
                 Open Settings →
               </button>
             </div>
-            <div style="font-size:11px;color:rgba(240,238,234,.3)">Takes 30 seconds to set up</div>
+            <div style="font-size:12px;color:#6B6F76">Takes 30 seconds to set up</div>
           </div>
         `;
         document.getElementById('sn-open-settings-btn')?.addEventListener('click', () => {
@@ -221,12 +221,12 @@
         const firstUrl = regProfiles.find(p => p && p.url)?.url || 'https://www.upwork.com/freelancers/me';
         document.getElementById('sn-body').innerHTML = `
           <div style="padding:32px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px">
-            <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,rgba(52,211,153,.12),rgba(52,211,153,.04));border:1px solid rgba(52,211,153,.2);display:flex;align-items:center;justify-content:center;font-size:26px">🔄</div>
-            <div style="font-size:15px;font-weight:700;color:#f0eeea">Visit your profile to sync</div>
-            <div style="font-size:12px;color:rgba(240,238,234,.5);line-height:1.8;max-width:300px">
-              Your profile URL is saved. <strong style="color:#f0eeea">Open it once</strong> and Snag AI will read your skills, tier, and stats automatically.
+            <div style="width:52px;height:52px;border-radius:14px;background:#F2F1EC;border:1px solid #E6E4DE;display:flex;align-items:center;justify-content:center;font-size:24px">🔄</div>
+            <div style="font-size:17px;font-weight:700;letter-spacing:-.01em;color:#14161A">Visit your profile to sync</div>
+            <div style="font-size:13px;color:#6B6F76;line-height:1.7;max-width:320px">
+              Your profile URL is saved. <strong style="color:#14161A;font-weight:600">Open it once</strong> and Snag AI will read your skills, tier, and stats automatically.
             </div>
-            <button id="sn-open-profile-btn" style="padding:11px 24px;background:#c9a84c;color:#0d1120;border-radius:9px;font-size:13px;font-weight:700;border:none;cursor:pointer;font-family:inherit;width:100%;max-width:240px">
+            <button id="sn-open-profile-btn" style="padding:11px 24px;background:#FF5A1F;color:#14161A;border-radius:10px;font-size:14px;font-weight:600;border:none;cursor:pointer;font-family:inherit;width:100%;max-width:240px">
               Open my Upwork profile →
             </button>
           </div>

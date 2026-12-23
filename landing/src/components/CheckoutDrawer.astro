@@ -1,0 +1,21 @@
+---
+// Checkout, sliding in from the right. Behaviour in scripts/checkout.js.
+---
+<div id="checkout-backdrop" data-checkout-close></div>
+<aside id="checkout-drawer" aria-label="Checkout">
+  <div class="co-head">
+    <div class="co-brand">
+      <img class="mark" src="/assets/logo.svg" alt="">
+      <span>Snag AI</span>
+      <span id="checkout-plan-label"></span>
+    </div>
+    <button class="co-close" data-checkout-close aria-label="Close checkout">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+    </button>
+  </div>
+  <div class="co-note">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3.5L21.5 20H2.5L12 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path><path d="M12 10V14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path><circle cx="12" cy="17" r="1" fill="currentColor"></circle></svg>
+    <span><strong>Use the correct email.</strong> This same email unlocks your plan in the extension.</span>
+  </div>
+  <div class="paddle-checkout-frame"></div>
+</aside>

@@ -5,18 +5,15 @@ import { fmtDate, daysUntil, showSaved } from './helpers.js';
 import { showConfirm } from './confirm-modal.js';
 
 const MANAGE_BILLING_ICON = `<svg class="bc-manage-icon" width="16" height="12" viewBox="0 0 24 18" fill="none">
-  <defs><linearGradient id="bc-manage-grad" x1="0" y1="0" x2="24" y2="18" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#ec4899"/>
-  </linearGradient></defs>
-  <rect x="0.5" y="0.5" width="23" height="17" rx="3" fill="url(#bc-manage-grad)"/>
-  <rect x="0.5" y="5" width="23" height="3" fill="rgba(255,255,255,.3)"/>
+  <rect x="1" y="1" width="22" height="16" rx="3" stroke="currentColor" stroke-width="1.8"/>
+  <rect x="1" y="5" width="22" height="3" fill="currentColor"/>
 </svg>`;
 const MANAGE_BILLING_LABEL = `${MANAGE_BILLING_ICON} Manage billing`;
 
 const CHECKOUT_BADGE_STYLES = {
-  starter: { color: '#5EEAD4', background: 'rgba(94,234,212,0.14)' },
-  pro:     { color: '#C084FC', background: 'rgba(168,85,247,0.16)' },
-  agency:  { color: '#F5A9C7', background: 'rgba(236,72,153,0.14)' }
+  starter: { color: '#8A2A0B', background: '#FFE9DF' },
+  pro:     { color: '#8A2A0B', background: '#FFE9DF' },
+  agency:  { color: '#8A2A0B', background: '#FFE9DF' }
 };
 
 export async function openCheckout(plan) {
@@ -212,7 +209,7 @@ export function updatePlanUI(plan, used, quota, billing = {}, auditInfo = {}, jo
   const resetEl = document.getElementById('ud-reset-date');
   if (resetEl) {
     resetEl.textContent = resetTxt;
-    resetEl.style.color = (billing.subscriptionStatus === 'canceling') ? '#facc15' : 'inherit';
+    resetEl.style.color = (billing.subscriptionStatus === 'canceling') ? '#865B1A' : 'inherit';
   }
   const jaResetEl = document.getElementById('ud-jobaudits-reset-date');
   if (jaResetEl) jaResetEl.textContent = resetTxt;

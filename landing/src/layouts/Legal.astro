@@ -1,0 +1,27 @@
+---
+// Privacy, terms and refund: a title, "On this page", and the text.
+import Site from './Site.astro';
+const { title, description, path, updated, toc } = Astro.props;
+---
+<Site title={`${title} | Snag AI`} description={description} path={path}>
+<section class="page-hero">
+  <div class="wrap">
+    <div class="kicker">Legal</div>
+    <h1>{title}</h1>
+    <p class="meta-line">{updated}</p>
+  </div>
+</section>
+
+<div class="wrap doc-grid">
+  <nav class="toc" aria-label="On this page">
+    <div class="lbl">On this page</div>
+    {toc.map(([id, name]) => <a href={`#${id}`}>{name}</a>)}
+  </nav>
+  <article class="doc">
+    <slot />
+  </article>
+</div>
+</Site>
+<script>
+  import '../scripts/toc.js';
+</script>

@@ -1,0 +1,45 @@
+---
+// Every page: head, header, footer, styles and the scripts all pages share.
+import '../styles/main.css';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import Icons from '../components/Icons.astro';
+import { SITE_URL } from '../data/site.js';
+
+const { title, description, path, home = false, hidden = false, mainClass } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{title}</title>
+{description && <meta name="description" content={description}>}
+<meta name="robots" content={hidden ? 'noindex, nofollow' : 'index, follow'}>
+{path && <link rel="canonical" href={SITE_URL + path}>}
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png?v=2">
+<link rel="apple-touch-icon" href="/assets/logo-square.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<slot name="head" />
+</head>
+<body class="bx">
+<a class="sr-only skip" href="#main">Skip to content</a>
+<Icons />
+<slot name="top" />
+<Header home={home} />
+
+<main id="main" class={mainClass}>
+<slot />
+</main>
+
+<Footer home={home} />
+<slot name="after" />
+<script>
+  import '../scripts/site.js';
+</script>
+</body>
+</html>

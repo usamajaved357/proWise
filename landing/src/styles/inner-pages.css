@@ -1,0 +1,69 @@
+/* ── Header: Features menu (dropdown) and mobile menu ───────────────────── */
+/* ── Live reviews (rendered by the reviews script) ──────────────────────── */
+.bx .input { flex: 1; min-width: 0; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 15px; outline: none; }
+.bx .input:focus { border-color: var(--pri); box-shadow: 0 0 0 4px rgba(91,91,247,.15); }
+/* ── Inner pages (legal, write a review) ────────────────────────────────── */
+.bx .page-hero { position: relative; overflow: hidden; margin-top: -72px; padding: 150px 0 52px; border-bottom: 1px solid var(--line);
+  background: radial-gradient(700px 360px at 10% 0%, rgba(99,102,241,.12), transparent 70%), radial-gradient(700px 360px at 92% 0%, rgba(106,92,255,.1), transparent 70%), #fff; }
+.bx .page-hero::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(16,24,40,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(16,24,40,.045) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: radial-gradient(ellipse 70% 80% at 30% 0%, #000 20%, transparent 75%); mask-image: radial-gradient(ellipse 70% 80% at 30% 0%, #000 20%, transparent 75%); pointer-events: none; }
+.bx .page-hero > * { position: relative; }
+.bx .page-hero h1 { margin-top: 20px; font-size: clamp(34px, 4.2vw, 52px); line-height: 1.1; letter-spacing: -.03em; font-weight: 600; }
+.bx .page-hero .meta-line { margin-top: 14px; font-size: 16px; color: var(--ink3); }
+.bx .doc-grid > * { min-width: 0; }
+.bx .doc-grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 72px; padding-top: 56px; padding-bottom: 112px; align-items: start; }
+.bx .toc { position: sticky; top: 104px; display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 130px); overflow-y: auto; }
+.bx .toc .lbl { padding: 0 12px; margin-bottom: 10px; }
+.bx .toc a { font-size: 14px; line-height: 1.4; color: var(--ink3); padding: 8px 12px; border-radius: 8px; border-left: 2px solid transparent; transition: color .15s, background .15s; }
+.bx .toc a:hover { color: var(--ink); background: var(--paper2); }
+.bx .toc a.on { color: var(--priText); background: var(--priSoft); border-left-color: var(--pri); font-weight: 600; }
+.bx .doc { max-width: 760px; }
+.bx .doc .note { background: var(--priTint); border: 1px solid var(--priLine); border-radius: 14px; padding: 18px 20px; font-size: 15.5px; line-height: 1.7; color: var(--ink2); margin-bottom: 44px; }
+.bx .doc h2 { font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -.02em; color: var(--ink); margin: 48px 0 14px; scroll-margin-top: 110px; }
+.bx .doc h2:first-of-type { margin-top: 0; }
+.bx .doc p { font-size: 16px; line-height: 1.75; color: var(--ink2); margin: 0 0 14px; }
+.bx .doc ul { list-style: disc; padding-left: 22px; margin: 0 0 16px; }
+.bx .doc li { font-size: 16px; line-height: 1.7; color: var(--ink2); margin: 0 0 8px; padding-left: 4px; }
+.bx .doc li::marker { color: var(--pri); }
+.bx .doc strong { color: var(--ink); font-weight: 600; }
+.bx .doc a { color: var(--pri); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.bx .doc a:hover { color: var(--pri2); }
+.bx .doc code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: .88em; background: var(--paper2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: var(--ink); }
+/* Write a review */
+.bx .rv-wrap { position: relative; overflow: hidden; margin-top: -72px; min-height: 100vh; padding: 150px 20px 112px; display: flex; align-items: flex-start; justify-content: center;
+  background: radial-gradient(700px 420px at 10% 0%, rgba(99,102,241,.12), transparent 70%), radial-gradient(700px 420px at 92% 10%, rgba(106,92,255,.1), transparent 70%), var(--paper2); }
+.bx .rv-card { width: 100%; max-width: 500px; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 36px; text-align: center; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 24px 60px -28px rgba(30,40,90,.35); }
+.bx .rv-card .kicker { margin: 0 auto 18px; }
+.bx .rv-card h1 { font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -.025em; margin: 0 0 8px; }
+.bx .rv-card p { font-size: 15px; line-height: 1.6; color: var(--ink3); margin: 0 0 22px; }
+.bx .rv-ic { width: 52px; height: 52px; border-radius: 99px; display: grid; place-items: center; margin: 0 auto 18px; }
+.bx .rv-ic.ok { background: #E4F6EE; color: var(--ok); }
+.bx .rv-ic.bad { background: #FBE6E3; color: var(--bad); }
+.bx .rv-stars { display: flex; justify-content: center; gap: 4px; margin-bottom: 20px; }
+.bx .star-btn { padding: 4px; border-radius: 8px; }
+.bx .star-btn svg { transition: transform .12s ease; }
+.bx .star-btn:hover svg { transform: scale(1.12); }
+.bx .rv-row { display: flex; gap: 10px; margin-bottom: 10px; }
+.bx .rv-card .input, .bx .rv-card textarea.input { width: 100%; text-align: left; }
+.bx .rv-card textarea.input { height: auto; min-height: 120px; padding: 12px 14px; resize: vertical; line-height: 1.5; margin-bottom: 10px; display: block; }
+.bx .rv-err { display: none; font-size: 13.5px; color: var(--badText); text-align: left; margin-bottom: 10px; }
+.bx .rv-card .btn-block { width: 100%; }
+.bx .rv-loading { font-size: 14px; color: var(--ink3); }
+.bx .rv-store { display: flex; flex-direction: column; gap: 6px; padding: 16px; margin-bottom: 10px; border-radius: 14px; background: var(--priTint); border: 1px solid var(--priLine); text-align: center; }
+.bx .rv-store b { font-size: 15px; }
+.bx .rv-store span { font-size: 14px; color: var(--ink3); margin-bottom: 6px; }
+@media (max-width: 900px) {
+  .bx .doc-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 36px; }
+  .bx .toc { position: static; max-height: none; flex-direction: row; flex-wrap: nowrap; gap: 6px; overflow-x: auto; margin: 0; padding: 0 0 6px; scrollbar-width: none; min-width: 0; }
+  .bx .toc::-webkit-scrollbar { display: none; }
+  .bx .toc a { flex: 0 0 auto; white-space: nowrap; }
+  .bx .toc .lbl { display: none; }
+  .bx .toc a { border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font-size: 13px; }
+  .bx .toc a.on { border-color: var(--priLine); }
+}
+@media (max-width: 560px) {
+  .bx .page-hero { padding: 120px 0 36px; }
+  .bx .rv-wrap { padding: 120px 14px 80px; }
+  .bx .rv-card { padding: 28px 20px; }
+  .bx .rv-row { flex-direction: column; }
+  .bx .rv-row .input { flex: none; }
+}

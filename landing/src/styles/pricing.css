@@ -1,0 +1,50 @@
+/* PRICING */
+.bx .pricing { padding: 104px 0; }
+.bx .pricing .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; margin-bottom: 42px; }
+.bx .pricing .head .h2 { margin-top: 18px; }
+.bx .pricing .head p { max-width: 380px; font-size: 18px; line-height: 1.55; color: var(--ink3); text-wrap: pretty; }
+.bx .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.bx .plan { display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: #fff; border: 1px solid #DDDFEC; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 18px 34px -24px rgba(30,32,90,.35); }
+/* Pro stands taller; the extra height sits outside so every line matches its neighbours */
+.bx .plan.pro { margin: -14px 0; border-color: var(--pri); box-shadow: 0 0 0 1px var(--pri), 0 30px 50px -26px rgba(50,48,160,.55); }
+.bx .pl-top { padding: 20px 24px 18px; background: #F8F8FF; border-bottom: 1px solid #E6E8F1; }
+.bx .plan.pro .pl-top { padding-top: 34px; background: linear-gradient(180deg, #ECEBFF, #F6F5FF); border-bottom-color: var(--priLine); }
+.bx .plan .nm { display: flex; align-items: center; justify-content: space-between; height: 28px; font-size: 19px; font-weight: 600; letter-spacing: -.025em; color: var(--ink); }
+.bx .plan .pop { height: 28px; padding: 0 11px; border-radius: 8px; background: var(--pri); color: #fff; font-size: 13px; font-weight: 600; letter-spacing: -.005em; line-height: 28px; }
+.bx .plan .price { margin-top: 8px; font-size: 50px; font-weight: 600; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.bx .plan .price small { font-size: 17px; letter-spacing: -.01em; font-weight: 500; color: var(--ink3); }
+.bx .pl-quota { padding: 18px 24px 0; }
+.bx .pl-quota p { font-size: 15px; line-height: 24px; color: var(--ink2); }
+.bx .pl-quota b { font-size: 19px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.bx .pl-quota .meter { margin-top: 9px; }
+.bx .pl-quota > span { display: block; margin-top: 8px; font-size: 13.5px; line-height: 18px; color: var(--ink3); }
+.bx .plan ul { flex: 1; display: flex; flex-direction: column; gap: 8px; margin: 15px 24px 0; padding-top: 15px; border-top: 1px solid #ECEDF4; }
+.bx .plan li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; font-weight: 500; line-height: 22px; color: var(--ink2); }
+.bx .plan li svg { width: 17px; height: 17px; flex: 0 0 17px; margin-top: 2.5px; color: var(--pri); }
+.bx .plan li.no { font-weight: 400; color: #6B7280; }
+.bx .plan li.no svg { width: 13px; height: 13px; flex-basis: 13px; margin: 4.5px 2px 0; color: #B4BAC8; }
+.bx .plan .btn { align-self: stretch; height: 46px; margin: 20px 24px 22px; font-size: 15.5px; }
+.bx .plan.pro .btn { margin-bottom: 36px; }
+.bx .plans-note { text-align: center; margin-top: 27px; font-size: 14.5px; font-weight: 500; color: var(--ink3); }
+/* the allowance bars fill once, the first time they are seen (home.js) */
+.bx .plans.wait .meter i { transform: translateX(-101%); }
+.bx .plans.play .meter i { animation: vcFill calc(0.8 * var(--T)) var(--ease) backwards; }
+.bx .plans.play .plan:nth-child(2) .meter i { animation-delay: calc(0.1 * var(--T)); }
+.bx .plans.play .plan:nth-child(3) .meter i { animation-delay: calc(0.2 * var(--T)); }
+@media (max-width: 760px) {
+  .bx .plans { grid-template-columns: minmax(0, 1fr); }
+  .bx .plan.pro { margin: 0; } .bx .plan.pro .pl-top { padding-top: 20px; } .bx .plan.pro .btn { margin-bottom: 22px; }
+  .bx .pricing .head { flex-direction: column; align-items: flex-start; }
+  .bx .pricing { padding: 90px 0; }
+}
+.bx .plan:not(.pro) { transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s; }
+.bx .plan:not(.pro):hover { transform: translateY(-3px); box-shadow: 0 18px 40px -22px rgba(30,40,90,.35); border-color: var(--priLine); }
+@media (prefers-reduced-motion: reduce) {
+  .bx .plan { transition: none; }
+  .bx .plan:not(.pro):hover { transform: none; }
+}
+/* plans: one column until there is room for three */
+@media (min-width: 761px) and (max-width: 960px) {
+  .bx .plans { gap: 10px; } .bx .pl-top, .bx .pl-quota { padding-left: 16px; padding-right: 16px; } .bx .plan ul { margin-left: 16px; margin-right: 16px; } .bx .plan .btn { margin-left: 16px; margin-right: 16px; }
+  .bx .plan .price { font-size: 42px; } .bx .plan .pop { padding: 0 8px; font-size: 12px; } .bx .plan li, .bx .pl-quota p { font-size: 14px; }
+}

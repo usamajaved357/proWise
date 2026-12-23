@@ -202,13 +202,14 @@ window.SnagAI.calcWinProbability = function(jobStats, profile, filters) {
 
   const combined = Math.round((probScore * 0.6) + (matchScore * 0.4));
   let verdict, verdictColor;
-  if      (combined >= 70) { verdict = 'Strong';    verdictColor = '#34d399'; }
-  else if (combined >= 50) { verdict = 'Good';      verdictColor = '#c9a84c'; }
-  else if (combined >= 30) { verdict = 'Possible';  verdictColor = '#f59e0b'; }
-  else                     { verdict = 'Long shot'; verdictColor = '#f87171'; }
+  // Presentation colours (Signal status palette: success / warn / danger)
+  if      (combined >= 70) { verdict = 'Strong';    verdictColor = '#1F9D63'; }
+  else if (combined >= 50) { verdict = 'Good';      verdictColor = '#1F9D63'; }
+  else if (combined >= 30) { verdict = 'Possible';  verdictColor = '#B7791F'; }
+  else                     { verdict = 'Long shot'; verdictColor = '#D93A2B'; }
 
-  const probColor  = probScore  >= 60 ? '#34d399' : probScore  >= 40 ? '#c9a84c' : '#f87171';
-  const matchColor = matchScore >= 60 ? '#34d399' : matchScore >= 40 ? '#c9a84c' : '#f87171';
+  const probColor  = probScore  >= 60 ? '#1F9D63' : probScore  >= 40 ? '#B7791F' : '#D93A2B';
+  const matchColor = matchScore >= 60 ? '#1F9D63' : matchScore >= 40 ? '#B7791F' : '#D93A2B';
 
   // ── Risk items — uses user-defined filter thresholds with safe defaults ───────
   const flt          = (filters && typeof filters === 'object') ? filters : {};

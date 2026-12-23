@@ -15,7 +15,7 @@
     if (!toast) {
       toast = document.createElement('div');
       toast.id = 'sn-toast';
-      toast.className = 'sn-toast';
+      toast.className = 'sn-toast sn-theme';
       document.body.appendChild(toast);
     }
     toast.textContent = msg;
@@ -132,6 +132,7 @@
 
     const icon = document.createElement('button');
     icon.id = 'sn-cl-icon';
+    icon.className = 'sn-theme';
     icon.setAttribute('data-tip', 'Write cover letter with Snag AI');
     icon.innerHTML = `
       <img class="sn-cl-svg" src="${LOGO_URL}" width="26" height="26" alt="">
@@ -185,6 +186,7 @@
     // Floating button
     const btn = document.createElement('button');
     btn.id = 'sn-pp-btn';
+    btn.className = 'sn-theme';
     btn.title = 'Snag AI — Write cover letter';
     btn.innerHTML = LOGO_SVG + '<span class="sn-email-badge">!</span>';
     const clFieldNow = getCLField();
@@ -193,6 +195,7 @@
     // Chat box
     const box = document.createElement('div');
     box.id = 'sn-pp-box';
+    box.className = 'sn-theme';
     box.innerHTML = `
       <div class="sn-pp-head">
         <div class="sn-pp-head-logo">${LOGO_SM}</div>
@@ -200,7 +203,7 @@
           <div class="sn-pp-head-name">Snag AI</div>
           <div class="sn-pp-head-sub">Cover letter writer</div>
         </div>
-        <button class="sn-pp-head-close" id="sn-pp-close">✕</button>
+        <button class="sn-pp-head-close" id="sn-pp-close" title="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
       </div>
       <div class="sn-pp-status-bar">
         <div class="sn-pp-status-dot ${hasJob ? '' : 'warn'}" id="sn-pp-dot"></div>
@@ -217,9 +220,9 @@
         <div class="sn-pp-compose-wrap">
           <textarea class="sn-pp-input" id="sn-pp-input" placeholder="Shorter, add GitHub, more confident…" rows="1"></textarea>
           <button class="sn-pp-send" id="sn-pp-write" title="Generate cover letter">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-              <path d="M22 2L11 13" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <path d="M12 19V5" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M5 12l7-7 7 7" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </button>
         </div>

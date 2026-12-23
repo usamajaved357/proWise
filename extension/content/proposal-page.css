@@ -1,13 +1,56 @@
-/* ── Snag AI — Proposal Page Chat Bot ─────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────────────────
+   Snag AI · proposal page chat bot · "Signal" theme
+   Tokens from shared/signal-tokens.css via .sn-theme on each injected root.
+   Every selector is #sn-… / .sn-… prefixed; nothing touches Upwork's :root.
+   ───────────────────────────────────────────────────────────────────────── */
 
-/* Floating trigger button */
+@font-face {
+  font-family: 'Inter';
+  src: url('chrome-extension://__MSG_@@extension_id__/fonts/Inter-var.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Token fallback on the injected roots themselves */
+#sn-pp-btn, #sn-pp-box, #sn-cl-icon, #sn-toast {
+  --bg: #FAFAF7; --surface: #FFFFFF; --surface-muted: #F2F1EC; --border: #E6E4DE;
+  --ink: #14161A; --ink-2: #6B6F76;
+  --accent: #FF5A1F; --accent-hover: #E8481A; --accent-soft: #FFE9DF; --accent-text: #8A2A0B;
+  --success: #1F9D63; --danger: #D93A2B; --warn: #B7791F;
+  --radius: 10px; --radius-card: 14px; --radius-pill: 999px;
+  --shadow: 0 1px 2px rgba(20,22,26,.06), 0 4px 16px rgba(20,22,26,.06);
+  --font: 'Inter', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --sn-chip-hover: #FFDCCB;
+}
+
+/* Defensive resets on injected roots */
+#sn-pp-btn, #sn-pp-box, #sn-cl-icon, #sn-toast {
+  font-family: var(--font);
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+#sn-pp-box *, #sn-pp-box *::before, #sn-pp-box *::after { box-sizing: border-box; }
+#sn-pp-box button, #sn-pp-box textarea { font-family: inherit; letter-spacing: normal; text-transform: none; }
+
+/* Visible focus — 2px accent ring */
+#sn-pp-btn:focus-visible, #sn-cl-icon:focus-visible, #sn-pp-box :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Floating trigger button ────────────────────────────────────────────── */
 #sn-pp-btn {
   position: fixed;
   bottom: 28px;
   right: 28px;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   background: transparent;
   border: none;
   padding: 0;
@@ -16,41 +59,38 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 4px 14px rgba(0,0,0,.4));
+  filter: drop-shadow(0 1px 2px rgba(20,22,26,.12)) drop-shadow(0 6px 14px rgba(20,22,26,.16));
   transition: transform .25s cubic-bezier(.4,0,.2,1), opacity .2s ease, filter .2s;
   transform-origin: bottom right;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
-#sn-pp-btn:hover { transform: translateY(-2px); filter: drop-shadow(0 6px 18px rgba(0,0,0,.5)); }
+#sn-pp-btn:hover { transform: translateY(-2px); filter: drop-shadow(0 2px 3px rgba(20,22,26,.14)) drop-shadow(0 10px 20px rgba(20,22,26,.18)); }
 #sn-pp-btn.sn-pp-hidden,
 #sn-pp-btn.sn-pp-locked {
   transform: scale(0) !important;
   opacity: 0;
   pointer-events: none;
 }
-#sn-pp-btn.sn-pp-loading { animation: sn-pp-pulse 1.2s ease-in-out infinite; cursor: default; }
-@keyframes sn-pp-pulse { 0%,100%{box-shadow:0 4px 20px rgba(99,102,241,.45),0 0 0 1px rgba(99,102,241,.3)} 50%{box-shadow:0 4px 28px rgba(99,102,241,.7),0 0 0 3px rgba(99,102,241,.4)} }
+#sn-pp-btn.sn-pp-loading { cursor: default; }
 
 @keyframes sn-pp-spin { to { transform: rotate(360deg); } }
-/* Loading state rotates the logo itself instead of swapping to a plain ring */
+/* Loading state rotates the logo itself */
 #sn-pp-btn.sn-pp-loading .sn-pp-icon { animation: sn-pp-spin .9s linear infinite; }
 .sn-pp-icon {
-  width: 42px !important; height: 42px !important;
-  border-radius: 50% !important;
-  overflow: hidden !important;
-  object-fit: cover !important;
+  width: 44px !important; height: 44px !important;
+  border-radius: 24% !important;
+  object-fit: contain !important;
   display: block !important;
   box-sizing: border-box !important;
 }
 
-/* In-field icon — circle, bottom-right inside the textarea */
+/* ── In-field icon — bottom-right inside the cover letter textarea ──────── */
 #sn-cl-icon {
   position: absolute;
   bottom: 10px;
   right: 10px;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: 8px;
   background: transparent;
   border: none;
   padding: 0;
@@ -59,137 +99,150 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(0 2px 6px rgba(0,0,0,.4));
+  filter: drop-shadow(0 1px 3px rgba(20,22,26,.18));
   transition: filter .2s, transform .15s;
 }
-#sn-cl-icon:hover { transform: scale(1.1); filter: drop-shadow(0 3px 9px rgba(0,0,0,.5)); }
+#sn-cl-icon:hover { transform: scale(1.08); filter: drop-shadow(0 3px 8px rgba(20,22,26,.2)); }
 
 #sn-cl-icon .sn-cl-svg {
   flex-shrink: 0;
-  width: 22px !important; height: 22px !important;
-  border-radius: 50% !important;
-  overflow: hidden !important;
-  object-fit: cover !important;
+  width: 24px !important; height: 24px !important;
+  border-radius: 24% !important;
+  object-fit: contain !important;
   display: block !important;
   box-sizing: border-box !important;
 }
 #sn-cl-icon .sn-cl-label { display: none; }
 
-/* Loading state rotates the logo itself instead of swapping to a plain ring */
 #sn-cl-icon.sn-cl-spinning { cursor: default; }
 #sn-cl-icon.sn-cl-spinning .sn-cl-svg { animation: sn-pp-spin .9s linear infinite; }
 
-#sn-cl-icon.sn-cl-done { filter: drop-shadow(0 2px 8px rgba(5,150,105,.6)); }
-/* One-time use — hide once the field has content, instead of just tinting green */
+/* Done: small success status dot instead of a coloured glow */
+#sn-cl-icon.sn-cl-done::after,
+#sn-pp-btn.sn-pp-done::after {
+  content: '';
+  position: absolute; top: -2px; right: -2px;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--success);
+  border: 2px solid var(--surface);
+}
+#sn-pp-btn.sn-pp-done::after { top: 0; right: 0; width: 10px; height: 10px; }
+/* One-time use — hide once the field has content */
 #sn-cl-icon.sn-cl-filled { transform: scale(0); opacity: 0; pointer-events: none; }
 
 #sn-cl-icon::before {
   content: attr(data-tip);
   position: absolute;
-  bottom: calc(100% + 7px);
+  bottom: calc(100% + 8px);
   right: 0;
-  background: #0d1120;
-  color: #f0eeea;
-  font-size: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
   font-weight: 500;
+  line-height: 1.4;
   white-space: nowrap;
-  padding: 5px 10px;
-  border-radius: 7px;
-  border: 1px solid rgba(99,102,241,.3);
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
   pointer-events: none;
   opacity: 0;
   transform: translateY(3px);
   transition: opacity .15s, transform .15s;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 #sn-cl-icon:hover::before { opacity: 1; transform: translateY(0); }
 
-/* Email-not-ready state — red badge + red tint on both buttons */
+/* ── Email-not-ready state — small danger badge on both buttons ─────────── */
 .sn-email-badge {
   position: absolute;
-  top: -3px;
-  right: -3px;
-  width: 15px;
-  height: 15px;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: #ef4444;
+  background: var(--danger);
   color: #fff;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   display: none;
   align-items: center;
   justify-content: center;
-  border: 2px solid #0d1120;
+  border: 2px solid var(--surface);
   line-height: 1;
   pointer-events: none;
   z-index: 2;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font);
 }
 .sn-needs-email .sn-email-badge { display: flex; }
-#sn-pp-btn.sn-needs-email { filter: drop-shadow(0 4px 14px rgba(239,68,68,.6)); }
-#sn-pp-btn.sn-needs-email:hover { filter: drop-shadow(0 6px 18px rgba(239,68,68,.7)); }
-#sn-cl-icon.sn-needs-email { filter: drop-shadow(0 2px 8px rgba(239,68,68,.6)); }
 
-/* Toast — shown when clicking either button while email isn't ready */
+/* ── Toast — shown when clicking either button while email isn't ready ──── */
 .sn-toast {
   position: fixed;
   bottom: 96px;
   right: 28px;
-  max-width: 260px;
-  background: #1a0e0e;
-  border: 1px solid rgba(239,68,68,.4);
-  color: #fecaca;
-  font-size: 12.5px;
+  max-width: 280px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 13px;
   line-height: 1.5;
   padding: 10px 14px;
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
   z-index: 2147483647;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   opacity: 0;
   transform: translateY(6px);
   transition: opacity .18s, transform .18s;
   pointer-events: none;
 }
+.sn-toast::before {
+  content: '';
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--danger);
+  flex-shrink: 0; margin-top: 7px;
+}
 .sn-toast.sn-toast-show { opacity: 1; transform: translateY(0); }
 
 @keyframes sn-pop-open {
-  0%   { transform: scale(0.5);  opacity: 0; }
-  60%  { transform: scale(1.04); opacity: 1; }
-  80%  { transform: scale(0.98); }
+  0%   { transform: scale(0.6) translateY(8px); opacity: 0; }
+  70%  { transform: scale(1.01); opacity: 1; }
   100% { transform: scale(1);    opacity: 1; }
 }
 
 @keyframes sn-pop-close {
   0%   { transform: scale(1);   opacity: 1; }
-  100% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(0.6); opacity: 0; }
 }
 
-/* Chat box */
+/* ── Chat box ───────────────────────────────────────────────────────────── */
 #sn-pp-box {
   position: fixed;
   bottom: 28px;
   right: 28px;
-  width: 320px;
-  background: #0d1120;
-  border: 1px solid rgba(99,102,241,.35);
-  border-radius: 18px;
+  width: 328px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   z-index: 2147483647;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  color: #f0eeea;
-  box-shadow: 0 12px 40px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.04);
+  color: var(--ink);
+  font-size: 14px;
+  box-shadow: 0 1px 2px rgba(20,22,26,.06), 0 12px 32px rgba(20,22,26,.12);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   visibility: hidden;
   pointer-events: none;
-  transform: scale(0.5);
+  transform: scale(0.6);
   transform-origin: bottom right;
   opacity: 0;
 }
 #sn-pp-box.sn-pp-opening {
   visibility: visible;
   pointer-events: none;
-  animation: sn-pop-open .3s cubic-bezier(.34, 1.56, .64, 1) forwards;
+  animation: sn-pop-open .3s cubic-bezier(.34, 1.3, .64, 1) forwards;
 }
 #sn-pp-box.sn-pp-open {
   visibility: visible;
@@ -207,101 +260,97 @@
 .sn-pp-head {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 12px 14px 10px;
-  border-bottom: 1px solid rgba(255,255,255,.06);
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-bottom: 1px solid var(--border);
 }
 .sn-pp-head-logo {
   width: 28px; height: 28px;
-  background: transparent;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
 .sn-pp-head-logo img {
   width: 28px !important; height: 28px !important;
-  border-radius: 50% !important;
-  overflow: hidden !important;
-  object-fit: cover !important;
+  border-radius: 24% !important;
+  object-fit: contain !important;
   display: block !important;
   box-sizing: border-box !important;
 }
-.sn-pp-head-text { flex: 1; }
-.sn-pp-head-name { font-size: 12px; font-weight: 700; letter-spacing: -.01em; }
-.sn-pp-head-sub  { font-size: 10px; color: rgba(240,238,234,.4); margin-top: 1px; }
+.sn-pp-head-text { flex: 1; min-width: 0; }
+.sn-pp-head-name { font-size: 14px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); line-height: 1.3; }
+.sn-pp-head-sub  { font-size: 12px; color: var(--ink-2); margin-top: 1px; line-height: 1.3; }
 .sn-pp-head-close {
-  width: 24px; height: 24px;
+  width: 28px; height: 28px;
   border-radius: 50%;
-  background: rgba(255,255,255,.06);
-  border: none; cursor: pointer;
+  background: transparent;
+  border: none; cursor: pointer; padding: 0;
   display: flex; align-items: center; justify-content: center;
-  font-size: 11px; color: rgba(240,238,234,.5);
-  transition: background .15s;
+  font-size: 12px; color: var(--ink-2);
+  transition: background .15s, color .15s;
 }
-.sn-pp-head-close:hover { background: rgba(255,255,255,.12); color: #f0eeea; }
+.sn-pp-head-close:hover { background: var(--surface-muted); color: var(--ink); }
 
-/* Status bar */
+/* Status line — small status dot + text */
 .sn-pp-status-bar {
-  padding: 6px 14px;
-  font-size: 10px;
-  color: rgba(240,238,234,.4);
-  border-bottom: 1px solid rgba(255,255,255,.05);
+  padding: 8px 14px;
+  font-size: 12px;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
 .sn-pp-status-dot {
-  width: 5px; height: 5px;
+  width: 7px; height: 7px;
   border-radius: 50%;
-  background: #34d399;
+  background: var(--success);
   flex-shrink: 0;
 }
-.sn-pp-status-dot.warn { background: #fbbf24; }
-.sn-pp-status-dot.err  { background: #f87171; }
+.sn-pp-status-dot.warn { background: var(--warn); }
+.sn-pp-status-dot.err  { background: var(--danger); }
 
-/* Quick chips */
+/* Command chips — accent-soft pills */
 .sn-pp-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  padding: 10px 12px 6px;
+  gap: 6px;
+  padding: 12px 12px 8px;
 }
 .sn-pp-chip {
-  padding: 4px 11px;
-  background: rgba(99,102,241,.1);
-  border: 1px solid rgba(99,102,241,.25);
-  border-radius: 999px;
-  color: #a5b4fc;
-  font-size: 11px;
+  padding: 5px 12px;
+  background: var(--accent-soft);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--accent-text);
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1.4;
   cursor: pointer;
-  font-family: inherit;
-  transition: all .15s;
+  transition: background .15s;
   white-space: nowrap;
 }
-.sn-pp-chip:hover { background: rgba(99,102,241,.2); border-color: rgba(99,102,241,.45); }
+.sn-pp-chip:hover { background: var(--sn-chip-hover); }
 
 /* Compose row — input + send button inside one container */
 .sn-pp-compose {
-  padding: 8px 10px 12px;
-  border-top: 1px solid rgba(255,255,255,.05);
+  padding: 4px 12px 12px;
 }
 .sn-pp-compose-wrap {
   position: relative;
-  background: rgba(255,255,255,.05);
-  border: 1px solid rgba(255,255,255,.1);
-  border-radius: 14px;
-  transition: border-color .15s;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color .15s, box-shadow .15s;
 }
-.sn-pp-compose-wrap:focus-within { border-color: rgba(99,102,241,.5); }
+.sn-pp-compose-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .sn-pp-input {
   width: 100%;
   /* right padding reserves space for the send button */
-  padding: 10px 46px 10px 14px;
+  padding: 10px 46px 10px 12px;
   background: transparent;
   border: none;
-  color: #f0eeea;
-  font-size: 12px;
-  font-family: inherit;
+  color: var(--ink);
+  font-size: 13px;
   resize: none;
   outline: none;
   line-height: 1.5;
@@ -312,28 +361,25 @@
   box-sizing: border-box;
   display: block;
 }
-.sn-pp-input::placeholder { color: rgba(240,238,234,.28); }
+#sn-pp-box .sn-pp-input:focus-visible { outline: none; }
+.sn-pp-input::placeholder { color: #8A8E95; }
 
-/* Send button — absolute, pinned bottom-right inside the container */
+/* Send button — tangerine circle with a white arrow */
 .sn-pp-send {
   position: absolute;
   bottom: 8px;
   right: 8px;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: #6366f1;
+  background: var(--accent);
   border: none;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(99,102,241,.35);
   transition: background .15s, transform .15s, opacity .15s;
   padding: 0;
 }
-.sn-pp-send:hover:not(:disabled) { background: #4f46e5; transform: scale(1.08); }
-.sn-pp-send:disabled { opacity: .25; cursor: default; }
-
-/* Success flash on floating button */
-#sn-pp-btn.sn-pp-done { filter: drop-shadow(0 4px 14px rgba(5,150,105,.6)); }
+.sn-pp-send:hover:not(:disabled) { background: var(--accent-hover); transform: scale(1.06); }
+.sn-pp-send:disabled { opacity: .4; cursor: default; }

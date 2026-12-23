@@ -1,0 +1,33 @@
+---
+// The three plans. Names, prices and features come from data/plans.js.
+import { PLANS, MAX_LETTERS } from '../../data/plans.js';
+---
+<section class="pricing" id="pricing" aria-labelledby="pricing-h">
+  <div class="wrap">
+    <div class="head">
+      <div><div class="kicker">Pricing</div><h2 class="h2" id="pricing-h">Simple plans. <span class="grad">Cancel anytime.</span></h2></div>
+      <p>Start with Basic. Upgrade when you're winning more work than you can write for.</p>
+    </div>
+    <div class="plans">
+      {PLANS.map((plan) => (
+        <div class={plan.popular ? 'plan pro' : 'plan'}>
+          <div class="pl-top">
+            <div class="nm">{plan.name}{plan.popular && <span class="pop">Most popular</span>}</div>
+            <div class="price">${plan.price}<small> /mo</small></div>
+          </div>
+          <div class="pl-quota">
+            <p><b data-count={plan.letters}>{plan.letters}</b> AI-written cover letters / month</p>
+            <div class="meter" aria-hidden="true"><i style={`width: ${+((plan.letters / MAX_LETTERS) * 100).toFixed(2)}%`}></i></div>
+            <span>1 free revision each</span>
+          </div>
+          <ul>
+            {plan.features.map((text) => <li><svg aria-hidden="true"><use href="#i-s-ok"></use></svg>{text}</li>)}
+            {plan.missing.map((text) => <li class="no"><svg aria-hidden="true"><use href="#i-x"></use></svg><span><span class="sr-only">Not included: </span>{text}</span></li>)}
+          </ul>
+          <button class={`btn ${plan.popular ? 'btn-primary' : 'btn-ghost'}`} data-checkout={plan.id}>Get {plan.name}</button>
+        </div>
+      ))}
+    </div>
+    <p class="plans-note">Cancel anytime · Instant activation</p>
+  </div>
+</section>

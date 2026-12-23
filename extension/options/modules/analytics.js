@@ -2,9 +2,9 @@
 import { SERVER_URL } from './config.js';
 
 const METRICS = {
-  cover_letters:  { label: 'Cover letters',  singular: 'cover letter',  color: '#2dd4bf' },
-  job_audits:     { label: 'Job audits',     singular: 'job audit',     color: '#6366f1' },
-  profile_audits: { label: 'Profile audits', singular: 'profile audit', color: '#ec4899' },
+  cover_letters:  { label: 'Cover letters',  singular: 'cover letter',  color: '#14161A' },
+  job_audits:     { label: 'Job audits',     singular: 'job audit',     color: '#14161A' },
+  profile_audits: { label: 'Profile audits', singular: 'profile audit', color: '#14161A' },
 };
 
 function pluralize(count, meta) {

@@ -1,0 +1,15 @@
+/* ── Rating line above the header ───────────────────────────────────── */
+.bx .topbar { position: relative; z-index: 31; background: #ECEBFF; color: var(--priText); font-size: 13px; font-weight: 500; line-height: 1.3; }
+.bx .topbar-in { max-width: var(--wrap); margin: 0 auto; min-height: 36px; padding: 6px var(--gut); display: flex; align-items: center; gap: 24px; }
+.bx .tb-pt { display: inline-flex; align-items: center; gap: 7px; }
+.bx .tb-pt svg { width: 14px; height: 14px; color: var(--pri); }
+.bx .tb-rate { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.bx .tb-rate svg { width: 15px; height: 15px; color: #F5A524; }
+.bx .tb-rate b { font-weight: 700; }
+.bx .tb-rate b:empty { display: none; }
+.bx .tb-rate:hover span { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 560px) {
+  .bx .topbar { font-size: 12.5px; }
+  .bx .tb-pt { display: none; }
+  .bx .tb-rate { margin: 0 auto; }
+}

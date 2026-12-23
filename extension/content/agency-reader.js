@@ -149,24 +149,26 @@
     const style = document.createElement('style');
     style.id = 'snagai-agency-toolbar-styles';
     style.textContent = `
+      @font-face{font-family:'Inter';src:url('${chrome.runtime.getURL('fonts/Inter-var.woff2')}') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
       @keyframes snagai-a-pulse{0%,100%{opacity:1}50%{opacity:.4}}
       @keyframes snagai-a-spin{to{transform:rotate(360deg)}}
-      #snagai-agency-toolbar,#snagai-agency-add{position:fixed;bottom:28px;right:28px;z-index:2147483646;display:flex;align-items:stretch;background:#111827;border:1px solid rgba(99,102,241,.28);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;transition:transform .2s,box-shadow .2s}
-      #snagai-agency-toolbar:hover,#snagai-agency-add:hover{transform:translateY(-2px);box-shadow:0 12px 36px rgba(0,0,0,.55)}
+      #snagai-agency-toolbar,#snagai-agency-add{--surface:#FFFFFF;--surface-muted:#F2F1EC;--border:#E6E4DE;--ink:#14161A;--ink-2:#6B6F76;--accent:#FF5A1F;--success:#1F9D63;--shadow:0 1px 2px rgba(20,22,26,.06),0 4px 16px rgba(20,22,26,.06);--font:'Inter',ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;position:fixed;bottom:28px;right:28px;z-index:2147483646;display:flex;align-items:stretch;background:var(--surface);border:1px solid var(--border);border-radius:999px;box-shadow:0 1px 2px rgba(20,22,26,.06),0 6px 20px rgba(20,22,26,.1);font-family:var(--font);line-height:1.5;letter-spacing:normal;text-transform:none;box-sizing:border-box;-webkit-font-smoothing:antialiased;transition:transform .2s,box-shadow .2s}
+      #snagai-agency-toolbar *,#snagai-agency-add *{box-sizing:border-box}
+      #snagai-agency-toolbar:hover,#snagai-agency-add:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(20,22,26,.06),0 10px 28px rgba(20,22,26,.12)}
+      #snagai-agency-toolbar button:focus-visible,#snagai-agency-add button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       .snagai-a-btn{display:flex;align-items:center;justify-content:center;background:none;border:none;padding:9px;cursor:pointer;position:relative;transition:background .15s}
-      .snagai-a-btn:hover:not(:disabled){background:rgba(255,255,255,.06)}
+      .snagai-a-btn:hover:not(:disabled){background:var(--surface-muted)}
       .snagai-a-btn:disabled{opacity:.6;cursor:default}
       .snagai-a-btn:first-child{border-radius:999px 0 0 999px}
       .snagai-a-btn:last-child{border-radius:0 999px 999px 0}
-      .snagai-a-icon{width:24px;height:24px;background:#6366f1;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .2s}
-      .snagai-a-div{width:1px;margin:8px 0;background:rgba(255,255,255,.1);flex-shrink:0}
-      .snagai-a-dot{position:absolute;top:6px;right:6px;width:6px;height:6px;background:#34d399;border-radius:50%;border:1.5px solid #111827;animation:snagai-a-pulse 2s ease-in-out infinite}
+      .snagai-a-icon{width:26px;height:26px;background:var(--ink);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .2s}
+      .snagai-a-div{width:1px;margin:8px 0;background:var(--border);flex-shrink:0}
+      .snagai-a-dot{position:absolute;top:5px;right:5px;width:8px;height:8px;background:var(--success);border-radius:50%;border:2px solid var(--surface);animation:snagai-a-pulse 2s ease-in-out infinite}
       .snagai-a-spin-icon{display:inline-block;animation:snagai-a-spin .7s linear infinite}
-      .snagai-a-tip{position:absolute;bottom:calc(100% + 9px);right:0;transform:translateY(4px);background:#1a1f2e;color:#f0eeea;font-size:11px;font-weight:500;line-height:1.3;padding:6px 10px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;box-shadow:0 6px 20px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.08)}
-      .snagai-a-tip::after{content:'';position:absolute;top:100%;right:14px;border:5px solid transparent;border-top-color:#1a1f2e}
+      .snagai-a-tip{position:absolute;bottom:calc(100% + 9px);right:0;transform:translateY(4px);background:var(--surface);color:var(--ink);font-size:12px;font-weight:500;line-height:1.4;padding:6px 10px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;box-shadow:var(--shadow);border:1px solid var(--border)}
       .snagai-a-btn:hover .snagai-a-tip{opacity:1;transform:translateY(0)}
-      #snagai-agency-add-btn{display:flex;align-items:center;gap:8px;background:none;border:none;color:#f0eeea;font-size:12.5px;font-weight:600;padding:11px 18px;cursor:pointer;border-radius:999px;font-family:inherit}
-      #snagai-agency-add-btn:hover:not(:disabled){background:rgba(255,255,255,.06)}
+      #snagai-agency-add-btn{display:flex;align-items:center;gap:8px;background:none;border:none;color:var(--ink);font-size:13px;font-weight:600;padding:11px 18px;cursor:pointer;border-radius:999px;font-family:inherit}
+      #snagai-agency-add-btn:hover:not(:disabled){background:var(--surface-muted)}
       #snagai-agency-add-btn:disabled{opacity:.6;cursor:default}
     `;
     document.head.appendChild(style);
@@ -179,6 +181,7 @@
 
     const wrap = document.createElement('div');
     wrap.id = 'snagai-agency-toolbar';
+    wrap.className = 'sn-theme';
 
     const auditBtn = document.createElement('button');
     auditBtn.id = 'snagai-agency-audit-btn';
@@ -207,10 +210,10 @@
       try {
         await onSync();
         icon.innerHTML = SYNC_ICON_SVG;
-        icon.style.background = '#16a34a';
+        icon.style.background = '#1F9D63';
       } catch(e) {
         icon.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
-        icon.style.background = '#dc2626';
+        icon.style.background = '#D93A2B';
       }
       syncBtn.disabled = false;
     });
@@ -232,51 +235,64 @@
     const s = document.createElement('style');
     s.id = 'snagai-agency-audit-styles';
     s.textContent = `
+      @font-face{font-family:'Inter';src:url('${chrome.runtime.getURL('fonts/Inter-var.woff2')}') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
       @keyframes sn-a-slide-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
       @keyframes snagai-a-spin2{to{transform:rotate(360deg)}}
 
-      #snagai-agency-audit-panel{all:initial;position:fixed!important;top:0!important;right:0!important;width:340px!important;height:100vh!important;background:#0d0d12!important;border-left:1px solid rgba(255,255,255,.08)!important;z-index:2147483647!important;display:flex!important;flex-direction:column!important;animation:sn-a-slide-in .22s ease!important;overflow:hidden!important;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;box-sizing:border-box!important}
-      #snagai-agency-audit-panel *{box-sizing:border-box;font-family:inherit}
+      #snagai-agency-audit-panel{all:initial;--bg:#FAFAF7;--surface:#FFFFFF;--surface-muted:#F2F1EC;--border:#E6E4DE;--ink:#14161A;--ink-2:#6B6F76;--accent:#FF5A1F;--accent-soft:#FFE9DF;--accent-text:#8A2A0B;--success:#1F9D63;--danger:#D93A2B;--warn:#B7791F;--success-soft:#E3F4EC;--warn-soft:#FDF3DC;--danger-soft:#FBE7E4;--sn-success-ink:#146B43;--sn-warn-ink:#8A5A14;--sn-danger-ink:#A8281C;--font:'Inter',ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;position:fixed!important;top:0!important;right:0!important;width:360px!important;height:100vh!important;background:var(--surface)!important;border-left:1px solid var(--border)!important;box-shadow:-4px 0 24px rgba(20,22,26,.06)!important;z-index:2147483647!important;display:flex!important;flex-direction:column!important;animation:sn-a-slide-in .22s ease!important;overflow:hidden!important;font-family:var(--font)!important;font-size:14px!important;line-height:1.5!important;color:var(--ink)!important;-webkit-font-smoothing:antialiased!important;box-sizing:border-box!important}
+      #snagai-agency-audit-panel *{box-sizing:border-box;font-family:inherit;letter-spacing:normal;text-transform:none}
+      #snagai-agency-audit-panel button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-      .sn-hd{display:flex;align-items:center;gap:8px;padding:16px;border-bottom:1px solid rgba(255,255,255,.07);flex-shrink:0}
-      .sn-hd-ico{width:26px;height:26px;background:#6366f1;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-      .sn-hd-lbl{font-size:13px;font-weight:600;color:#f0eeea;flex:1}
-      .sn-hd-export{display:flex;align-items:center;gap:5px;background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.3);color:#a5a8f5;border-radius:999px;padding:5px 10px;font-size:10.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:background .15s,border-color .15s}
-      .sn-hd-export:hover:not(:disabled){background:rgba(99,102,241,.2);border-color:rgba(99,102,241,.45)}
-      .sn-hd-export:disabled{opacity:.35;cursor:default}
-      .sn-hd-export svg{flex-shrink:0}
-      .sn-hd-close{background:none;border:none;color:rgba(255,255,255,.35);font-size:15px;cursor:pointer;line-height:1;padding:2px}
-      .sn-hd-close:hover{color:rgba(255,255,255,.7)}
+      #snagai-agency-audit-panel .sn-hd{display:flex;align-items:center;gap:10px;padding:14px 14px 13px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+      #snagai-agency-audit-panel .sn-hd-ico{width:28px;height:28px;background:transparent;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+      #snagai-agency-audit-panel .sn-hd-ico img{width:28px!important;height:28px!important;border-radius:24%!important;object-fit:contain!important;display:block!important;box-sizing:border-box!important}
+      #snagai-agency-audit-panel .sn-hd-lbl{font-size:14px;font-weight:600;letter-spacing:-.01em;color:var(--ink);flex:1}
+      #snagai-agency-audit-panel .sn-hd-export{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);color:var(--ink);border-radius:10px;padding:5px 10px;font-size:12px;font-weight:600;line-height:1.4;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:background .15s}
+      #snagai-agency-audit-panel .sn-hd-export:hover:not(:disabled){background:var(--surface-muted)}
+      #snagai-agency-audit-panel .sn-hd-export:disabled{opacity:.45;cursor:default}
+      #snagai-agency-audit-panel .sn-hd-export svg{flex-shrink:0}
+      #snagai-agency-audit-panel .sn-hd-close{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;border:none;color:var(--ink-2);font-size:12px;cursor:pointer;line-height:1;padding:0;transition:background .15s,color .15s}
+      #snagai-agency-audit-panel .sn-hd-close:hover{background:var(--surface-muted);color:var(--ink)}
 
-      .sn-bd{flex:1;overflow-y:auto;padding-bottom:40px}
-      .sn-bd::-webkit-scrollbar{width:3px}
-      .sn-bd::-webkit-scrollbar-thumb{background:rgba(99,102,241,.2);border-radius:2px}
+      #snagai-agency-audit-panel .sn-bd{flex:1;overflow-y:auto;padding-bottom:32px}
+      #snagai-agency-audit-panel .sn-bd::-webkit-scrollbar{width:6px}
+      #snagai-agency-audit-panel .sn-bd::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
 
-      .sn-ehero{padding:26px 24px 20px;border-bottom:1px solid rgba(255,255,255,.06)}
-      .sn-escore-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-      .sn-escore-circle{width:34px;height:34px;border-radius:50%;border-width:1.5px;border-style:solid;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-      .sn-escore-num{font-size:13px;font-weight:700}
-      .sn-estatus{font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:rgba(240,238,234,.35)}
-      .sn-eheadline{font-family:Georgia,'Times New Roman',serif;font-size:20px;font-style:italic;line-height:1.4;color:#f0eeea}
+      /* Hero — big score with a tangerine progress ring */
+      #snagai-agency-audit-panel .sn-ehero{padding:20px 16px 18px;border-bottom:1px solid var(--border)}
+      #snagai-agency-audit-panel .sn-escore-row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+      #snagai-agency-audit-panel .sn-escore-ring{position:relative;width:84px;height:84px;flex-shrink:0}
+      #snagai-agency-audit-panel .sn-escore-ring svg{display:block;transform:rotate(-90deg)}
+      #snagai-agency-audit-panel .sn-escore-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+      #snagai-agency-audit-panel .sn-escore-of{font-size:11px;font-weight:500;color:var(--ink-2);letter-spacing:0}
+      #snagai-agency-audit-panel .sn-escore-meta{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+      #snagai-agency-audit-panel .sn-estatus{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.4}
+      #snagai-agency-audit-panel .sn-estatus::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--sn-sdot,currentColor);flex-shrink:0}
+      #snagai-agency-audit-panel .sn-eheadline{font-size:15px;font-weight:600;line-height:1.5;letter-spacing:-.005em;color:var(--ink)}
 
-      .sn-ebody{padding:20px 24px}
-      .sn-esec-title{font-family:Georgia,'Times New Roman',serif;font-size:13px;font-weight:700;color:#f0eeea;margin-bottom:6px}
-      .sn-esec-body{font-size:12px;color:rgba(240,238,234,.55);line-height:1.75;margin-bottom:18px}
-      .sn-quote-hl{color:#a5b4fc}
+      /* Section results — bordered rows */
+      #snagai-agency-audit-panel .sn-ebody{padding:16px}
+      #snagai-agency-audit-panel .sn-esec{border:1px solid var(--border);border-radius:10px;padding:11px 12px;margin-bottom:8px;background:var(--surface)}
+      #snagai-agency-audit-panel .sn-esec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+      #snagai-agency-audit-panel .sn-esec-title{font-size:13px;font-weight:600;color:var(--ink)}
+      #snagai-agency-audit-panel .sn-esec-score{flex-shrink:0;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;font-variant-numeric:tabular-nums}
+      #snagai-agency-audit-panel .sn-esec-body{font-size:13px;color:var(--ink-2);line-height:1.55}
+      #snagai-agency-audit-panel .sn-quote-hl{color:var(--ink);font-weight:500}
 
-      .sn-equote{padding:14px 16px;border-left:2px solid #4ade80;background:rgba(74,222,128,.04);margin-bottom:18px}
-      .sn-equote-txt{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:12.5px;color:rgba(240,238,234,.75);line-height:1.6}
+      #snagai-agency-audit-panel .sn-equote{padding:11px 12px;border:1px solid var(--border);border-left:3px solid var(--success);border-radius:10px;background:var(--surface);margin:16px 0}
+      #snagai-agency-audit-panel .sn-equote-txt{font-size:13px;color:var(--ink);line-height:1.55}
 
-      .sn-efix-title{font-family:Georgia,'Times New Roman',serif;font-size:13px;font-weight:700;color:#f0eeea;margin-bottom:8px}
-      .sn-efix-primary{font-size:12px;color:rgba(240,238,234,.7);line-height:1.8;margin-bottom:8px}
-      .sn-efix-secondary{font-size:11px;color:rgba(240,238,234,.4);line-height:1.7;margin-top:4px}
+      #snagai-agency-audit-panel .sn-efix{border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:16px;background:var(--bg)}
+      #snagai-agency-audit-panel .sn-efix-title{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px}
+      #snagai-agency-audit-panel .sn-efix-primary{font-size:13px;color:var(--ink);line-height:1.6;margin-bottom:6px}
+      #snagai-agency-audit-panel .sn-efix-secondary{font-size:12.5px;color:var(--ink-2);line-height:1.55;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
 
-      .sn-erate{font-size:11px;color:rgba(240,238,234,.35);font-style:italic;line-height:1.6;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.05)}
+      #snagai-agency-audit-panel .sn-erate{font-size:12.5px;color:var(--ink-2);line-height:1.6;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
 
-      .sn-load{display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;gap:11px}
-      .sn-spin{width:28px;height:28px;border:2px solid rgba(99,102,241,.12);border-top-color:#6366f1;border-radius:50%;animation:snagai-a-spin2 .6s linear infinite}
-      .sn-load-t{font-size:12.5px;font-weight:500;color:rgba(240,238,234,.5)}
-      .sn-load-s{font-size:11px;color:rgba(240,238,234,.22);text-align:center;max-width:190px;line-height:1.6}
+      #snagai-agency-audit-panel .sn-load{display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;gap:10px}
+      #snagai-agency-audit-panel .sn-spin{width:28px;height:28px;border:2.5px solid var(--surface-muted);border-top-color:var(--accent);border-radius:50%;animation:snagai-a-spin2 .7s linear infinite}
+      #snagai-agency-audit-panel .sn-load-t{font-size:14px;font-weight:600;color:var(--ink)}
+      #snagai-agency-audit-panel .sn-load-s{font-size:13px;color:var(--ink-2);text-align:center;max-width:220px;line-height:1.55}
     `;
     document.head.appendChild(s);
   }
@@ -286,24 +302,18 @@
     if (!panel) {
       panel = document.createElement('div');
       panel.id = 'snagai-agency-audit-panel';
+      panel.className = 'sn-theme';
       panel.innerHTML = `
         <div class="sn-hd">
           <div class="sn-hd-ico">
-            <svg width="13" height="13" viewBox="0 0 100 100" fill="none">
-              <rect x="5" y="5" width="64" height="78" rx="10" stroke="white" stroke-width="7" fill="none"/>
-              <line x1="16" y1="24" x2="55" y2="24" stroke="white" stroke-width="7" stroke-linecap="round"/>
-              <line x1="16" y1="40" x2="55" y2="40" stroke="white" stroke-width="7" stroke-linecap="round"/>
-              <line x1="16" y1="56" x2="38" y2="56" stroke="white" stroke-width="7" stroke-linecap="round"/>
-              <circle cx="76" cy="77" r="23" fill="#4338ca"/>
-              <polygon points="80,59 70,78 77,78 73,95 88,74 81,74" fill="white"/>
-            </svg>
+            <img src="${chrome.runtime.getURL('icons/icon128.png')}" width="28" height="28" alt="">
           </div>
           <span class="sn-hd-lbl">Agency Audit</span>
           <button class="sn-hd-export" id="snagai-agency-audit-export" disabled title="Export as PDF">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
             <span>PDF</span>
           </button>
-          <button class="sn-hd-close" id="snagai-agency-audit-close">✕</button>
+          <button class="sn-hd-close" id="snagai-agency-audit-close" title="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
         <div class="sn-bd" id="snagai-agency-audit-body">
           <div class="sn-load">
@@ -563,19 +573,38 @@
     const score  = parseFloat(audit.overallScore) || 0;
     const status = audit.status || 'Good';
 
+    // Status badge colours (Signal palette) — same as profile-reader.js
     const SC = {
-      Elite:    { c:'#c4b5fd' }, Strong: { c:'#4ade80' }, Good: { c:'#60a5fa' },
-      Average:  { c:'#fbbf24' }, Weak:   { c:'#fb923c' }, Critical: { c:'#f87171' },
+      Elite:    { c:'#146B43', bg:'#E3F4EC', dot:'#1F9D63' },
+      Strong:   { c:'#146B43', bg:'#E3F4EC', dot:'#1F9D63' },
+      Good:     { c:'#14161A', bg:'#F2F1EC', dot:'#6B6F76' },
+      Average:  { c:'#8A5A14', bg:'#FDF3DC', dot:'#B7791F' },
+      Weak:     { c:'#8A5A14', bg:'#FDF3DC', dot:'#B7791F' },
+      Critical: { c:'#A8281C', bg:'#FBE7E4', dot:'#D93A2B' },
     };
     const st = SC[status] || SC.Good;
-    const IC = { High:'#f87171', Medium:'#fbbf24', Low:'#60a5fa' };
+    const IC = { High:'#A8281C', Medium:'#8A5A14', Low:'#6B6F76' };
+
+    const secBadge = n => {
+      const v = parseFloat(n);
+      if (!isFinite(v)) return '';
+      const b = v >= 8 ? { c:'#146B43', bg:'#E3F4EC' } : v >= 6 ? { c:'#14161A', bg:'#F2F1EC' } : v >= 4 ? { c:'#8A5A14', bg:'#FDF3DC' } : { c:'#A8281C', bg:'#FBE7E4' };
+      return `<span class="sn-esec-score" style="color:${b.c};background:${b.bg}">${n}/10</span>`;
+    };
 
     const secsHtml = (audit.sections || []).map(sec => {
       const txt = sec.fix
         ? `${renderSuggestionHTML(sec.finding || '')} — ${renderSuggestionHTML(sec.fix)}`
         : renderSuggestionHTML(sec.finding || '');
-      return `<div class="sn-esec-title">${sec.label}</div><div class="sn-esec-body">${txt}</div>`;
+      return `<div class="sn-esec"><div class="sn-esec-head"><div class="sn-esec-title">${sec.label}</div>${secBadge(sec.score)}</div><div class="sn-esec-body">${txt}</div></div>`;
     }).join('');
+
+    const RING_R = 36, RING_C = 2 * Math.PI * RING_R;
+    const ringPct = Math.max(0, Math.min(1, score / 10));
+    const ringHtml = `<svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">
+        <circle cx="42" cy="42" r="${RING_R}" fill="none" stroke="#F2F1EC" stroke-width="6"/>
+        <circle cx="42" cy="42" r="${RING_R}" fill="none" stroke="#FF5A1F" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(RING_C * ringPct).toFixed(2)} ${RING_C.toFixed(2)}"/>
+      </svg>`;
 
     const wins = audit.topWins || [];
     const quoteHtml = wins.length
@@ -585,16 +614,20 @@
     const fixes = audit.topFixes || [];
     const primary = fixes[0];
     const fixHtml = primary ? `
+      <div class="sn-efix">
       <div class="sn-efix-title">What to fix first</div>
-      <div class="sn-efix-primary">${renderSuggestionHTML(primary.action)} — <span style="color:${IC[primary.impact] || '#60a5fa'}">${primary.impact} impact, fix this first.</span></div>
-      ${fixes.slice(1).map(f => `<div class="sn-efix-secondary">${renderSuggestionHTML(f.action)} — <span style="color:${IC[f.impact] || '#60a5fa'}">${(f.impact||'').toLowerCase()} impact</span></div>`).join('')}
+      <div class="sn-efix-primary">${renderSuggestionHTML(primary.action)} — <span style="color:${IC[primary.impact] || '#6B6F76'};font-weight:600">${primary.impact} impact, fix this first.</span></div>
+      ${fixes.slice(1).map(f => `<div class="sn-efix-secondary">${renderSuggestionHTML(f.action)} — <span style="color:${IC[f.impact] || '#6B6F76'};font-weight:600">${(f.impact||'').toLowerCase()} impact</span></div>`).join('')}
+      </div>
     ` : '';
 
     body.innerHTML = `
       <div class="sn-ehero">
         <div class="sn-escore-row">
-          <div class="sn-escore-circle" style="border-color:${st.c}"><span class="sn-escore-num" style="color:${st.c}">${score.toFixed(1)}</span></div>
-          <span class="sn-estatus">${status} agency</span>
+          <div class="sn-escore-ring">${ringHtml}<span class="sn-escore-num"><span>${score.toFixed(1)}</span><span class="sn-escore-of">/10</span></span></div>
+          <div class="sn-escore-meta">
+            <span class="sn-estatus" style="color:${st.c};background:${st.bg};--sn-sdot:${st.dot}">${status} agency</span>
+          </div>
         </div>
         ${audit.headline ? `<div class="sn-eheadline">"${audit.headline}"</div>` : ''}
       </div>
@@ -651,7 +684,7 @@
         renderAudit(audit);
         await local.set({ [lastAuditKey]: audit, [lastAuditProfileKey]: profileSnapshotForDiff });
         icon.innerHTML = AUDIT_ICON_SVG;
-        icon.style.background = '#16a34a';
+        icon.style.background = '#1F9D63';
         btn.disabled = false;
         btn.onclick = () => {
           const p = document.getElementById('snagai-agency-audit-panel');
@@ -659,9 +692,9 @@
         };
       } catch(e) {
         const body = document.getElementById('snagai-agency-audit-body');
-        if (body) body.innerHTML = `<div style="padding:40px 24px;text-align:center;color:#f87171;font-size:13px">Audit failed: ${e.message}</div>`;
+        if (body) body.innerHTML = `<div style="padding:40px 24px;text-align:center;color:#A8281C;font-size:13px">Audit failed: ${e.message}</div>`;
         icon.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
-        icon.style.background = '#dc2626';
+        icon.style.background = '#D93A2B';
         btn.disabled = false;
       }
     }

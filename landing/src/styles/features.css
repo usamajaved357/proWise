@@ -1,0 +1,36 @@
+/* FEATURE sections */
+.bx .feat { padding: 104px 0; position: relative; overflow: hidden; }
+.bx .feat-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 72px; align-items: center; }
+.bx .feat.flip .feat-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.bx .feat.flip .feat-copy { order: 2; }
+/* big section number, label sitting on its baseline, hairline to the edge */
+.bx .fnum { display: flex; align-items: flex-end; gap: 18px; margin-bottom: 28px; }
+.bx .fnum b { flex-shrink: 0; margin-left: -.05em; font-size: clamp(88px, 9.2vw, 132px); font-weight: 700; line-height: .76; letter-spacing: -.065em; padding: .02em .06em .02em 0; font-variant-numeric: lining-nums; color: #fff; -webkit-text-stroke: 4px #C8CADB; paint-order: stroke fill; }
+/* hollow digits: the fill matches each section so the font's inner joins stay hidden */
+.bx .f-tint .fnum b { color: #F5F5FF; }
+.bx .f-paper2 .fnum b { color: var(--paper2); }
+.bx .fnum span { flex: 1; display: flex; align-items: center; gap: 16px; white-space: nowrap; font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+.bx .fnum span::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #C8CADB, rgba(200,202,219,0)); }
+.bx .feat-copy .h2 { margin-bottom: 22px; font-size: clamp(30px, 3.2vw, 44px); line-height: 1.14; }
+.bx .feat-copy .body { font-size: 18.5px; max-width: 470px; }
+.bx .points { margin-top: 28px; display: flex; flex-direction: column; gap: 14px; }
+.bx .points li { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; font-weight: 500; line-height: 1.45; color: var(--ink2); }
+.bx .points li .ck { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 99px; background: var(--priSoft); color: var(--pri); display: grid; place-items: center; }
+.bx .points li .ck svg { width: 14px; height: 14px; }
+.bx .f-white { background: #fff; }
+.bx .f-paper2 { background: var(--paper2); }
+.bx .f-tint { background: linear-gradient(180deg, #F4F4FF, #F8F8FF); }
+@media (max-width: 1100px) {
+  .bx .feat-grid, .bx .feat.flip .feat-grid { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+  .bx .feat.flip .feat-copy { order: 0; }
+}
+@media (max-width: 760px) {
+  .bx .feat { padding: 90px 0; }
+}
+@media (min-width: 1101px) and (max-width: 1260px) {
+  .bx .feat-grid { gap: 48px; }
+}
+@media (max-width: 560px) {
+  .bx .fnum { gap: 14px; margin-bottom: 24px; }
+  .bx .fnum span { font-size: 13px; }
+}

@@ -21,11 +21,11 @@ fi
 cd "$(dirname "$0")"
 
 sed -i '' "s/const SNAG_IS_LIVE = .*/const SNAG_IS_LIVE = $VALUE;/" extension/options/modules/config.js
-sed -i '' "s/const SNAG_IS_LIVE = .*/const SNAG_IS_LIVE = $VALUE;/" landing/config.js
+sed -i '' "s/const SNAG_IS_LIVE = .*/const SNAG_IS_LIVE = $VALUE;/" landing/src/config.js
 
 echo "Switched to $MODE (SNAG_IS_LIVE = $VALUE) in:"
 echo "  - extension/options/modules/config.js"
-echo "  - landing/config.js"
+echo "  - landing/src/config.js"
 echo ""
 echo "Next steps:"
 echo "  1. Reload the extension in chrome://extensions"

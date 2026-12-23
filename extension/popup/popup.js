@@ -3,17 +3,17 @@ import { SERVER_URL as SERVER } from '../options/modules/config.js';
 // Same tier language as extension/options/modules/config.js's PLAN_LABELS —
 // "starter" is always shown to users as "Basic".
 const PLAN_META = {
-  free:    { label: 'FREE',   badgeBg: 'rgba(168,85,247,.16)',  badgeColor: '#C084FC', glow: 'rgba(168,85,247,.14)',  bar: 'linear-gradient(90deg, #A855F7, #EC4899)' },
-  starter: { label: 'BASIC',  badgeBg: 'rgba(45,212,191,.16)',  badgeColor: '#5EEAD4', glow: 'rgba(45,212,191,.14)',  bar: 'linear-gradient(90deg, #2DD4BF, #A855F7)' },
-  pro:     { label: 'PRO',    badgeBg: 'rgba(168,85,247,.16)',  badgeColor: '#C084FC', glow: 'rgba(168,85,247,.14)',  bar: 'linear-gradient(90deg, #A855F7, #EC4899)' },
-  agency:  { label: 'AGENCY', badgeBg: 'rgba(245,169,199,.16)', badgeColor: '#f5a9c7', glow: 'rgba(245,169,199,.14)', bar: 'linear-gradient(90deg, #EC4899, #f5a9c7)' },
+  free:    { label: 'FREE',   badgeBg: '#FFE9DF', badgeColor: '#8A2A0B', glow: 'transparent', bar: '#FF5A1F' },
+  starter: { label: 'BASIC',  badgeBg: '#FFE9DF', badgeColor: '#8A2A0B', glow: 'transparent', bar: '#FF5A1F' },
+  pro:     { label: 'PRO',    badgeBg: '#FFE9DF', badgeColor: '#8A2A0B', glow: 'transparent', bar: '#FF5A1F' },
+  agency:  { label: 'AGENCY', badgeBg: '#FFE9DF', badgeColor: '#8A2A0B', glow: 'transparent', bar: '#FF5A1F' },
 };
 
 // Only Free and Basic lack job/profile audits (server/modules/config.js's
 // PLANS) — Pro and Agency get no callout at all.
 const AUDIT_COPY = {
-  free:    { bg: 'rgba(245,169,80,.08)', border: 'rgba(245,169,80,.28)', icon: '#F5B95E', text: '#E8C99A', msg: 'Job audits and profile audits aren’t on Free.', link: 'Available on Pro' },
-  starter: { bg: 'rgba(168,85,247,.08)', border: 'rgba(168,85,247,.24)', icon: '#C084FC', text: '#C6CBDA', msg: 'Pro adds job audits and profile audits.', link: 'See what’s included' },
+  free:    { bg: '#FDF3DC', border: '#F1DDB0', icon: '#865B1A', text: '#14161A', msg: 'Job audits and profile audits aren’t on Free.', link: 'Available on Pro' },
+  starter: { bg: '#F2F1EC', border: '#E6E4DE', icon: '#8A2A0B', text: '#14161A', msg: 'Pro adds job audits and profile audits.', link: 'See what’s included' },
 };
 
 document.getElementById('settings-btn').addEventListener('click', () => {
