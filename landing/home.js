@@ -175,14 +175,14 @@
   });
 })();
 
-// ── Why Snag AI: play the running line only while it is on screen ──────
+// ── Why Snag AI, Who it's for: run the moving lines only while they are on screen ──
 (function () {
   'use strict';
-  var el = document.querySelector('.wy');
-  if (!el || !('IntersectionObserver' in window)) return;
-  new IntersectionObserver(function (entries) {
-    el.classList.toggle('run', entries[entries.length - 1].isIntersecting);
-  }, { threshold: 0.3 }).observe(el);
+  if (!('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { e.target.classList.toggle('run', e.isIntersecting); });
+  }, { threshold: 0.3 });
+  Array.prototype.forEach.call(document.querySelectorAll('.wy, .who-grid'), function (el) { io.observe(el); });
 })();
 
 // ── Job audits, profile audits, numbers: scores and bars fill the first time they are seen ──
@@ -246,4 +246,26 @@
     clearInterval(timer);
     if (entries[entries.length - 1].isIntersecting) timer = setInterval(function () { show((at + 1) % letters.length); }, 4200);
   }, { threshold: 0.3 }).observe(el);
+})();
+
+// ── How it works: walk through the four steps, pause on the finished set, start again ──
+(function () {
+  'use strict';
+  var list = document.querySelector('.steps'), timer = null, at = -1;
+  if (!list || !('IntersectionObserver' in window)) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var steps = list.children, last = steps.length + 2; // two extra beats with everything done
+  function show() {
+    for (var i = 0; i < steps.length; i++) {
+      steps[i].classList.toggle('hit', i <= at);
+      steps[i].classList.toggle('now', i === at);
+    }
+  }
+  function next() { at = at >= last ? 0 : at + 1; show(); }
+  list.classList.add('walk');
+  show();
+  new IntersectionObserver(function (entries) {
+    clearInterval(timer);
+    if (entries[entries.length - 1].isIntersecting) { if (at < 0) next(); timer = setInterval(next, 1900); }
+  }, { threshold: 0.3 }).observe(list);
 })();
