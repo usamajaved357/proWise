@@ -22,7 +22,7 @@ body.bx { --pri:#5B5BF7; --pri2:#4746E0; --priSoft:#EFEFFE; --priTint:#F6F6FF; -
   /* one clock for every section (home.js reads it too): --T is how long a section's motion
      lasts, --beat how often a repeating one starts again. Times below are shares of --T. */
   --T: 2s; --beat: 3.5s;
-  --bar: 1280px; --gut: 24px; --wrap: calc(var(--bar) + 2 * var(--gut)); --ease: cubic-bezier(.2,.7,.2,1);
+  --bar: 1400px; --gut: clamp(24px, calc(24px + (100vw - 1328px) * .13), 48px); --wrap: calc(var(--bar) + 2 * var(--gut)); --ease: cubic-bezier(.2,.7,.2,1);
   color: var(--ink); background: var(--paper); font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 .bx *, .bx *::before, .bx *::after { box-sizing: border-box; }
 .bx h1, .bx h2, .bx h3, .bx h4, .bx p, .bx ul, .bx ol, .bx figure { margin: 0; padding: 0; }
@@ -905,7 +905,7 @@ body.bx { --pri:#5B5BF7; --pri2:#4746E0; --priSoft:#EFEFFE; --priTint:#F6F6FF; -
 /* ── Support chat ─────────────────────────────────────────────────────────
    Everything is prefixed with #support-panel on purpose: the site-wide
    ".bx button" and ".bx p" resets outrank a single class. */
-#support-fab { position: fixed; bottom: 24px; right: 24px; z-index: 61; width: 52px; height: 52px; border-radius: 99px; border: 0; color: #fff; display: grid; place-items: center; cursor: pointer;
+#support-fab { position: fixed; bottom: 20px; right: 16px; z-index: 61; width: 48px; height: 48px; border-radius: 99px; border: 0; color: #fff; display: grid; place-items: center; cursor: pointer;
   background: var(--pri); box-shadow: 0 1px 2px rgba(16,24,40,.12), 0 10px 24px -8px rgba(91,91,247,.65); transition: background .2s ease, box-shadow .2s ease, transform .2s var(--ease); }
 #support-fab:hover { background: var(--pri2); transform: translateY(-1px); }
 #support-fab svg { position: absolute; width: 23px; height: 23px; transition: transform .25s var(--ease), opacity .18s ease; }
@@ -913,7 +913,7 @@ body.bx { --pri:#5B5BF7; --pri2:#4746E0; --priSoft:#EFEFFE; --priTint:#F6F6FF; -
 #support-fab.is-open .ic-chat { opacity: 0; transform: rotate(90deg) scale(.6); }
 #support-fab.is-open .ic-close { opacity: 1; transform: none; }
 
-#support-panel { position: fixed; bottom: 88px; right: 24px; z-index: 60; width: 348px; max-width: calc(100vw - 32px); height: 516px; max-height: calc(100vh - 112px);
+#support-panel { position: fixed; bottom: 80px; right: 16px; z-index: 60; width: 348px; max-width: calc(100vw - 32px); height: 516px; max-height: calc(100vh - 112px);
   display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: #fff; border: 1px solid var(--line);
   box-shadow: 0 2px 4px rgba(16,24,40,.04), 0 20px 48px -16px rgba(16,24,40,.26); font-family: var(--font); font-size: 13.5px; line-height: 1.5; color: var(--ink);
   opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(10px) scale(.985); transform-origin: bottom right;
