@@ -1,7 +1,7 @@
 // The dashboard: Profile, Alerts, Letters, Profile audit, Credits and Settings.
 (async () => {
   const { esc, icon, ic, badge, a, seg, sw, set, ring, mini, meter, mark } = Snag.kit, K = Snag.kit, D = await Snag.load();
-  const NAV = [['profile', 'Profile'], ['alerts', 'Alerts'], ['letters', 'Letters'], ['audits', 'Profile audit'], ['credits', 'Credits'], ['settings', 'Settings']];
+  const NAV = [['profile', 'Profile', 'person'], ['alerts', 'Alerts', 'bell'], ['letters', 'Letters', 'pen'], ['audits', 'Profile audit', 'gauge'], ['credits', 'Credits', 'coin'], ['settings', 'Settings', 'gear']];
   const FIELDS = ['Web development', 'Mobile development', 'AI and machine learning', 'Data analysis', 'Design', 'Video and animation', 'Writing and copywriting', 'Translation', 'Marketing', 'Virtual assistance', 'Customer service', 'Project management'];
   const S = { view: '', job: null, section: null, editing: null, adding: false, more: false, rev: 0, fields: false, busy: false, history: [], used: null, problem: '' };
   const root = document.getElementById('app'), toast = (t) => K.toast(document.body, t);
@@ -10,8 +10,8 @@
   const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
   const profile = () => Snag.profile(), P = () => D.prefs;
 
-  const frame = (inside) => `<div class="sn ${Snag.dark() ? 'dark' : ''} dash"><div class="top"><div class="wrap"><div class="brand"><img class="lg" src="../icons/logo.svg" alt="">Snag AI</div><nav class="tabs" aria-label="Dashboard">${NAV.map((n) => `<button type="button" ${a('go', n[0])} class="${S.view === n[0] ? 'cur' : ''}" ${S.view === n[0] ? 'aria-current="page"' : ''}>${n[1]}</button>`).join('')}</nav>${D.user ? K.credits() : `<button type="button" class="btn p s" ${a('site', 'sign-in.html')}>Sign in</button>`}</div></div>
-    <main class="wrap pg" data-k="${S.view}">${inside}</main>${S.view === 'audits' ? paper() : ''}</div>`;
+  const frame = (inside) => `<div class="sn ${Snag.dark() ? 'dark' : ''} dash"><div class="top"><div class="wrap"><div class="brand"><img class="lg" src="../icons/logo.svg" alt="">Snag AI</div><nav class="tabs" aria-label="Pages">${NAV.map((n) => `<button type="button" ${a('go', n[0])} class="${S.view === n[0] ? 'cur' : ''}" ${S.view === n[0] ? 'aria-current="page"' : ''}><span>${icon(n[2])}${n[1]}</span></button>`).join('')}</nav>${D.user ? K.credits('go', 'credits') : `<button type="button" class="btn p s" ${a('site', 'sign-in.html')}>Sign in</button>`}</div></div>
+    <div class="view" tabindex="-1"><main class="wrap pg" data-k="${S.view}">${inside}</main>${S.view === 'audits' ? paper() : ''}</div></div>`;
   const page = (t, g, d, body, act = '') => frame(`<div class="pg-h"><div><h1>${t} <span class="grad">${g}</span></h1><p>${d}</p></div>${act}</div>${body}`);
   const empty = (t, d, b) => `<div class="card empty"><div class="h3">${t}</div><p>${d}</p>${b}</div>`;
   const needProfile = () => empty('Save your Upwork profile first.', 'Everything here is built on it. It takes about a minute.', `<button type="button" class="btn p" ${a('go', 'profile')}>Go to Profile</button>`);
@@ -215,10 +215,13 @@
     on: (k) => { P().on[k] = !P().on[k]; keep(); }, side: (v) => { P().side = v; keep(); }, stay: (v) => { P().stay = v; keep(); },
     forget: async () => { if (!confirm('Forget every job you opened, with its audit and letters?')) return; D.jobs = []; D.work = {}; await Snag.save('jobs', 'work'); toast('Forgotten.'); }
   };
-  const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; scrollTo(0, 0); };
+  const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
   route();
   const draw = K.mount(root, () => V[S.view](), actions, K.typed);
-  addEventListener('hashchange', () => { route(); draw(); });
+  // A new page starts at the top, and the arrow keys scroll it, unless someone is moving through the tabs by keyboard.
+  const begin = () => { const view = root.querySelector('.view'); view.scrollTop = 0; if (!document.activeElement?.matches(':focus-visible')) view.focus({ preventScroll: true }); };
+  begin();
+  addEventListener('hashchange', () => { route(); draw(); begin(); });
   Snag.watch(draw);
   account();
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.busy) account(); });

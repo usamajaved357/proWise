@@ -90,7 +90,7 @@
   function panel() {
     const names = [['match', 'Match'], ['audit', 'Audit'], ['letter', 'Letter']], cur = S.step === 'plan' ? 2 : names.findIndex((n) => n[0] === S.step), p = Snag.profile();
     const long = S.busy && WORK[S.busy], body = !p ? start() : S.unknown ? noJob() : S.problem ? problem() : long ? working() : { match, audit: auditStep, plan, letter: letterStep }[S.step]();
-    return `<div class="sn ${dark()} panel ${D.prefs.side === 'Left' ? 'left' : ''}" data-k="panel" role="complementary" aria-label="Snag AI"><div class="ph">${logo()}<div class="grow"><b>Snag AI</b><span class="d">${esc(S.job.title)}</span></div>${K.credits()}<button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>
+    return `<div class="sn ${dark()} panel ${D.prefs.side === 'Left' ? 'left' : ''}" data-k="panel" role="complementary" aria-label="Snag AI"><div class="ph">${logo()}<div class="grow"><b>Snag AI</b><span class="d">${esc(S.job.title)}</span></div>${K.credits('dash', 'credits')}<button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>
       ${p && !S.unknown ? `<div class="steps"><i style="width:${[16.67, 50, 83.33][cur]}%"></i>${names.map((n, i) => `<button type="button" ${a('step', n[0])} class="${i < cur ? 'past' : i === cur ? 'cur' : ''}">${n[1]}</button>`).join('')}</div>` : ''}
       <div data-k="${p ? (S.problem ? 'problem' : long ? S.busy : S.step) : 'start'}" style="display:contents">${body}</div></div>`;
   }
