@@ -39,6 +39,7 @@ body.bx { --pri:#5B5BF7; --pri2:#4746E0; --priSoft:#EFEFFE; --priTint:#F6F6FF; -
 /* buttons */
 .bx .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 24px; border-radius: 10px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; transition: transform .2s var(--ease), box-shadow .2s var(--ease), background .2s; white-space: nowrap; }
 .bx .btn svg { width: 18px; height: 18px; }
+.bx .btn[hidden] { display: none; }
 .bx .btn-primary { background: var(--pri); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 1px 2px rgba(16,24,40,.1), 0 8px 20px -8px rgba(91,91,247,.6); }
 .bx .btn-primary:hover { background: var(--pri2); transform: translateY(-1px); }
 .bx .btn-ghost { background: #fff; border: 1px solid var(--line); color: var(--ink); box-shadow: 0 1px 2px rgba(16,24,40,.05); }

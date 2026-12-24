@@ -23,7 +23,7 @@
 .bx .au-msg[data-kind="ok"] { background: #E8F7F0; color: var(--okText); }
 .bx [aria-busy="true"] > .btn-primary, .bx form[aria-busy="true"] .btn { opacity: .6; cursor: progress; }
 .bx .au-google { margin-top: 26px; }
-.bx .au-google + form { margin-top: 0; }
+.bx .au-google:not([hidden]) + form { margin-top: 0; }
 .bx .au-google p { display: flex; align-items: center; gap: 14px; margin: 18px 0; font-size: 13.5px; color: var(--ink3); }
 .bx .au-google p::before, .bx .au-google p::after { content: ""; flex: 1; height: 1px; background: #E6E8F1; }
 .bx .au-done { padding: 40px 0; }
@@ -57,7 +57,7 @@
 .bx .ap-card h2 + p, .bx .ap-note { margin-top: 6px; font-size: 14.5px; line-height: 1.55; color: var(--ink3); }
 .bx .ap-note { margin: 0 0 14px; }
 .bx .ap-row { display: flex; align-items: center; gap: 10px; }
-.bx .ap-card form:last-child .au-field:last-child { margin-bottom: 0; }
+.bx .ap-card form:last-child > .au-field:last-child { margin-bottom: 0; }
 .bx .ap-card .btn-sm { height: 46px; }
 .bx .ap-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 60px; padding: 8px 0; }
 .bx .ap-list li:first-child { padding-top: 0; }

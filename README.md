@@ -4,6 +4,10 @@ One repo, three parts:
 
 ```
 propwise/
+├── worker/          ← NEW server on Cloudflare: accounts now, credits and AI later (replaces server/)
+│   ├── src/         ← index.ts (addresses), auth.ts (accounts), email.ts
+│   ├── migrations/  ← Database tables
+│   └── test/        ← npm test
 ├── server/          ← Node.js backend (deploy to Render)
 │   └── server.js
 ├── extension/       ← Chrome extension
@@ -36,6 +40,15 @@ propwise/
 cd landing
 npm install      # first time only
 npm run dev      # http://localhost:5500
+```
+
+Sign-in needs the new server too, in a second terminal. Emails are not sent on
+this computer: their links are printed in that terminal.
+
+```
+cd worker
+npm install      # first time only
+npm run dev      # http://localhost:8787
 ```
 
 ## Environment variables (Render)
