@@ -65,7 +65,7 @@
   }
 
   const WORK = { audit: ['Checking this job', 'About 5 seconds', ['Reading the job', 'Checking the client', 'Comparing with your profile']], letter: ['Writing your letter', 'About 20 seconds', ['Reading the job', 'Picking your best proof', 'Writing in your tone', 'Checking every claim']], feed: ['Reading these jobs', 'About 10 seconds', ['Comparing each job with your profile', 'Checking pay and warning signs', 'Choosing the best ones']], profile: ['Saving your profile', 'A few seconds', ['Reading your profile', 'Collecting your projects']] };
-  const working = () => { const [name, time, steps] = WORK[S.busy], title = S.busy === 'profile' && S.saved ? 'Syncing your profile' : name; return `<div class="pb"><div class="hero">${ring(((S.at + 1) / steps.length) * 92, 112, logo(44), '')}<strong>${title}</strong><p>${time}</p></div><div class="sec"><ul class="rail">${steps.map((x, i) => `<li class="${i < S.at ? 'd' : i === S.at ? 'c' : ''}">${x}</li>`).join('')}</ul></div></div>`; };
+  const working = () => { const [name, time, steps] = WORK[S.busy], title = S.busy === 'profile' && S.saved ? 'Syncing your profile' : name; return `<div class="pb"><div class="hero">${ring(((S.at + 1) / steps.length) * 92, S.kind === 'job' ? 112 : 84, logo(S.kind === 'job' ? 44 : 34), '')}<strong>${title}</strong><p>${time}</p></div><div class="sec"><ul class="rail">${steps.map((x, i) => `<li class="${i < S.at ? 'd' : i === S.at ? 'c' : ''}">${x}</li>`).join('')}</ul></div></div>`; };
 
   function problem() {
     const { code, error } = S.problem;
@@ -80,11 +80,10 @@
   const noJob = () => `<div class="pb"><div class="empty"><div class="h3">Open the job page first.</div><p>Snag AI writes from the job post, and hasn't read this one yet. Open it once, then come back here.</p><button type="button" class="btn p" ${a('job-page')}>Open the job</button></div></div>`;
 
   /** Shown once, before anything is read. Plain words, so nobody is surprised later. */
-  const notice = () => `<div class="pb"><div class="sec"><div class="h3">Before Snag reads a page</div><p style="margin-top:6px;color:var(--ink2);font-size:14px">Snag AI is not part of Upwork.</p></div><div class="sec"><ul class="why">
-      <li>${ic('ok')}<div><b>It works when you press it</b>Snag reads the page you have open. It never searches, refreshes or applies by itself.</div></li>
-      <li>${ic('ok')}<div><b>You stay in charge</b>You read every letter and send it yourself.</div></li>
-      <li>${ic('warn')}<div><b>Upwork is strict about extensions</b>Its rules cover any tool that reads its pages, and it has restricted some accounts. Using Snag is your choice.</div></li></ul>
-      <button type="button" class="tl" style="margin-top:14px" ${a('rules')}>Read Upwork's rules${icon('out')}</button></div></div>
+  const notice = () => `<div class="pb"><div class="nt"><div class="h3">Before Snag reads a page</div><ul>
+      <li><span class="tile">${icon('bolt')}</span><div><b>It works when you press it</b>It never searches, refreshes or applies alone.</div></li>
+      <li><span class="tile">${icon('pen')}</span><div><b>You stay in charge</b>You read every letter and send it yourself.</div></li></ul>
+      <div class="nt-w">${ic('warn')}<div><b>Upwork is strict about extensions</b>Its rules cover any tool that reads its pages, and it has restricted some accounts. Using Snag is your choice. <button type="button" ${a('rules')}>Read the rules${icon('out')}</button></div></div></div></div>
       <div class="pf"><button type="button" class="btn p" ${a('agree')}>I understand</button><button type="button" class="btn g" ${a('close')}>Not now</button></div>`;
 
   const CALLS = { apply: ['ok', 'Apply'], maybe: ['warn', 'Maybe'], skip: ['bad', 'Skip'] };
@@ -101,24 +100,26 @@
   /** The first time: three steps on one line. */
   function start() {
     const at = D.user ? 1 : 0;
-    return `<div class="pb"><div class="hero">${ring(at ? 40 : 8, 112, logo(44), '')}<strong>Two minutes to set up</strong><p>Then every job is checked for you.</p></div><div class="sec"><ul class="rail">${['Sign in or create an account', 'Save your Upwork profile', 'Open any job'].map((x, i) => `<li class="${i < at ? 'd' : i === at ? 'c' : ''}">${x}</li>`).join('')}</ul></div></div>
+    return `<div class="pb"><div class="hero">${ring(at ? 40 : 8, 84, logo(34), '')}<strong>Two minutes to set up</strong><p>Then every job is checked for you.</p></div><div class="sec"><ul class="rail">${['Sign in or create an account', 'Save your Upwork profile', 'Open any job'].map((x, i) => `<li class="${i < at ? 'd' : i === at ? 'c' : ''}">${x}</li>`).join('')}</ul></div></div>
       <div class="pf">${at ? `<button type="button" class="btn p" ${a('dash', 'profile')}>Save my profile</button>` : `<button type="button" class="btn p" ${a('site', 'sign-up.html')}>Create an account</button><button type="button" class="btn g" ${a('site', 'sign-in.html')}>Sign in</button>`}</div>`;
   }
   const low = () => (D.user && D.credits !== null && D.credits > 0 && D.credits <= D.prefs.low ? `<div class="sec"><div class="row sb"><span style="font-size:13.5px"><b>${D.credits} credit${D.credits === 1 ? '' : 's'} left</b></span><button type="button" class="tl" ${a('dash', 'credits')}>Get more</button></div></div>` : '');
 
   function panel() {
-    const names = [['match', 'Match'], ['audit', 'Audit'], ['letter', 'Letter']], cur = S.step === 'plan' ? 2 : names.findIndex((n) => n[0] === S.step), p = Snag.profile(), feed = S.kind === 'feed', plainView = feed || S.ask;
+    const names = [['match', 'Match'], ['audit', 'Audit'], ['letter', 'Letter']], cur = S.step === 'plan' ? 2 : names.findIndex((n) => n[0] === S.step), p = Snag.profile(), feed = S.kind === 'feed', plainView = feed || S.ask, small = plainView || !p || S.unknown;
     const long = S.busy && WORK[S.busy], body = S.ask ? notice() : !p ? start() : S.unknown ? noJob() : S.problem ? problem() : long ? working() : feed ? feedStep() : { match, audit: auditStep, plan, letter: letterStep }[S.step]();
-    return `<div class="sn ${dark()} panel ${D.prefs.side === 'Left' ? 'left' : ''}" data-k="panel" role="complementary" aria-label="Snag AI"><div class="ph">${logo()}<div class="grow"><b>Snag AI</b><span class="d">${feed ? 'Jobs on this page' : esc(S.job?.title ?? 'This job')}</span></div>${K.credits('dash', 'credits')}<button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>
+    return `<div class="sn ${dark()} panel ${small ? 'small' : ''} ${D.prefs.side === 'Left' ? 'left' : ''}" data-k="panel" role="complementary" aria-label="Snag AI"><div class="ph">${logo()}<div class="grow"><b>Snag AI</b><span class="d">${S.ask ? 'Not part of Upwork' : feed ? 'Jobs on this page' : esc(S.job?.title ?? 'This job')}</span></div>${S.ask ? '' : K.credits('dash', 'credits')}<button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>
       ${p && !S.unknown && !plainView ? `<div class="steps"><i style="width:${[16.67, 50, 83.33][cur]}%"></i>${names.map((n, i) => `<button type="button" ${a('step', n[0])} class="${i < cur ? 'past' : i === cur ? 'cur' : ''}">${n[1]}</button>`).join('')}</div>` : ''}
       <div data-k="${S.ask ? 'ask' : p ? (S.problem ? 'problem' : long ? S.busy : feed ? 'feed' : S.step) : 'start'}" style="display:contents">${body}</div></div>`;
   }
 
-  const button = () => `<button type="button" class="sn ${dark()} fab" style="${D.prefs.side === 'Left' ? 'right:auto;left:24px' : ''}" ${a('open')}>${logo(36)}${S.reading ? 'Reading...' : S.kind === 'feed' ? 'Check these jobs' : S.kind === 'job' && !S.job ? 'Check this job' : S.job && !S.unknown && Snag.profile() ? `${score()}% match` : 'Snag AI'}</button>`;
+  /** The small button in the corner: shaped like the credits badge, with a light that runs around its edge. */
+  const fab = (text, mark, busy) => `<button type="button" class="sn ${dark()} fab ${D.prefs.side === 'Left' ? 'left' : ''} ${busy ? 'go' : ''}" ${a('open')}>${logo(24)}<span>${text}</span><i>${icon(mark, 2.4)}</i></button>`;
+  const button = () => (S.reading ? fab('Reading...', 'sync', true) : S.kind === 'feed' ? fab('Check these jobs', 'spark') : S.kind === 'job' && !S.job ? fab('Check this job', 'spark') : S.job && !S.unknown && Snag.profile() ? fab(`<b>${score()}%</b> match`, 'arrow') : fab('Snag AI', 'arrow'));
 
   function profileCard() {
     const s = S.saving, side = D.prefs.side === 'Left' ? 'left:24px' : 'right:24px', p = s?.profile, missing = p?.pieces.filter((x) => !x.url) ?? [];
-    if (S.closed) return `<button type="button" class="sn ${dark()} fab" style="${side}" ${a('open')}>${logo(36)}${S.saved ? 'Sync my profile' : 'Save my profile'}</button>`;
+    if (S.closed) return S.saved ? fab('Sync my profile', 'sync') : fab('Save my profile', 'down');
     const body = S.busy ? working() : s?.failed ? `<div class="sec"><div class="h3" style="font-size:19px">We couldn't read this page.</div><p class="mut" style="margin:4px 0 16px">Wait until your whole profile is showing, then try again. What you saved before is still there.</p><button type="button" class="btn p" style="width:100%" ${a('saveProfile')}>${icon('redo')}Try again</button></div>`
       : p ? `<div class="sec"><div class="h3" style="font-size:19px;margin-bottom:8px">${s.again ? 'Profile synced.' : 'Profile saved.'}</div><ul class="why"><li>${ic('ok')}${esc([p.raw.title || p.raw.summary ? 'Title' : '', Snag.rateOf(p.raw) ? 'rate' : '', `${(p.raw.skillsArr ?? p.raw.skills ?? []).length} skills`].filter(Boolean).join(', '))}</li><li>${ic(p.pieces.length ? 'ok' : 'warn')}${p.total > p.pieces.length ? `${p.pieces.length} of your ${p.total}` : p.pieces.length} portfolio project${p.pieces.length === 1 && !(p.total > 1) ? '' : 's'}</li>${p.total > p.pieces.length ? `<li>${ic('warn')}<div>To add the rest, open the next page of your portfolio on Upwork, then press Add more.</div></li>` : ''}${missing.length ? `<li>${ic('warn')}${missing.length} without a link</li>` : ''}</ul>${p.total > p.pieces.length ? `<button type="button" class="btn p" style="width:100%;margin-top:12px" ${a('saveProfile')}>${icon('plus')}Add more</button>` : ''}<div class="row" style="margin-top:${p.total > p.pieces.length ? 8 : 12}px"><button type="button" class="btn ${p.total > p.pieces.length ? 'g' : 'p'} grow" ${a('dash', 'profile')}>${missing.length ? `${icon('link')}Add the links` : 'Open dashboard'}</button><button type="button" class="btn g grow" ${a('dash', 'audits')}>${icon('gauge')}Audit it</button></div></div>`
       : `<div class="sec"><div class="h3" style="font-size:19px">${S.saved ? 'Sync your profile?' : 'Is this your profile?'}</div><p class="mut" style="margin:4px 0 16px">${S.saved ? 'Do this after you change something on Upwork. Your links and choices stay.' : 'Snag AI reads this page once, and only when you press the button. It writes every letter from it.'}</p><button type="button" class="btn p" style="width:100%" ${a('saveProfile')}>${S.saved ? `${icon('sync')}Sync now` : `${icon('down')}Save my profile`}</button></div>`;
