@@ -11,6 +11,17 @@
         "dev"
       ],
       "port": 5500
+    },
+    {
+      "name": "worker",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "worker",
+        "run",
+        "dev"
+      ],
+      "port": 8787
     }
   ]
 }

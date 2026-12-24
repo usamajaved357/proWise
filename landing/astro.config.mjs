@@ -16,6 +16,8 @@ export default defineConfig({
   compressHTML: false,
   devToolbar: { enabled: false },
   server: { port: 5500 },
+  // On this computer the server runs separately (worker/, port 8787). Live, both share one address.
+  vite: { server: { proxy: { '/api': 'http://localhost:8787' } } },
   env: {
     schema: {
       PADDLE_ENVIRONMENT: paddle('PADDLE_ENVIRONMENT'),

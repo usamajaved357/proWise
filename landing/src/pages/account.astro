@@ -1,0 +1,49 @@
+---
+// Your account. scripts/account-page.js fills it in, or sends visitors to sign in.
+import PasswordField from '../components/PasswordField.astro';
+import Site from '../layouts/Site.astro';
+---
+<Site title="Your account | Snag AI" hidden mainClass="ap-wrap">
+<div class="ap" id="account" aria-busy="true">
+  <div class="ap-head">
+    <span class="ap-ava" id="ap-initials" aria-hidden="true"></span>
+    <div><h1 id="ap-name">Your account</h1><p id="ap-email">Loading…</p></div>
+    <button type="button" class="btn btn-ghost btn-sm" id="sign-out">Sign out</button>
+  </div>
+  <p class="au-msg" id="ap-notice" role="status" hidden></p>
+
+  <div id="ap-body" hidden>
+    <section class="ap-card" aria-labelledby="ap-h1">
+      <div><h2 id="ap-h1">Your details</h2><p>To change your email, open the link we send to your current address, then the one we send to the new address.</p></div>
+      <div>
+        <form data-form="name"><p class="au-msg" role="alert" hidden></p><div class="au-field"><label for="name">Name</label><div class="ap-row"><input class="input" id="name" name="name" type="text" required maxlength="80" autocomplete="name"><button class="btn btn-ghost btn-sm">Save</button></div></div></form>
+        <form data-form="email"><p class="au-msg" role="alert" hidden></p><div class="au-field"><label for="email">Email</label><div class="ap-row"><input class="input" id="email" name="email" type="email" required autocomplete="email"><button class="btn btn-ghost btn-sm">Change</button></div></div></form>
+      </div>
+    </section>
+
+    <section class="ap-card" aria-labelledby="ap-h2">
+      <div><h2 id="ap-h2">Password</h2><p>Changing it signs you out on your other browsers.</p></div>
+      <div>
+        <form data-form="password" hidden><p class="au-msg" role="alert" hidden></p><PasswordField label="Current password" name="current" /><PasswordField label="New password" name="next" isNew /><button class="btn btn-ghost btn-sm">Change password</button></form>
+        <form data-form="set-password" hidden><p class="au-msg" role="alert" hidden></p><p class="ap-note">You sign in with Google. You can add a password as a second way in.</p><button class="btn btn-ghost btn-sm">Email me a link</button></form>
+      </div>
+    </section>
+
+    <section class="ap-card" aria-labelledby="ap-h3">
+      <div><h2 id="ap-h3">Where you're signed in</h2><p>Don't recognise one? Sign it out and change your password.</p></div>
+      <div><ul class="ap-list" id="ap-sessions"></ul><button type="button" class="btn btn-ghost btn-sm" id="sign-out-others" hidden>Sign out everywhere else</button></div>
+    </section>
+
+    <section class="ap-card" aria-labelledby="ap-h4">
+      <div><h2 id="ap-h4">Delete account</h2><p>This removes your account and everything in it. It can't be undone.</p></div>
+      <div>
+        <button type="button" class="btn btn-ghost btn-sm ap-danger" id="delete-start">Delete my account</button>
+        <form data-form="delete" hidden><p class="au-msg" role="alert" hidden></p><div data-needs-password><PasswordField label="Enter your password to confirm" name="confirm" /></div><div class="ap-row"><button class="btn btn-sm ap-danger-fill">Delete for good</button><button type="button" class="btn btn-ghost btn-sm" id="delete-cancel">Keep my account</button></div></form>
+      </div>
+    </section>
+  </div>
+</div>
+</Site>
+<script>
+  import '../scripts/account-page.js';
+</script>

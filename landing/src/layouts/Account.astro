@@ -1,0 +1,24 @@
+---
+// Sign in, sign up and password pages: the form on the left, a small picture on the right.
+import Site from './Site.astro';
+const { title, heading } = Astro.props;
+---
+<Site title={`${title} | Snag AI`} hidden mainClass="au-wrap">
+<div class="au-card">
+  <div class="au-form">
+    <h1>{heading}</h1>
+    <slot />
+  </div>
+  <div class="au-side" aria-hidden="true">
+    <p>Everything Snag AI knows about how you work, in one account.</p>
+    <ol class="au-line">
+      <li><span><b>Cover letters</b><small>In your own tone</small></span><em><svg><use href="#i-s-ok"></use></svg>Ready</em></li>
+      <li><span><b>Job audits</b><small>Before you spend a connect</small></span><em>95%</em></li>
+      <li><span><b>Profile audits</b><small>9 sections, scored and fixed</small></span><em>7.8</em></li>
+    </ol>
+  </div>
+</div>
+</Site>
+<script>
+  import '../scripts/account-forms.js';
+</script>

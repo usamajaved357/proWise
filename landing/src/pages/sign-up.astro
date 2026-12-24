@@ -1,0 +1,17 @@
+---
+import GoogleButton from '../components/GoogleButton.astro';
+import PasswordField from '../components/PasswordField.astro';
+import Account from '../layouts/Account.astro';
+---
+<Account title="Create an account" heading="Create your account">
+  <p class="au-sub">Already have one? <a href="/sign-in.html">Sign in</a></p>
+  <GoogleButton />
+  <form data-form="sign-up">
+    <p class="au-msg" role="alert" hidden></p>
+    <div class="au-field"><label for="name">Name</label><input class="input" id="name" name="name" type="text" required maxlength="80" autocomplete="name"></div>
+    <div class="au-field"><label for="email">Email</label><input class="input" id="email" name="email" type="email" required autocomplete="email" inputmode="email"></div>
+    <PasswordField isNew />
+    <button class="btn btn-primary">Create account</button>
+    <p class="au-foot">By creating an account you agree to the <a href="/terms.html">terms</a> and <a href="/privacy.html">privacy policy</a>.</p>
+  </form>
+</Account>
