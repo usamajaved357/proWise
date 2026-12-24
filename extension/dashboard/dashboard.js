@@ -26,6 +26,32 @@
 
   // ── Profile ────────────────────────────────────────────────────────────
   const urlForm = (label) => `<div class="row" style="gap:8px;max-width:620px;margin:0 auto"><input class="inp" data-i="openUrl" placeholder="https://www.upwork.com/freelancers/~..." aria-label="Your Upwork profile link"><button type="button" class="btn p" ${a('openUrl')}>${label}</button></div>`;
+  /** The profile audit in one line: its price before, its score and next step after. */
+  const auditLine = (p) => {
+    const kept = saved(), left = D.credits ?? 0, line = (mark, title, text, button) => `<div class="ck-a">${mark}<div class="grow"><b>${title}</b><span>${text}</span></div>${button}</div>`, tile = `<i class="ck-i">${icon('gauge')}</i>`;
+    const get = !D.user ? `<button type="button" class="btn g s" ${a('site', 'sign-in.html')}>Sign in</button>` : left < 10 ? `<button type="button" class="btn g s" ${a('go', 'credits')}>Get credits</button>` : `<button type="button" class="btn p s" ${a('audit')}>Audit · 10 credits</button>`;
+    if (S.busy) return line(`<i class="ck-i spin">${icon('sync')}</i>`, 'Auditing your profile', 'About 30 seconds. You can keep working here.', '');
+    if (S.problem) return line(tile, 'The audit did not run', S.problem, get);
+    if (!kept) return line(tile, 'See your profile the way a client does', D.user && left < 10 ? `An audit needs 10 credits. You have ${left}.` : `${p.type === 'agency' ? 10 : 9} sections scored, each with a fix to paste.`, get);
+    const { audit, done } = kept, open = audit.sections.filter((x) => !done[x.id]), next = worst(open), fixed = audit.sections.length - open.length, score = Snag.auditScore(kept, p.type);
+    return line(`<span class="is-${level(score)}">${mini(score)}</span>`, `Profile score ${score} of 10`, next ? `${fixed ? `${fixed} of ${audit.sections.length} fixed. ` : ''}Next: ${esc(next.label)}, ${esc(next.short.charAt(0).toLowerCase() + next.short.slice(1))}` : 'Everything is fixed. Audit again to see your real score.', `<button type="button" class="btn g s" ${a('fixes', next?.id ?? '')}>See all fixes</button>`);
+  };
+  /** Small things that hold letters back, each with one click to solve it. */
+  const attention = (p) => {
+    const short = (x) => esc(Snag.shortName(x.name)), inside = (u) => { try { const { hostname, pathname } = new URL(u); return /^admin\./i.test(hostname) || /^\/(wp-)?(admin|login)\b/i.test(pathname) ? 'an admin page' : /^(staging|stage|dev|test)\.|^localhost$/i.test(hostname) ? 'a test page' : ''; } catch { return ''; } };
+    return [
+      ...p.pieces.filter((x) => !x.url && x.use !== 'Never').map((x) => [`url:${x.name}`, `${short(x)} has no link`, 'Add it', a('fix', x.name)]),
+      ...p.pieces.filter((x) => x.url && x.use !== 'Never' && inside(x.url)).map((x) => [`in:${x.url}`, `${short(x)} opens ${inside(x.url)}`, 'Change it', a('fix', x.name)]),
+      ...p.pieces.filter((x) => x.url && x.use === 'Never').map((x) => [`off:${x.name}`, `${short(x)} is never used`, 'Use it', a(`use:${esc(x.name)}`, 'Auto')]),
+      !p.pieces.length && ['none', 'No projects to show as proof', 'Add one', a('adding')],
+      !p.fields.length && ['field', 'Field not set', 'Choose', a('fields')],
+      Date.now() - p.savedAt > 14 * 86_400_000 && [`old:${p.savedAt}`, `Last synced ${ago(p.savedAt)}`, 'Sync', a('sync')]
+    ].filter((x) => x && !(p.skip ?? []).includes(x[0]));
+  };
+  const todoLine = (p) => {
+    const all = attention(p);
+    return `<div class="ck-t"><b>${all.length ? `Needs attention <span>${all.length}</span>` : 'Needs attention'}</b>${all.length ? `<ul>${all.slice(0, 4).map(([key, text, label, action]) => `<li data-k="${esc(key)}">${mark('warn')}<span class="cut">${text}</span><button type="button" class="go" ${action}>${label}</button><button type="button" class="no" aria-label="Hide this" title="Hide this" ${a('skip', key)}>${icon('x', 2.4)}</button></li>`).join('')}</ul>` : `<p>${ic('ok')}Nothing to fix. Your letters have what they need.</p>`}</div>`;
+  };
   V.profile = () => {
     const p = profile();
     if (!p) return page('Start with', 'your profile.', 'Letters, audits and alerts all come from it.', `<div class="card empty" style="padding:44px 26px"><div class="h3" style="font-size:23px">Paste the link to your Upwork profile.</div><p>It opens in a new tab. Press <b>Save my profile</b> there, and come back here. Freelancer and agency profiles both work.</p>${urlForm('Open it')}<ul class="rail" style="display:inline-block;margin-top:26px;text-align:left">${['Paste your link', 'Press Save my profile on Upwork', 'Open any job'].map((x, i) => `<li class="${i < (D.pending ? 1 : 0) ? 'd' : i === (D.pending ? 1 : 0) ? 'c' : ''}">${x}</li>`).join('')}</ul></div>`);
@@ -47,18 +73,23 @@
     const skills = r.skillsArr ?? r.skills ?? [], work = r.show?.work ?? [], reviews = r.show?.reviews ?? [];
     const about = [['place', place], ['clock', (r.availability || r.extra || '').replace(/^Available /, '')], ['globe', r.languages && (Array.isArray(r.languages) ? r.languages : r.languages.split(', ')).map((x) => x.split(':')[0]).join(', ')]].filter((x) => x[1]);
     const top = (i, name, more) => `<div class="bx-h"><i>${icon(i)}</i><h2>${name}</h2>${more}</div>`;
+    /** "Jun 2024 - Present" is "2024 - now" where there is little room. */
+    const years = (t) => { const [from, to] = t.replace(/[A-Z][a-z]{2} (?=\d{4})/g, '').replace('Present', 'now').split(' - '); return from === to || !to ? from : `${from} - ${to}`; };
+    /** Whether letters may use this review or job. */
+    const say = (key, name, words) => { const on = Snag.inLetters(p, key); return `<button type="button" class="say ${words ? 'w' : ''}" ${a('say', key)} aria-pressed="${on}" aria-label="Use in letters: ${name}" title="${on ? 'Letters may use this. Click to keep it out.' : 'Kept out of letters. Click to allow it.'}">${icon(on ? 'mail' : 'ban')}${words ? `<span>${on ? 'In letters' : 'Not in letters'}</span>` : ''}</button>`; };
     const n = reviews.length, rev = reviews[((S.rev % n) + n) % n];
     const facets = [
       `<section class="card bx">${top('tools', 'Skills', `<span>${skills.length}</span>`)}<div class="tags">${skills.map((x) => `<span>${esc(x)}</span>`).join('') || '<p>None on your profile.</p>'}</div>
         <div class="field"><b>Your field</b><div class="tags">${(S.fields ? FIELDS : p.fields).map((f) => (S.fields ? `<button type="button" ${a('field', f)} aria-pressed="${p.fields.includes(f)}">${f}</button>` : `<span class="hi">${esc(f)}</span>`)).join('') || '<p>Choose up to 3, so letters use the right words.</p>'}</div><button type="button" class="tl" ${a('fields')}>${S.fields ? 'Done' : p.fields.length ? 'Change' : 'Choose'}</button></div></section>`,
-      work.length && `<section class="card bx">${top('work', 'Experience', `<span>${work.length > 5 ? `5 of ${work.length}` : work.length}</span>`)}<ol class="path">${work.slice(0, 5).map((x) => `<li class="${/Present$/.test(x.when) ? 'here' : ''}"><div class="grow"><b class="cut" title="${esc(x.title)}">${esc(x.title)}</b><span class="cut">${esc(x.at.trim())}</span></div><time>${esc(x.when)}</time></li>`).join('')}</ol></section>`,
-      n && `<section class="card bx rv">${top('chat', 'Reviews', `<span class="stars" aria-label="${esc(r.avgRating ?? '')} out of 5"><i>★</i>${esc(r.avgRating ?? rev.stars.toFixed(1))}<small>${esc(r.reviewCount ?? n)} review${(r.reviewCount ?? n) === 1 ? '' : 's'}</small></span>`)}<blockquote data-k="r${S.rev}"><p>${esc(rev.text.replace(/^["“]|["”]$/g, ''))}</p>${rev.job ? `<cite class="cut">${esc(rev.job)}</cite>` : ''}</blockquote>${n > 1 ? `<div class="rv-n"><div class="dots" aria-hidden="true">${reviews.map((_, i) => `<i class="${reviews[i] === rev ? 'on' : ''}"></i>`).join('')}</div><button type="button" aria-label="Review before" ${a('rev', -1)}>${icon('left')}</button><button type="button" aria-label="Next review" ${a('rev', 1)}>${icon('right')}</button></div>` : ''}</section>`,
+      work.length && `<section class="card bx">${top('work', 'Experience', `<span>${work.filter((x) => Snag.inLetters(p, Snag.jobKey(x))).length} of ${work.length} in letters</span>`)}<ol class="path">${work.slice(0, 6).map((x) => `<li class="${/Present$/.test(x.when) ? 'here' : ''}"><div class="grow"><b class="cut" title="${esc(x.title)}">${esc(x.title)}</b><span class="cut">${esc(x.at.trim())}</span></div><time title="${esc(x.when)}">${esc(years(x.when))}</time>${say(Snag.jobKey(x), esc(x.title))}</li>`).join('')}</ol></section>`,
+      n && `<section class="card bx rv">${top('chat', 'Reviews', `<span class="stars" aria-label="${esc(r.avgRating ?? '')} out of 5"><i>★</i>${esc(r.avgRating ?? rev.stars.toFixed(1))}<small>${esc(r.reviewCount ?? n)} review${(r.reviewCount ?? n) === 1 ? '' : 's'}</small></span>`)}<blockquote data-k="r${S.rev}"><p>${esc(rev.text.replace(/^["“]|["”]$/g, ''))}</p>${rev.job ? `<cite class="cut">${esc(rev.job)}</cite>` : ''}</blockquote><div class="rv-n">${Snag.goodReview(rev) ? say(Snag.reviewKey(rev), 'this review', true) : '<span class="mut">Under 4.5 stars, so never used</span>'}<div class="dots" aria-hidden="true">${n > 1 ? reviews.map((x) => `<i class="${x === rev ? 'on' : ''}"></i>`).join('') : ''}</div>${n > 1 ? `<button type="button" class="ar" aria-label="Review before" ${a('rev', -1)}>${icon('left')}</button><button type="button" class="ar" aria-label="Next review" ${a('rev', 1)}>${icon('right')}</button>` : ''}</div></section>`,
       !work.length && !n && (r.description || r.bio) && `<section class="card bx">${top('person', 'Overview', '')}<p class="ov">${esc(r.description || r.bio)}</p></section>`
     ].filter(Boolean);
     return frame(`<header class="me">${face(p, '')}<div class="grow"><h1>${esc(r.name)}${r.idVerified ? K.verified() : ''}</h1><p class="cut" title="${esc(r.title || r.summary || '')}">${esc(r.title || r.summary || '')}</p>
         <div class="me-f">${jss ? K.success(+jss) : ''}${r.tier ? K.tier(r.tier) : ''}${about.map(([i, x]) => `<span class="me-i">${icon(i)}${esc(x)}</span>`).join('')}</div></div>
       <div class="me-a">${D.profiles.length > 1 ? `<div class="who" role="group" aria-label="Profile">${D.profiles.map((x) => `<button type="button" title="${esc(x.raw.name)}" ${a('active', x.id)} aria-pressed="${x.id === p.id}">${face(x, '')}<span>${esc(x.raw.name)}</span></button>`).join('')}</div>` : ''}<button type="button" class="btn g s" ${a('more')} aria-expanded="${S.more}">${icon(S.more ? 'x' : 'plus')}${S.more ? 'Close' : 'Add profile'}</button><button type="button" class="btn s sync ${syncing ? 'go' : ''}" title="Read your Upwork profile again. Your links and choices stay." ${a('sync')}>${icon('sync')}<span>${syncing ? 'Syncing' : 'Sync'}<small>${syncing ? 'on Upwork' : since(p.savedAt)}</small></span></button></div></header>
       ${S.more ? `<div class="card more"><div class="grow"><b>Add your agency or another profile</b><span>Paste its Upwork link. It opens in a new tab, where you press Save my profile.</span></div><input class="inp" data-i="openUrl" placeholder="https://www.upwork.com/agencies/..." aria-label="Link to another Upwork profile"><button type="button" class="btn p s" ${a('openUrl')}>Open</button>${D.profiles.length > 1 ? `<button type="button" class="tl" style="color:var(--badT)" ${a('remove')}>Remove ${esc(r.name)}</button>` : ''}</div>` : ''}
+      <section class="card check" aria-label="Profile check">${auditLine(p)}${todoLine(p)}</section>
       <div class="bar first"><h2>Letters may mention <span>${shared} of ${facts.length}</span></h2><p>Click one to share it or keep it private.</p></div>
       <section class="facts" aria-label="What letters may mention">${strip}</section>
       <div class="also n${facets.length}">${facets.join('')}</div>
@@ -156,6 +187,10 @@
     // Upwork opens and the profile is read there at once: pressing Sync is the yes for it.
     sync: async () => { const p = profile(); D.pending = { id: p.id, type: p.type, url: p.url, go: Date.now() }; await Snag.save('pending'); window.open(p.url, '_blank'); setTimeout(() => draw(), 46_000); },
     more: () => { S.more = !S.more; }, rev: (step) => { S.rev += +step; },
+    say: async (key) => { const p = profile(), off = p.hide ?? []; p.hide = off.includes(key) ? off.filter((x) => x !== key) : [...off, key]; await Snag.save('profiles'); },
+    skip: async (key) => { const p = profile(); p.skip = [...(p.skip ?? []), key]; await Snag.save('profiles'); },
+    fix: (name) => { S.editing = name; setTimeout(() => { const box = root.querySelector('.pj-l input'); box?.closest('.pj').scrollIntoView({ block: 'center', behavior: 'smooth' }); box?.focus({ preventScroll: true }); }, 60); },
+    fixes: (id) => { S.section = id || null; location.hash = 'audits'; },
     active: async (id) => { D.active = id; S.editing = null; S.rev = 0; await Snag.save('active'); }, fact: async (k) => { const { facts } = profile(); facts[k] = !facts[k]; await Snag.save('profiles'); },
     use: async (v, name) => { profile().pieces.find((x) => x.name === name).use = v; await Snag.save('profiles'); }, edit: (n) => { S.editing = S.editing === n ? null : n; },
     link: async (n, _, el) => { const name = n ?? el.dataset.name, box = el.closest('.row').querySelector('input'), url = link(box.value); if (!url) return toast('That is not a link yet. It looks like https://...'); Object.assign(profile().pieces.find((x) => x.name === name), { url, mine: true }); S.editing = null; await Snag.save('profiles'); toast('Saved. Letters can use it now.'); },

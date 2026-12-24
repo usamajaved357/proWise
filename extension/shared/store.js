@@ -85,11 +85,20 @@
   /** "Canzey | Prize-draw shopping app" is called Canzey where there is little room. */
   Snag.shortName = (name) => name.split(/\s+\|\s+/)[0] || name;
   Snag.linked = (p) => p.pieces.filter((x) => x.url && x.use !== 'Never');
+  // Reviews and past jobs a letter may use. Each is on until the person switches it off;
+  // a review under 4.5 stars never helps, so it is never used.
+  Snag.reviewKey = (x) => `r:${x.text.slice(0, 80)}`;
+  Snag.jobKey = (x) => `j:${x.title}|${x.at}`;
+  Snag.inLetters = (p, key) => !(p.hide ?? []).includes(key);
+  Snag.goodReview = (x) => x.stars >= 4.5;
   /** The profile for a letter or an audit. For letters, facts that are switched off never leave this browser. */
   Snag.who = (p, { picks = [], facts = false, all = false } = {}) => {
     const { show, ...raw } = p.raw, first = (x) => (picks.includes(x.name) ? 2 : x.use === 'Always' ? 1 : 0);
     const chosen = all ? p.pieces : p.pieces.filter((x) => x.use !== 'Never').sort((a, b) => first(b) - first(a) || !!b.url - !!a.url);
     if (facts) {
+      raw.quotes = (show?.reviews ?? []).filter((x) => Snag.goodReview(x) && Snag.inLetters(p, Snag.reviewKey(x))).map(({ text, job = '' }) => ({ text, job }));
+      raw.past = (show?.work ?? []).filter((x) => Snag.inLetters(p, Snag.jobKey(x)));
+      for (const n of ['reviewsText', 'testimonials', 'employmentSummary', 'otherExperience']) delete raw[n]; // only audits read these
       const hide = { rate: ['hourlyRate', 'rate', 'minRate', 'maxRate'], jss: ['jss', 'jobSuccessScore'], tier: ['tier', 'topRatedStatus', 'topRatedPlusStatus'], earned: ['earnings', 'totalEarnings'], country: ['country', 'locations'] };
       for (const [k, names] of Object.entries(hide)) if (!p.facts[k]) for (const n of names) delete raw[n];
     }
@@ -109,7 +118,7 @@
       return { name: name.trim(), about: (description ?? '').trim(), skills, role, url: before?.mine ? before.url : found || before?.url || '', mine: before?.mine ?? false, use: before?.use ?? 'Auto' };
     });
     const own = (old?.pieces ?? []).filter((x) => x.added && !fresh.some((f) => key(f.name) === key(x.name)));
-    const profile = { id, type, url, savedAt: Date.now(), total, photo: photo || old?.photo || '', raw, pieces: [...fresh, ...own], facts: old?.facts ?? { rate: true, jss: true, tier: true, earned: false, country: false }, fields: old?.fields ?? [] };
+    const profile = { id, type, url, savedAt: Date.now(), total, photo: photo || old?.photo || '', raw, pieces: [...fresh, ...own], facts: old?.facts ?? { rate: true, jss: true, tier: true, earned: false, country: false }, fields: old?.fields ?? [], hide: old?.hide ?? [], skip: old?.skip ?? [] };
     D.profiles = [...D.profiles.filter((p) => p.id !== id), profile];
     D.active ??= id;
     if (D.pending?.id === id || (type === 'agency' && D.pending?.type === type)) D.pending = null;

@@ -122,6 +122,7 @@ A real client will hold the sender to every word, in the letter and in the answe
 - Past work, skills, daily tools, numbers and results: only what the profile and portfolio above say. If it isn't written there, it didn't happen.
 - Never add a problem, a cause or a technique to a past project that its description doesn't mention. Say what you WOULD do for this job instead: "I'd use...", never "I used...".
 - If the job needs something the profile doesn't show, don't claim it. Connect the closest real work, and put the gap in TIP1 so the sender can decide.
+- A client's words: copied exactly from WHAT PAST CLIENTS SAID, or none at all. Never write a quote yourself, and never change one.
 - Never leave a blank for the sender to fill in, like "[X weeks]". If you don't know something, leave it out and say so in TIP1.
 - Never promise the full scope when the budget or the deadline clearly can't cover it. Say what fits.`;
 
@@ -162,8 +163,14 @@ function describe(job: JobPost, who: Applicant, style: LetterStyle): string {
       'For each project you choose, explain HOW it is the same situation as this job. Show the match — do not just list it.',
       projects.map((p, i) => [`${i + 1}. ${p.name || 'Project'}`, p.url ? `   URL: ${p.url}` : '   URL: none — skip this project in letter',
         p.description && `   Desc: ${p.description.slice(0, 300)}`, p.skills && `   Skills: ${p.skills}`, p.role && `   Role: ${p.role}`].filter(Boolean).join('\n')).join('\n\n') || 'none provided',
-      `BADGE LINE (end of letter):\n${(style.badge && badge(who, style)) || '(none: just end with the sign-off)'}`)
-  ].join('\n\n');
+      `BADGE LINE (end of letter):\n${(style.badge && badge(who, style)) || '(none: just end with the sign-off)'}`),
+    who.quotes.length > 0 && section('WHAT PAST CLIENTS SAID — OPTIONAL PROOF',
+      'Quote at most ONE, and only when it answers a worry this client has, like a developer who went quiet, poor quality or missed dates. Copy 4 to 15 words in a row exactly, stopping where the thought is complete, inside "double quotes", and introduce them plainly: A past client wrote: "...". It takes the place of a body sentence, so the letter gets no longer. If none fits, quote nothing.',
+      who.quotes.map((q) => `- "${q.text}"${q.job ? ` (job: ${q.job})` : ''}`).join('\n')),
+    who.past.length > 0 && section('PAST JOBS — OPTIONAL PROOF',
+      'Mention at most ONE, and only when that work is close to this job and no project shows it better. Use the company name as written, and say only what is written here.',
+      who.past.map((p) => `- ${p.title}, ${p.company}${p.when ? ` (${p.when})` : ''}${p.about ? `: ${p.about.replace(/\s+/g, ' ')}` : ''}`).join('\n'))
+  ].filter(Boolean).join('\n\n');
 }
 
 /** The client's own wishes, checked against the finished letter. */
@@ -277,6 +284,31 @@ export function polish(raw: string, hours: string, rate: number): string {
   return bold(plain).replace(/\n{3,}/g, '\n\n').trim();
 }
 
+const plainWords = (s: string) => ` ${s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+/**
+ * A quote has to be something somebody really wrote. `sources` are the client's reviews and the
+ * texts the letter may repeat; a sentence quoting anything else is taken out.
+ */
+export function trueQuotes(letter: string, sources: string[]): string {
+  const known = sources.map(plainWords);
+  const real = (quoted: string) => quoted.split(/\.{3}|…/).map(plainWords).filter((s) => s.trim()).every((s) => known.some((k) => k.includes(s)));
+  return letter.split('\n').map((line) => {
+    let out = line;
+    for (const m of line.matchAll(/["“]([^"”]+)["”]/g)) {
+      if (m[1]!.trim().split(/\s+/).length < 4 || real(m[1]!)) continue;
+      const at = out.indexOf(m[0]);
+      if (at < 0) continue;
+      const before = out.slice(0, at), after = out.slice(at + m[0].length), start = Math.max(...[...before.matchAll(/[.!?]["”]?\s+/g)].map((s) => s.index + s[0].length), 0);
+      const end = /[.!?]\s*$/.test(m[1]!) && !/^\s*[,;:a-z]/.test(after) ? 0 : /^[^.!?]*[.!?]?/.exec(after)![0].length;
+      out = `${before.slice(0, start)}${after.slice(end)}`.replace(/ {2,}/g, ' ').trim();
+    }
+    return out;
+  }).join('\n').replace(/\n{3,}/g, '\n\n');
+}
+/** Everything a letter may quote: reviews, the job post, and what the sender wrote. */
+const quotable = (job: JobPost, who: Applicant, style: LetterStyle, ...more: string[]) =>
+  [...who.quotes.map((q) => q.text), job.title, job.description, who.headline, who.about, ...who.projects.flatMap((p) => [p.name, p.description]), style.note, style.priceText, ...more];
+
 function readAsks(meta: string): Ask[] {
   return [...meta.matchAll(/^ASK\d+:[ \t]*(.+?)[ \t]*\|[ \t]*(yes|no)\b/gim)].slice(0, 4).map((m) => ({ text: m[1]!.replace(/[[\]*"]/g, '').slice(0, 60), covered: m[2]!.toLowerCase() === 'yes' }));
 }
@@ -288,14 +320,14 @@ function spaced(letter: string): string {
   return lines.map((line, i) => (i === 0 ? line : `${/^https?:/.test(line) || (i === lines.length - 1 && lines[i - 1]!.includes(' · ')) ? '\n' : '\n\n'}${line}`)).join('');
 }
 
-function read(reply: string, who: Applicant, count: number): Letter {
-  const raw = part(reply, 'LETTER'), meta = part(reply, 'META');
+function read(reply: string, who: Applicant, count: number, sources: string[]): Letter {
+  const raw = trueQuotes(part(reply, 'LETTER'), sources), meta = part(reply, 'META');
   if (!raw) throw new AiFailed('AI_FAILED', 'no letter in the reply');
   const field = (name: string) => new RegExp(`^${name}:[ \\t]*(.+)$`, 'im').exec(meta)?.[1]?.trim() ?? '';
   const hours = field('HOURS');
   return {
     letter: spaced(polish(raw, hours, who.rate)),
-    answers: readAnswers(part(reply, 'ANSWERS'), count).map((a) => polish(a, hours, who.rate)),
+    answers: readAnswers(part(reply, 'ANSWERS'), count).map((a) => polish(trueQuotes(a, sources), hours, who.rate)),
     tips: ['TIP1', 'TIP2', 'TIP3'].map(field).filter(Boolean),
     hook: field('HOOK'), clientName: field('CLIENT'), asks: readAsks(meta)
   };
@@ -338,7 +370,7 @@ Rules:
 export async function writeLetter(env: Env, job: JobPost, who: Applicant, style: LetterStyle, questions: string[], signal?: AbortSignal): Promise<Letter> {
   const named = { ...job, clientName: await clientName(env, job, signal) };
   const reply = await askForText({ env, job: 'letter', signal, maxTokens: 12_000, system: system(who, style), user: forNew(named, who, style, questions) });
-  const letter = read(reply, who, questions.length);
+  const letter = read(reply, who, questions.length, quotable(named, who, style, ...questions));
   if (!who.projects.some((p) => p.url)) {
     letter.tips[1] = 'Add live links to your portfolio items. Snag AI picks the 2 that fit each job best and explains how they match, which makes every letter stronger.';
   }
@@ -350,6 +382,6 @@ export async function changeLetter(env: Env, job: JobPost, who: Applicant, style
   const greeted = /^(?:hi|hello|hey|dear)\s+(\p{L}+)/imu.exec(current)?.[1] ?? '';
   const named = { ...job, clientName: isName(greeted) ? greeted : job.clientName };
   const reply = await askForText({ env, job: 'letter', signal, maxTokens: 12_000, system: system(who, style), user: forChange(named, who, style, current, request, asks) });
-  const { letter, asks: judged } = read(reply, who, 0);
+  const { letter, asks: judged } = read(reply, who, 0, quotable(named, who, style, current, request));
   return { letter, asks: judged };
 }

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Snag AI: Upwork Proposal Writer",
   "short_name": "Snag AI",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "AI Chrome extension for Upwork: writes cover letters, audits jobs & profiles, sends smart job alerts. For freelancers and agencies.",
   "permissions": [
     "storage",

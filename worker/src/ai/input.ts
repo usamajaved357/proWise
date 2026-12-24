@@ -45,6 +45,8 @@ export interface Applicant {
   rate: number; rateText: string;
   jss: string; tier: string; location: string; earnings: string; availability: string;
   skills: string[]; categories: string[]; projects: Project[]; team: string;
+  /** What past clients wrote, and past jobs. Only the ones the sender lets letters use. */
+  quotes: { text: string; job: string }[]; past: { title: string; company: string; when: string; about: string }[];
   raw: Raw;
 }
 
@@ -55,7 +57,11 @@ export function readApplicant(value: unknown, categories: unknown): Applicant | 
   const who = object(value), raw = object(who.profile), agency = who.type === 'agency';
   const name = text(raw.name, 120);
   if (!name) return null;
-  const both = { agency, name, raw, categories: texts(categories, 10) };
+  const both = {
+    agency, name, raw, categories: texts(categories, 10),
+    quotes: list(raw.quotes, 10).map(object).map((q) => ({ text: text(q.text, 400), job: text(q.job, 160) })).filter((q) => q.text.length > 15),
+    past: list(raw.past, 8).map(object).map((p) => ({ title: text(p.title, 160), company: text(p.at, 160), when: text(p.when, 60), about: text(p.about, 500) })).filter((p) => p.title && p.company)
+  };
   if (agency) {
     const low = number(raw.minRate) ?? 0, high = number(raw.maxRate) ?? 0;
     const place = object(list(raw.locations)[0]), managers = list(raw.managers).length, members = list(raw.members).length;

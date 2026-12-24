@@ -1,6 +1,6 @@
 import { env as testEnv } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { bold, polish, quote, readAnswers } from '../src/ai/letter';
+import { bold, polish, quote, readAnswers, trueQuotes } from '../src/ai/letter';
 import { mentions, readApplicant, readJob } from '../src/ai/input';
 import { alreadyFilled, competition, correct, facts, trimHook, type JobAudit } from '../src/ai/job-audit';
 import { WEIGHTS, score, type ProfileAudit } from '../src/ai/profile-audit';
@@ -75,6 +75,38 @@ describe('cover letters', () => {
     expect(data.balance).toBe(1);
     expect(claude.asked.at(-1)!.user).toContain('[1] Have you used Bluetooth?');
     expect(claude.asked.at(-1)!.system).toContain('ONLY TRUE CLAIMS');
+  });
+
+  it('may quote a review and name a past job, but only real ones', async () => {
+    const { letter } = await person();
+    const profile = { ...who.profile, quotes: [{ text: 'She jumped in quickly and kept us updated every single week.', job: 'iOS app' }], past: [{ title: 'Lead developer', at: 'Nexa Labs', when: 'Jun 2024 - Present', about: 'Bluetooth apps.' }] };
+    claude.reply = LETTER.replace('{{PRICE}}', 'A past client wrote: "kept us updated every single week." I work the same way. Another said "the best developer we ever hired".\n{{PRICE}}');
+    const { data } = await letter('letter-quote', { who: { type: 'freelancer', profile } });
+    const { user, system } = claude.asked.at(-1)!;
+    expect(user).toContain('- "She jumped in quickly and kept us updated every single week." (job: iOS app)');
+    expect(user).toContain('- Lead developer, Nexa Labs (Jun 2024 - Present): Bluetooth apps.');
+    expect(system).toContain('copied exactly from WHAT PAST CLIENTS SAID');
+    expect(data.letter).toContain('A past client wrote: "kept us updated every single week." I work the same way.');
+    expect(data.letter).not.toContain('best developer');
+  });
+
+  it('says nothing about reviews when there are none to use', async () => {
+    const { letter } = await person();
+    await letter('letter-noquote');
+    expect(claude.asked.at(-1)!.user).not.toContain('OPTIONAL PROOF');
+  });
+
+  it('takes out sentences with made-up quotes, and leaves the rest alone', () => {
+    const said = ['Great work, would 100% recommend again. He really cares about the project.', 'The hard part is pairing.'];
+    const same = (s: string) => expect(trueQuotes(s, said)).toBe(s);
+    same('One client wrote: "Great work, would 100% recommend again."');
+    same('One client wrote "he really cares about the project", and it shows.');
+    same('You wrote “the hard part is pairing”. I agree.');
+    same('One said "Great work... cares about the project."');
+    same('Is it the "sync" screen or the "pair now" button?');
+    expect(trueQuotes('Hi Nick,\n\nI build apps. A client wrote: "He is the best developer alive." Let us talk.', said)).toBe('Hi Nick,\n\nI build apps. Let us talk.');
+    expect(trueQuotes('A client said "he finished two weeks early" and paid a bonus. I start Monday.', said)).toBe('I start Monday.');
+    expect(trueQuotes('Hi,\n\n"Great work, would 100% recommend him to everyone."\n\nAnn', said)).toBe('Hi,\n\nAnn');
   });
 
   it('charges a double click once', async () => {
