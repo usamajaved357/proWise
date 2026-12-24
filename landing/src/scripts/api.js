@@ -24,7 +24,6 @@ const MESSAGES = {
   INVALID_TOKEN: 'This link has expired or was already used. Ask for a new one.',
   SESSION_NOT_FRESH: 'For your safety, sign out, sign in again, then retry.',
   PAYMENTS_OFF: "Payments aren't set up yet.",
-  PLAN_NOT_STOPPED: "We couldn't stop your plan, so your account wasn't deleted. Please try again in a minute.",
   SESSION_EXPIRED: 'For your safety, sign out, sign in again, then retry.'
 };
 

@@ -17,11 +17,11 @@ export const FAQ = [
     a: "Competition level on the job post, publicly listed client stats like hire history and spend, and how your rate and skills line up, then gives you a plain recommendation on whether the job is worth a connect."
   },
   {
-    q: "Can I cancel anytime?",
-    a: "Yes, all plans are month-to-month with no contract. Cancel from your account page whenever you like and you'll keep access until the end of your current cycle."
+    q: "Is there a subscription?",
+    a: "No. You buy credits once and use them on any feature. Nothing renews, so there is nothing to cancel."
   },
   {
     q: "How do credits work?",
-    a: "A cover letter or a job audit uses 1 credit, and a profile audit uses 10. Your plan's credits refill every month and don't roll over. Extra credits you buy never expire."
+    a: "A cover letter or a job audit uses 1 credit, and a profile audit uses 10. Smart alerts are free. Buy more whenever you need them. They never expire."
   },
 ];

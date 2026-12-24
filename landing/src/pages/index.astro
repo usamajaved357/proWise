@@ -15,7 +15,7 @@ import Pricing from '../components/home/Pricing.astro';
 import Reviews from '../components/home/Reviews.astro';
 import Faq from '../components/home/Faq.astro';
 import Closer from '../components/home/Closer.astro';
-import { PLANS } from '../data/plans.js';
+import { PACKS } from '../data/credits.js';
 import { HOME_SCHEMA } from '../data/schema.js';
 import { SITE_URL } from '../data/site.js';
 import Site from '../layouts/Site.astro';
@@ -24,7 +24,7 @@ const about = 'Snag AI is a Chrome extension that writes AI cover letters, audit
 const shareTitle = 'Snag AI – AI Cover Letters, Job Audits & Profile Audits for Upwork';
 const shareImage = `${SITE_URL}/assets/logo-square.png`;
 ---
-<Site home title="Snag AI for Upwork Freelancers & Agencies" description={`${about} Plans from $${PLANS[0].price}/mo.`} path="/">
+<Site home title="Snag AI for Upwork Freelancers & Agencies" description={`${about} Credits from $${PACKS[0].price}, no subscription.`} path="/">
 <Fragment slot="head">
 <meta name="theme-color" content="#FAFAF7">
 

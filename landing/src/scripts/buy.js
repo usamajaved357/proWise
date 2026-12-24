@@ -1,14 +1,14 @@
-// <button data-buy="pro">: buying a plan or extra credits. Visitors create an
-// account first; the plan they chose waits for them in the address (?buy=pro).
+// <button data-buy="credits_500">: buying a pack of credits. Visitors create an account
+// first; the pack they chose waits for them in the address (?buy=credits_500).
 import { api } from './api.js';
 
-export async function buy(item) {
+async function buy(pack) {
   try {
-    const { url } = await api('/billing/checkout', { item });
+    const { url } = await api('/credits/buy', { pack });
     location.assign(url);
   } catch (error) {
     if (error.status !== 401) throw error;
-    location.assign(`/sign-up.html?buy=${encodeURIComponent(item)}`);
+    location.assign(`/sign-up.html?buy=${encodeURIComponent(pack)}`);
   }
 }
 
@@ -16,12 +16,12 @@ export async function buy(item) {
 export function buyButtons(fail) {
   const buttons = document.querySelectorAll('[data-buy]');
   const busy = (on) => buttons.forEach((b) => { b.disabled = on; });
-  const start = async (item, button) => {
+  const start = async (pack, button) => {
     fail('');
     busy(true);
     button?.setAttribute('aria-busy', 'true');
     try {
-      await buy(item);
+      await buy(pack);
     } catch (error) {
       fail(error.message, button);
       busy(false);

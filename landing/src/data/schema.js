@@ -1,7 +1,7 @@
 // What Google reads about Snag AI (schema.org), built from the same prices and
 // questions the page shows.
 import { FAQ } from './faq.js';
-import { PLANS } from './plans.js';
+import { PACKS } from './credits.js';
 import { SITE_URL } from './site.js';
 
 export const HOME_SCHEMA = [
@@ -21,7 +21,7 @@ export const HOME_SCHEMA = [
     operatingSystem: 'Chrome',
     url: SITE_URL,
     description: "AI-powered Chrome extension for Upwork freelancers and agencies: writes cover letters, audits jobs and profiles, and sends smart job alerts right on the page you apply from.",
-    offers: PLANS.map((plan) => ({ '@type': 'Offer', name: plan.name, price: String(plan.price), priceCurrency: 'USD', url: `${SITE_URL}/#pricing` }))
+    offers: PACKS.map((pack) => ({ '@type': 'Offer', name: `${pack.credits} credits`, price: String(pack.price), priceCurrency: 'USD', url: `${SITE_URL}/#pricing` }))
   },
   {
     '@context': 'https://schema.org',

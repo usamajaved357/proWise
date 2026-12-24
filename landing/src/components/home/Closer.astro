@@ -1,7 +1,7 @@
 ---
 // Closing call to action.
 import { STORE_URL } from '../../data/site.js';
-import { PLANS } from '../../data/plans.js';
+import { PACKS } from '../../data/credits.js';
 ---
 <section class="closer" aria-labelledby="close-h">
   <div class="closer-in">
@@ -13,7 +13,7 @@ import { PLANS } from '../../data/plans.js';
         <a href={STORE_URL} target="_blank" rel="noopener" class="btn btn-primary">Add to Chrome<svg aria-hidden="true"><use href="#i-arrow"></use></svg></a>
         <a href="#pricing" class="btn btn-ghost">See pricing</a>
       </div>
-      <p class="hero-fine">Plans from ${PLANS[0].price}/mo · Cancel anytime</p>
+      <p class="hero-fine">Credits from ${PACKS[0].price} · No subscription</p>
     </div>
     <div class="cl-card" aria-hidden="true">
       <div class="cl-job"><div><b>Senior React Native Developer</b><span>$35–50/hr · Hourly</span></div><em>Example</em></div>

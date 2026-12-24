@@ -6,7 +6,7 @@ One repo, three parts:
 propwise/
 ├── worker/          ← NEW server on Cloudflare: accounts, credits and payments; AI later (replaces server/)
 │   ├── src/         ← index.ts (addresses), auth.ts (accounts), billing.ts (Stripe), credits.ts, email.ts
-│   ├── scripts/     ← stripe-setup.mjs: creates the plans in Stripe
+│   ├── scripts/     ← stripe-setup.mjs: creates the credit packs in Stripe
 │   ├── migrations/  ← Database tables
 │   └── test/        ← npm test
 ├── server/          ← Node.js backend (deploy to Render)
@@ -54,10 +54,10 @@ npm run dev      # http://localhost:8787
 
 ### Payments (Stripe)
 
-Prices and credits are set in `landing/src/data/plans.js`, for the site and the server.
+There are no plans: people buy credits once. Packs, prices and what each feature uses are set in `landing/src/data/credits.js`, for the site and the server. Stripe (Managed Payments) charges and pays the sales tax.
 
-1. In a Stripe **test** account, copy the secret key into `worker/.dev.vars` (`STRIPE_SECRET_KEY=`).
-2. `cd worker && npm run stripe` creates the plans, the extra credits and the billing page in Stripe. Run it again after changing a price.
+1. In the "Snag AI" sandbox in Stripe, copy the secret key into `worker/.dev.vars` (`STRIPE_SECRET_KEY=`).
+2. `cd worker && npm run stripe` creates the credit packs in Stripe. Run it again after changing a price.
 3. Pay with card `4242 4242 4242 4242`, any future date and any code.
 
 ## Environment variables (Render)

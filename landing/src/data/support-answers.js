@@ -1,13 +1,13 @@
 // What the support chat can answer, by topic. Answers may contain HTML links.
 export const SUPPORT_TREE = {
   billing: {
-    label: 'Billing & Subscription',
+    label: 'Credits & Payments',
     qas: [
-      { q: 'How do I cancel my subscription?', a: "All plans are month-to-month with no contract. Cancel from <a href=\"/account.html\">your account page</a> whenever you like and you'll keep access until the end of your current cycle." },
-      { q: 'How do credits work?', a: "A cover letter or a job audit uses 1 credit, and a profile audit uses 10. Your plan's credits refill every month and don't roll over. Extra credits you buy never expire." },
-      { q: 'Can I get a refund?', a: "If you subscribed within the last 7 days and generated fewer than 5 proposals, you can request a full refund, no questions asked. See our <a href=\"/refund.html\" target=\"_blank\">Refund Policy</a> for the full terms." },
-      { q: 'What payment methods do you accept?', a: 'All major credit and debit cards, plus Apple Pay and Google Pay where available, processed securely through Stripe at checkout.' },
-      { q: 'Can I switch plans later?', a: "Yes, upgrade or downgrade anytime from your account page. An upgrade starts right away and you only pay the difference. A smaller plan starts at your next billing date." }
+      { q: 'How do credits work?', a: "A cover letter or a job audit uses 1 credit, and a profile audit uses 10. Smart alerts are free. Buy more whenever you need them. They never expire." },
+      { q: 'Is there a subscription?', a: 'No. You buy credits once and use them on any feature. Nothing renews, so there is nothing to cancel.' },
+      { q: 'Where do I see my credits?', a: 'On <a href="/account.html">your account page</a>. It shows how many are left, what you used them for, and lets you buy more.' },
+      { q: 'Can I get a refund?', a: 'If you bought credits in the last 7 days and used fewer than 5 of them, you can ask for a full refund, no questions asked. See our <a href="/refund.html" target="_blank">Refund Policy</a> for the full terms.' },
+      { q: 'What payment methods do you accept?', a: 'All major credit and debit cards, plus Apple Pay and Google Pay where available, processed securely by Stripe. Sales tax or VAT is added at checkout where it applies.' }
     ]
   },
   account: {
@@ -15,7 +15,7 @@ export const SUPPORT_TREE = {
     qas: [
       { q: 'How do I verify my account?', a: 'After you sign up, open the link we send to your inbox. If it has expired, sign in and we send you a new one.' },
       { q: 'How do I sync my profile?', a: 'A circular logo button appears bottom-right on your Upwork profile page. Click Sync and it reads your rate, JSS, skills, bio, history and portfolio in a single pass, it glows green when done.' },
-      { q: 'How many profiles can I add?', a: 'In Subscription, paste your Upwork profile URL, standard or custom URLs both work. Every plan covers both your freelancer profile and your agency profile.' },
+      { q: 'How many profiles can I add?', a: 'Two: your freelancer profile and your agency profile. Paste the Upwork profile URL in Settings, standard or custom URLs both work.' },
       { q: 'What happens if I switch Upwork accounts?', a: "Just re-sync from the new profile page, Snag AI overwrites the stored profile data so everything stays accurate to whichever account you're currently using." }
     ]
   },
@@ -24,7 +24,7 @@ export const SUPPORT_TREE = {
     qas: [
       { q: 'Will the cover letters sound like me?', a: 'Snag AI drafts using your real portfolio, rate and tone settings, then lets you refine in place with one-click commands like "shorter" or "more confident" before you send anything.' },
       { q: 'What quick commands can I use to refine a draft?', a: 'Shorter, more confident, better hook, and add rate, right inside the cover letter box, no need to rewrite from scratch.' },
-      { q: 'How many revisions do I get per proposal?', a: 'Every plan includes 1 free revision per generated cover letter, at no extra credit.' },
+      { q: 'How many revisions do I get per proposal?', a: 'Every cover letter includes 1 free revision. It uses no extra credit.' },
       { q: "What if the AI misses something from the job post?", a: "Edit the draft directly in the Upwork text box before sending, or use a refine command to steer it. Nothing ever sends automatically." }
     ]
   },

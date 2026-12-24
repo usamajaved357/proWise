@@ -3,7 +3,7 @@
 .bx .pricing .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; margin-bottom: 42px; }
 .bx .pricing .head .h2 { margin-top: 18px; }
 .bx .pricing .head p { max-width: 330px; font-size: 18px; line-height: 1.55; color: var(--ink3); text-wrap: pretty; }
-.bx .plans, .bx .pl-more { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.bx .plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .bx .plan { display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: #fff; border: 1px solid #DDDFEC; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 18px 34px -24px rgba(30,32,90,.35); }
 /* Pro stands taller; the extra height sits outside so every line matches its neighbours */
 .bx .plan.pro { margin: -14px 0; border-color: var(--pri); box-shadow: 0 0 0 1px var(--pri), 0 30px 50px -26px rgba(50,48,160,.55); }
@@ -21,26 +21,20 @@
 .bx .plan .btn { align-self: stretch; height: 46px; margin: 22px 24px 24px; font-size: 15.5px; }
 .bx .plan.pro .btn { margin-bottom: 38px; }
 
-/* what everything uses, and credits without a plan; lines up with the four cards above */
-.bx .pl-more { margin-top: 30px; }
-.bx .pl-uses, .bx .pl-pack { padding: 22px 24px 24px; border: 1px solid #DDDFEC; border-radius: 16px; background: #fff; }
-.bx .pl-uses { grid-column: span 3; display: flex; flex-direction: column; }
-.bx .pl-more h3 { font-size: 15px; font-weight: 500; line-height: 1.4; letter-spacing: -.01em; color: var(--ink3); }
-.bx .pl-uses ul { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 18px; }
+/* what each feature uses */
+.bx .pl-uses { margin-top: 30px; padding: 22px 24px 24px; border: 1px solid #DDDFEC; border-radius: 16px; background: #fff; }
+.bx .pl-uses h3 { font-size: 15px; font-weight: 500; line-height: 1.4; letter-spacing: -.01em; color: var(--ink3); }
+.bx .pl-uses ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 18px; }
 .bx .pl-uses li { display: flex; flex-direction: column; align-items: flex-start; padding: 0 14px 0 20px; border-left: 1px solid #E6E8F1; }
 .bx .pl-uses li:first-child { padding-left: 0; border-left: 0; }
 .bx .pl-uses b { font-size: 17px; font-weight: 600; line-height: 1.35; letter-spacing: -.02em; color: var(--ink); }
 .bx .pl-uses em { margin: 10px 0; padding: 0 10px; border-radius: 7px; background: var(--priSoft); font-style: normal; font-size: 13.5px; font-weight: 600; line-height: 26px; color: var(--priText); }
 .bx .pl-uses em.free { background: #E8F7F0; color: var(--okText); }
 .bx .pl-uses small { font-size: 13.5px; line-height: 1.45; color: var(--ink3); }
-.bx .pl-pack { border-color: var(--priLine); background: linear-gradient(160deg, #F8F8FF, #EFEEFF); }
-.bx .pl-pack p { margin: 8px 0 16px; font-size: 13.5px; line-height: 1.5; color: var(--ink3); }
-.bx .pl-pack b { display: block; font-size: 19px; font-weight: 600; line-height: 1.4; letter-spacing: -.025em; color: var(--ink); }
-.bx .pl-pack .btn { width: 100%; height: 42px; font-size: 15px; }
+.bx .plans-note { margin-top: 20px; text-align: center; font-size: 14px; color: var(--ink3); }
 
 .bx .plans-msg { width: fit-content; max-width: 100%; margin: 18px auto 0; }
 .bx .plan .plans-msg { width: auto; margin: -10px 24px 22px; text-align: center; }
-.bx .pl-pack .plans-msg { width: auto; margin: 10px 0 0; text-align: center; }
 .bx .who-card .plans-msg { width: auto; margin: 0 24px 22px; }
 .bx .pricing .btn:disabled { opacity: .6; cursor: progress; }
 
@@ -59,9 +53,8 @@
 
 /* two by two until there is room for four */
 @media (max-width: 1080px) {
-  .bx .plans, .bx .pl-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bx .pl-uses, .bx .pl-pack { grid-column: 1 / -1; }
-  .bx .pl-more { margin-top: 16px; }
+  .bx .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bx .pl-uses { margin-top: 16px; }
   .bx .plan.pro { margin: 0; }
   .bx .plan.pro .pl-top { padding-top: 20px; }
   .bx .plan.pro .btn { margin-bottom: 24px; }

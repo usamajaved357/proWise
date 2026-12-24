@@ -1,5 +1,5 @@
 // The account page.
-import { showBilling } from './account-billing.js';
+import { showCredits } from './account-billing.js';
 import { api, onSubmit, say } from './api.js';
 import { signedIn } from './signed-in.js';
 
@@ -109,7 +109,7 @@ $('sign-out-others').addEventListener('click', () => attempt(async () => { await
   $('account').ariaBusy = 'false';
   if (query.has('error')) say(notice, 'That link has expired or was already used.');
   if (location.search) history.replaceState(null, '', location.pathname);
-  attempt(() => showBilling(query));
+  attempt(() => showCredits(query));
   await attempt(async () => {
     const ways = await api('/auth/list-accounts');
     const hasPassword = ways.some((w) => w.providerId === 'credential');

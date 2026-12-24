@@ -1,7 +1,7 @@
 ---
 // Your account. scripts/account-page.js fills it in, or sends visitors to sign in.
 import PasswordField from '../components/PasswordField.astro';
-import { COSTS, PACK, PLANS } from '../data/plans.js';
+import { COSTS, PACKS } from '../data/credits.js';
 import Site from '../layouts/Site.astro';
 ---
 <Site title="Your account | Snag AI" hidden mainClass="ap-wrap">
@@ -14,28 +14,21 @@ import Site from '../layouts/Site.astro';
   <p class="au-msg" id="ap-notice" role="status" hidden></p>
 
   <div id="ap-body" hidden>
-    <section class="ap-card bl" id="ap-billing" aria-label="Plan and credits" aria-busy="true">
+    <section class="ap-card bl" id="ap-billing" aria-label="Credits" aria-busy="true">
       <p class="au-msg" id="bl-msg" role="status" hidden></p>
       <div class="bl-top">
         <div class="bl-credits">
           <h2>Credits left</h2>
           <p class="bl-total" id="bl-total">–</p>
-          <div class="meter" id="bl-meter" aria-hidden="true" hidden><i></i></div>
-          <ul class="bl-kinds">
-            <li id="bl-monthly" hidden><span>This month</span><b></b></li>
-            <li id="bl-extra"><span>Extra, never expire</span><b></b></li>
-          </ul>
-          <button type="button" class="btn btn-ghost btn-sm" data-buy={PACK.id}>Add {PACK.credits} for ${PACK.price}</button>
+          <p class="bl-note">Use them on any feature. They never expire.</p>
         </div>
         <div class="bl-plan">
-          <h2>Your plan</h2>
-          <p class="bl-name"><b id="bl-name">–</b><span id="bl-price"></span></p>
-          <p class="bl-when" id="bl-when"></p>
-          <button type="button" class="btn btn-primary btn-sm" id="bl-manage" hidden>Manage plan</button>
-          <ul class="bl-plans" id="bl-plans" hidden>
-            {PLANS.map((plan) => (
-              <li><span><b>{plan.name}</b><small>{plan.credits.toLocaleString('en')} credits a month</small></span><em>${plan.price}</em><button type="button" class={`btn btn-sm ${plan.popular ? 'btn-primary' : 'btn-ghost'}`} data-buy={plan.id} aria-label={`Get ${plan.name}`}>Get</button></li>
-            ))}
+          <h2>Buy more</h2>
+          <ul class="bl-plans">
+            {PACKS.map((pack) => {
+              const amount = `${pack.credits.toLocaleString('en')} credits`;
+              return <li><b>{amount}</b><em>${pack.price}</em><button type="button" class={`btn btn-sm ${pack.popular ? 'btn-primary' : 'btn-ghost'}`} data-buy={pack.id} aria-label={`Buy ${amount} for $${pack.price}`}>Buy</button></li>;
+            })}
           </ul>
         </div>
       </div>
@@ -65,7 +58,7 @@ import Site from '../layouts/Site.astro';
     </section>
 
     <section class="ap-card" aria-labelledby="ap-h4">
-      <div><h2 id="ap-h4">Delete account</h2><p>This stops your plan and removes your account with everything in it, including unused credits. It can't be undone.</p></div>
+      <div><h2 id="ap-h4">Delete account</h2><p>This removes your account and everything in it, including credits you haven't used. It can't be undone.</p></div>
       <div>
         <button type="button" class="btn btn-ghost btn-sm ap-danger" id="delete-start">Delete my account</button>
         <form data-form="delete" hidden><p class="au-msg" role="alert" hidden></p><div data-needs-password><PasswordField label="Enter your password to confirm" name="confirm" /></div><div class="ap-row"><button class="btn btn-sm ap-danger-fill">Delete for good</button><button type="button" class="btn btn-ghost btn-sm" id="delete-cancel">Keep my account</button></div></form>

@@ -5,8 +5,8 @@
 //
 // There are no plans. People buy credits once, use them on anything, and they never expire.
 export const PACKS = [
-  { id: 'credits_200', credits: 200, price: 9, for: 'To try it on a few jobs' },
-  { id: 'credits_500', credits: 500, price: 19, for: 'For applying most weeks' },
+  { id: 'credits_200', credits: 200, price: 9, for: 'For applying now and then' },
+  { id: 'credits_500', credits: 500, price: 19, for: 'For applying every week' },
   { id: 'credits_1200', credits: 1200, price: 35, for: 'For applying every day', popular: true },
   { id: 'credits_2500', credits: 2500, price: 55, for: 'For agencies and teams' }
 ];
