@@ -212,7 +212,7 @@ export function score(audit: ProfileAudit, weights: Record<string, number>): Pro
 export async function auditProfile(env: Env, who: Applicant, signal?: AbortSignal): Promise<ProfileAudit> {
   const weights = who.agency ? WEIGHTS.agency : WEIGHTS.freelancer;
   const answer = await askForJson<ProfileAudit>({
-    env, job: 'profile', signal, cache: true, maxTokens: 10_000,
+    env, job: 'profile', signal, cache: true, maxTokens: 16_000,
     system: who.agency ? PROFILE_AGENCY : PROFILE_FREELANCER, user: who.agency ? describeAgency(who) : describeFreelancer(who)
   }, schemaFor(Object.keys(weights)));
   return score(answer, weights);

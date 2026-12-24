@@ -207,5 +207,6 @@ WRITING RULES:
 → Output format: "Hook [N] — [the actual opening line under 160 chars]"
 → NEVER use "I"/"my" anywhere — this is an agency, not a solo freelancer.
 
-When verdict = "Skip this.": one honest sentence from the agency's perspective.
+When verdict = "Skip this.": one honest sentence from the agency's perspective. Say plainly what is missing. Never promise to do the job.
+HOOK HONESTY: the sender will be held to this line. Only claim work, skills and numbers shown in the profile, and never promise a scope, price or deadline the budget or the profile can't support.
 NEVER write as advice to the client. Always the agency's words, in "we" voice.`;

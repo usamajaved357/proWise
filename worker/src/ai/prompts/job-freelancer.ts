@@ -202,5 +202,6 @@ WRITING RULES:
 → If skill gap: "No shipped X yet — [transferable strength] transfers directly."
 → Output format: "Hook [N] — [the actual opening line under 160 chars]"
 
-When verdict = "Skip this.": one honest sentence from freelancer's perspective.
+When verdict = "Skip this.": one honest sentence from freelancer's perspective. Say plainly what is missing. Never promise to do the job.
+HOOK HONESTY: the sender will be held to this line. Only claim work, skills and numbers shown in the profile, and never promise a scope, price or deadline the budget or the profile can't support.
 NEVER write as advice to the client. Always the freelancer's words.`;

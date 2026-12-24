@@ -3,12 +3,16 @@ import Anthropic from '@anthropic-ai/sdk';
 import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
 import type { Env } from '../env';
 
-/** Which Claude model each feature uses: the one place to change it. Compare results before switching. */
+/**
+ * Which Claude model each feature uses, and how hard it thinks: the one place to change it.
+ * Chosen by comparing real letters and audits. Haiku 4.5 invented experience the freelancer
+ * didn't have; Haiku 5.5 sticks to the profile and costs less. Compare again before switching.
+ */
 export const MODELS = {
-  letter: 'claude-haiku-4-5-20251001',
-  name: 'claude-haiku-4-5-20251001',
-  job: 'claude-haiku-4-5-20251001',
-  profile: 'claude-sonnet-4-6'
+  letter: { model: 'claude-haiku-5-5', effort: 'medium' },
+  name: { model: 'claude-haiku-5-5', effort: 'low' },
+  job: { model: 'claude-haiku-5-5', effort: 'low' }, // same verdicts as medium, three times faster
+  profile: { model: 'claude-sonnet-5-6', effort: 'medium' }
 } as const;
 export type Job = keyof typeof MODELS;
 
@@ -17,6 +21,7 @@ export class AiFailed extends Error {
   constructor(public code: 'AI_OFF' | 'AI_BUSY' | 'AI_FAILED', reason: string) { super(reason); }
 }
 
+/** `maxTokens` covers the thinking too, so leave plenty of room: only what is used is paid for. */
 export interface Ask { env: Env; job: Job; system: string; user: string; maxTokens: number; signal?: AbortSignal; cache?: boolean }
 
 const TIMEOUT = 90_000;
@@ -26,8 +31,9 @@ function clientFor(env: Env) {
 }
 
 const requestFor = ({ job, system, user, maxTokens, cache }: Ask) => ({
-  model: MODELS[job],
+  model: MODELS[job].model,
   max_tokens: maxTokens,
+  output_config: { effort: MODELS[job].effort },
   // The long instructions are the same every time, so Claude can remember them for an hour at a tenth of the price.
   system: cache ? [{ type: 'text' as const, text: system, cache_control: { type: 'ephemeral' as const, ttl: '1h' as const } }] : system,
   messages: [{ role: 'user' as const, content: user }]
@@ -57,7 +63,7 @@ export const askForText = (ask: Ask) => guarded(async () => {
 /** An answer in a fixed shape. Claude's API makes sure it fits the schema. */
 export const askForJson = <T>(ask: Ask, schema: Record<string, unknown>) => guarded(async () => {
   const reply = await clientFor(ask.env).messages.parse(
-    { ...requestFor(ask), output_config: { format: jsonSchemaOutputFormat(schema as never) } }, { signal: ask.signal });
+    { ...requestFor(ask), output_config: { effort: MODELS[ask.job].effort, format: jsonSchemaOutputFormat(schema as never) } }, { signal: ask.signal });
   finished(reply.stop_reason);
   if (!reply.parsed_output) throw new AiFailed('AI_FAILED', 'empty answer');
   return reply.parsed_output as T;

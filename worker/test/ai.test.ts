@@ -273,6 +273,9 @@ describe('tidying what the AI wrote', () => {
     expect(readAnswers('[2] Two\nstill two\n[1] One\n[9] Extra', 3)).toEqual(['One', 'Two\nstill two', '']);
     expect(trimHook(`Hook 3 — ${'word '.repeat(60)}`).length).toBeLessThanOrEqual(160);
     expect(trimHook('Not applicable — this is not your specialty.')).toBe('');
+    expect(trimHook('Hook [1] — I shipped FitPulse.')).toBe('I shipped FitPulse.');
+    expect(trimHook(`I have not built a Shopify store, so I will say that first. ${'It would be new to me. '.repeat(3)}My React and Node.js work covers dashboards and apps for vans.`)).toMatch(/new to me\.$/);
+    expect(trimHook(`${'I built a live dashboard for vans '.repeat(3)}and an app, but I have not shipped a Shopify store yet, so I would rather flag that now than later on.`)).toMatch(/ yet\.$/);
   });
 
   it('knows Java from JavaScript', () => {

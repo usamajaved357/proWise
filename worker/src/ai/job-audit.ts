@@ -153,11 +153,14 @@ export function correct(raw: JobAudit, job: JobPost, f: Facts): JobAudit {
 
 /** Clients see about 160 characters before opening a proposal. */
 export function trimHook(raw: string): string {
-  const hook = raw.replace(/^Hook\s*\d+\s*(?:\([^)]*\)\s*)?[—–:-]\s*/i, '').trim();
+  const hook = raw.replace(/^Hook\s*\[?\d+\]?\s*(?:\([^)]*\)\s*)?[—–:-]\s*/i, '').trim();
   if (/^(not applicable|n\/a)\b/i.test(hook)) return ''; // a note to us, not a line to send
   if (hook.length <= 160) return hook;
-  const start = hook.slice(0, 160), stop = Math.max(...['.', '!', '?'].map((c) => start.lastIndexOf(c)));
-  return stop > 80 ? start.slice(0, stop + 1) : start.slice(0, start.lastIndexOf(' ')).replace(/[,;:]$/, '');
+  const start = hook.slice(0, 160), stop = start.search(/[.!?](?=\s)(?!.*[.!?]\s)/s); // the dot in "Node.js" is not the end of a sentence
+  if (stop > 80) return start.slice(0, stop + 1);
+  // No full sentence fits: end at the last pause instead of in the middle of a thought.
+  const pause = Math.max(start.lastIndexOf(', '), start.lastIndexOf('; '));
+  return pause > 80 ? `${start.slice(0, pause)}.` : start.slice(0, start.lastIndexOf(' ')).replace(/[,;:]$/, '');
 }
 
 /** Needs no AI, and no credits: somebody was already hired. */
@@ -172,6 +175,6 @@ export function alreadyFilled(job: JobPost): JobAudit | null {
 
 export async function auditJob(env: Env, job: JobPost, who: Applicant, signal?: AbortSignal): Promise<JobAudit> {
   const f = facts(job);
-  const answer = await askForJson<JobAudit>({ env, job: 'job', signal, maxTokens: 4000, system: who.agency ? JOB_AGENCY : JOB_FREELANCER, user: describe(job, who, f) }, SCHEMA);
+  const answer = await askForJson<JobAudit>({ env, job: 'job', signal, maxTokens: 12_000, system: who.agency ? JOB_AGENCY : JOB_FREELANCER, user: describe(job, who, f) }, SCHEMA);
   return correct({ ...answer, concerns: list(answer.concerns) as Point[], strengths: list(answer.strengths) as Point[] }, job, f);
 }

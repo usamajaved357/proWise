@@ -116,7 +116,7 @@ function describe(job: JobPost, who: Applicant): string {
       `CLIENT NAME: ${job.clientName || 'not found — use "Hi,"'}`,
       `CLIENT REVIEWS (key signals):\n${job.reviews.slice(0, 300) || 'no reviews'}`,
       asked.length > 0 && `QUESTIONS CLIENT ASKED INSIDE THE JOB DESCRIPTION (answer them in the letter):\n${asked.join('\n')}`,
-      keyword ? `SCREENING KEYWORD: ${keyword} — include this exact word ONCE naturally in the letter` : 'SCREENING KEYWORD: none'),
+      keyword ? `SCREENING KEYWORD: ${keyword} — include this exact word ONCE. If the client wants the proposal to start with it, put it alone on the first line, then the greeting on the next line as usual` : 'SCREENING KEYWORD: none'),
     section(who.agency ? 'AGENCY PROFILE' : 'FREELANCER PROFILE',
       `Name: ${who.name}`,
       `Sign-off: ${who.signOff}`,
@@ -253,7 +253,7 @@ async function clientName(env: Env, job: JobPost, signal?: AbortSignal): Promise
   if (isName(job.clientName)) return job.clientName;
   if (job.reviews.length < 20) return '';
   const answer = await askForText({
-    env, job: 'name', signal, maxTokens: 10,
+    env, job: 'name', signal, maxTokens: 2000,
     system: 'You extract first names only. Reply with a single word (the first name) or the word "none". Never explain. Never use punctuation.',
     user: `Find the CLIENT's first name from these Upwork reviews.
 
@@ -281,7 +281,7 @@ Rules:
 // ── The two things people can do ─────────────────────────────────────────
 export async function writeLetter(env: Env, job: JobPost, who: Applicant, style: LetterStyle, questions: string[], signal?: AbortSignal): Promise<Letter> {
   const named = { ...job, clientName: await clientName(env, job, signal) };
-  const reply = await askForText({ env, job: 'letter', signal, maxTokens: 4000, system: system(who, style), user: forNew(named, who, style, questions) });
+  const reply = await askForText({ env, job: 'letter', signal, maxTokens: 12_000, system: system(who, style), user: forNew(named, who, style, questions) });
   const letter = read(reply, who, questions.length);
   if (!who.projects.some((p) => p.url)) {
     letter.tips[1] = 'Add live links to your portfolio items. Snag AI picks the 2 that fit each job best and explains how they match, which makes every letter stronger.';
@@ -290,6 +290,9 @@ export async function writeLetter(env: Env, job: JobPost, who: Applicant, style:
 }
 
 export async function changeLetter(env: Env, job: JobPost, who: Applicant, style: LetterStyle, current: string, request: string, signal?: AbortSignal): Promise<string> {
-  const reply = await askForText({ env, job: 'letter', signal, maxTokens: 3000, system: system(who, style), user: forChange(job, who, current, request) });
+  // The letter already greets the client, so their name doesn't have to be found again.
+  const greeted = /^(?:hi|hello|hey|dear)\s+(\p{L}+)/imu.exec(current)?.[1] ?? '';
+  const named = { ...job, clientName: isName(greeted) ? greeted : job.clientName };
+  const reply = await askForText({ env, job: 'letter', signal, maxTokens: 12_000, system: system(who, style), user: forChange(named, who, current, request) });
   return read(reply, who, 0).letter;
 }
