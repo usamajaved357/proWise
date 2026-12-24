@@ -26,6 +26,11 @@
     const p = (v) => Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100));
     return `<div class="tr"><i class="z" style="left:${o.dir === 'min' ? p(val) : 0}%;right:${o.dir === 'min' ? 0 : 100 - p(val)}%"></i>${o.pin === undefined || o.pin === null ? '' : `<i class="pin" style="left:${p(o.pin)}%"></i>`}<i class="h" style="left:${p(val)}%"></i><input type="range" data-r="${key}" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${esc(name)}"></div>`;
   };
+  /** The same with two handles: from the lowest to the highest. */
+  K.span = (key, name, min, max, step, [from, to], pin) => {
+    const p = (v) => Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100)), one = (i, v, word) => `<input type="range" data-r="${key}.${i}" min="${min}" max="${max}" step="${step}" value="${v}" aria-label="${esc(`${name}, ${word}`)}" aria-valuetext="$${v} an hour">`;
+    return `<div class="tr two"><i class="z" style="left:${p(from)}%;right:${100 - p(to)}%"></i>${pin === undefined || pin === null ? '' : `<i class="pin" style="left:${p(pin)}%"></i>`}<i class="h" style="left:${p(from)}%"></i><i class="h" style="left:${p(to)}%"></i>${one(0, from, 'lowest')}${one(1, to, 'highest')}</div>`;
+  };
   K.ask = (key, hint, label) => `<div class="ask"><input data-i="${key}" placeholder="${esc(hint)}" aria-label="${esc(hint)}"><button type="button" aria-label="${esc(label)}" ${a(key)}>${K.icon('up', 2.4)}</button></div>`;
 
   // ── Things several screens show ────────────────────────────────────────
@@ -38,7 +43,8 @@
   K.presets = () => K.seg('preset', ['Conservative', 'Balanced', 'Aggressive', 'Custom'], Snag.data.prefs.preset, 'Filter preset');
   /** One filter as a slider. `v` are the values of the job it is tried on, if any. */
   K.filter = (f, v, { toggle = false } = {}) => {
-    const [k, n, dir, min, max, step, lim, val] = f, { prefs } = Snag.data, seen = v && v[k] !== null && v[k] !== undefined, off = prefs.off[k], limit = prefs.lim[k];
+    const [k, n, dir, min, max, step, lim, val] = f, { prefs } = Snag.data, seen = v && v[k] !== null && v[k] !== undefined, off = prefs.off[k], limit = prefs.lim[k], mine = k === 'wage' && Snag.range();
+    if (mine) return `<div class="fl ${off ? 'off' : seen ? (Snag.passes(f, v, prefs) ? '' : 'bad') : 'none'}"><div class="fl-top">${toggle ? K.sw('off', !off, 'My hourly rate', k) : ''}<span>My rate <small>${Snag.span(mine)}/hr</small></span><b>${v ? (seen ? `Pays ${val(v[k], v)}` : v.fixed ? 'Fixed price' : 'Not shown') : ''}</b></div>${K.span('range', 'My hourly rate', min, max, step, mine, seen ? v[k] : null)}</div>`;
     return `<div class="fl ${off ? 'off' : seen ? (Snag.passes(f, v, prefs) ? '' : 'bad') : 'none'}"><div class="fl-top">${toggle ? K.sw('off', !off, n, k) : ''}<span>${n} <small>${lim(limit) === 'any' ? 'any' : `${dir} ${lim(limit)}`}</small></span><b>${v ? (seen ? esc(val(v[k], v)) : k === 'hire' && v.fresh ? 'New client' : k === 'fixed' && v.hourly ? 'Hourly job' : k === 'wage' && !v.hourly && v.fixed ? 'Fixed price' : 'Not shown') : ''}</b></div>${K.track(`lim.${k}`, `${n} limit`, min, max, step, limit, { dir, pin: seen ? v[k] : null })}</div>`;
   };
   K.length = (words) => `<div class="fl plain"><div class="fl-top"><span>Length <small>${words < 100 ? 'quick' : words < 150 ? 'best for most jobs' : 'for bigger jobs'}</small></span><b>about ${words} words</b></div>${K.track('letter.words', 'Length in words', 70, 180, 10, words)}</div>`;
@@ -104,6 +110,12 @@
   /** Sliders and fields named "lim.prop", "letter.words", "aim.rate" or "low" belong to the settings. */
   K.typed = (key, value) => {
     const [group, name] = key.split('.');
+    if (group === 'range') { // two handles that never cross
+      const id = Snag.profile()?.id, r = Snag.range(); if (!r) return true;
+      prefs().range = { ...prefs().range, [id]: +name ? [r[0], Math.max(r[0] + 5, value)] : [Math.min(value, r[1] - 5), r[1]] };
+      keep();
+      return true;
+    }
     if (!(group in prefs()) || Array.isArray(prefs()[group])) return false; // a list only grows when Enter is pressed
     if (name) prefs()[group][name] = value; else prefs()[group] = value;
     if (group === 'lim') Object.assign(prefs(), { preset: 'Custom', own: { ...prefs().lim } });

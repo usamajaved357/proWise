@@ -10,7 +10,7 @@
 {
   const DEFAULTS = {
     prefs: {
-      preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, own: null, off: { past: true }, not: { type: [], level: [], span: [] }, away: [], slack: 0, bad: ['unlimited revisions'], want: [], imp: {}, agreed: 0,
+      preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, own: null, off: { past: true }, not: { type: [], level: [], span: [] }, away: [], range: {}, slack: 0, bad: ['unlimited revisions'], want: [], imp: {}, agreed: 0,
       letter: { open: '', tone: 'Friendly', words: 120, price: 'rate', priceText: '', ask: true, call: true, badge: true, weekly: false },
       aim: { field: '', rate: 0 }, low: 10, look: 'light', on: { skip: true }, side: 'Right'
     },
@@ -108,7 +108,9 @@
   Snag.goodReview = (x) => x.stars >= 4.5;
   /** The profile for a letter or an audit. For letters, facts that are switched off never leave this browser. */
   Snag.who = (p, { picks = [], facts = false, all = false } = {}) => {
-    const { show, categories, ...raw } = p.raw, first = (x) => (picks.includes(x.name) ? 2 : x.use === 'Always' ? 1 : 0);
+    const { show, categories, ...raw } = p.raw, range = !facts && !all && Snag.range(p); // for judging jobs; letters and profile audits use the rate on the profile
+    if (range) raw.rateRange = { from: range[0], to: range[1] };
+    const first = (x) => (picks.includes(x.name) ? 2 : x.use === 'Always' ? 1 : 0);
     const chosen = all ? p.pieces : p.pieces.filter((x) => x.use !== 'Never').sort((a, b) => first(b) - first(a) || !!b.url - !!a.url);
     if (facts) {
       raw.quotes = (show?.reviews ?? []).filter((x) => Snag.goodReview(x) && Snag.inLetters(p, Snag.reviewKey(x))).map(({ text, job = '' }) => ({ text, job }));

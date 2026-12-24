@@ -33,11 +33,13 @@
   /** The stacks somebody works in, from everything their profile says they do. */
   Snag.stacks = (words) => new Set(words.flatMap(of));
   /** "same" when it belongs to a stack they work in, "other" when it is from a different one, null when we don't know the word. */
-  Snag.stackOf = (skill, mine) => {
+  Snag.stackOf = (skill, mine, job = []) => {
     const builds = BUILDS.some((x) => mine.has(x)), all = of(skill);
     if (!all.length) return EVERYDAY.test(plain(skill)) && builds ? 'same' : null;
     // "Shopify API" is about Shopify, not about APIs.
     const named = all.filter((x) => !COMES_WITH[x]), told = named.length ? named : all;
+    // An app or a site often lists some design too. That is fine beside their own work, but a design job stays a design job.
+    if (told.includes('design') && ['mobile', 'web'].some((x) => mine.has(x)) && job.flatMap(of).some((x) => BUILDS.includes(x) && mine.has(x))) return 'same';
     return told.some((x) => mine.has(x) || COMES_WITH[x]?.some((y) => mine.has(y))) ? 'same' : 'other';
   };
 }

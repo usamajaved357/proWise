@@ -17,9 +17,8 @@
     ['spent', 'Client spent', 'min', 0, 50_000, 500, (v) => (v ? money(v) : 'any'), money],
     ['inv', 'Invites sent', 'max', 0, 30, 1, same, same],
     ['skill', 'Skill match', 'min', 0, 100, 5, pct, pct],
-    ['wage', 'Hourly pay', 'min', 0, 150, 5, (v) => (v ? `$${v}/hr` : 'any'), (v) => `$${v}/hr`],
+    ['wage', 'Hourly pay', 'min', 5, 200, 5, (v) => (v ? `$${v}/hr` : 'any'), (v) => `$${v}/hr`], // against the person's range, see Snag.range
     ['fixed', 'Fixed price', 'min', 0, 5000, 50, (v) => (v ? money(v) : 'any'), money],
-    ['gap', 'You charge more', 'max', 0, 100, 5, pct, (v) => (v ? pct(v) : 'No')],
     ['con', 'Connects needed', 'max', 2, 40, 1, same, same]
   ];
   /** Yes or no: key, name, what to say when it fails */
@@ -31,9 +30,9 @@
     ['span', 'Length', [['0', '< 1 mo', 'Under 1 month'], ['1', '1-3 mo', '1 to 3 months'], ['3', '3-6 mo', '3 to 6 months'], ['6', '6+ mo', 'More than 6 months']]]
   ];
   Snag.PRESETS = {
-    Conservative: { score: 70, prop: 20, hire: 60, age: 24, rate: 4.5, int: 3, spent: 5000, inv: 5, skill: 50, wage: 25, fixed: 300, gap: 10, con: 16 },
-    Balanced: { score: 50, prop: 50, hire: 30, age: 48, rate: 4, int: 6, spent: 500, inv: 10, skill: 30, wage: 10, fixed: 50, gap: 40, con: 25 },
-    Aggressive: { score: 20, prop: 60, hire: 0, age: 169, rate: 3, int: 15, spent: 0, inv: 30, skill: 10, wage: 0, fixed: 0, gap: 100, con: 40 }
+    Conservative: { score: 70, prop: 20, hire: 60, age: 24, rate: 4.5, int: 3, spent: 5000, inv: 5, skill: 50, fixed: 300, con: 16 },
+    Balanced: { score: 50, prop: 50, hire: 30, age: 48, rate: 4, int: 6, spent: 500, inv: 10, skill: 30, fixed: 50, con: 25 },
+    Aggressive: { score: 20, prop: 60, hire: 0, age: 169, rate: 3, int: 15, spent: 0, inv: 30, skill: 10, fixed: 0, con: 40 }
   };
   Snag.PARTS = [['skills', 'Skills'], ['budget', 'Budget'], ['client', 'Client'], ['comp', 'Competition'], ['time', 'Timing']];
 
@@ -45,6 +44,21 @@
 
   const rateOf = (raw = {}) => number(raw.hourlyRate ?? raw.rate) ?? (raw.minRate ? (number(raw.minRate) + (number(raw.maxRate) ?? number(raw.minRate))) / 2 : null);
   Snag.rateOf = rateOf;
+  /**
+   * What somebody charges an hour, from their lowest to their highest: it depends on the task. They set it
+   * in Alerts, for each profile. Until then it is worked out from the rate on their profile. Null when there is none.
+   */
+  Snag.range = (profile = Snag.profile(), prefs = Snag.data.prefs) => {
+    const set = prefs.range?.[profile?.id]; if (set) return set;
+    const raw = profile?.raw ?? {}, rate = rateOf(raw), five = (n, round) => Math.max(5, Math.min(200, round(n / 5) * 5)); if (!rate) return null;
+    const low = number(raw.minRate), high = number(raw.maxRate), old = prefs.preset === 'Custom' && prefs.lim.wage; // until 2.3 there was only a lowest pay
+    const from = low && high && low < high ? five(low, Math.floor) : old && old < rate ? five(old, Math.round) : five(rate * 0.7, Math.floor);
+    return [from, Math.max(from + 5, low && high && low < high ? five(high, Math.ceil) : five(rate * 1.5, Math.ceil))];
+  };
+  /** Every limit a slider holds. The lowest pay is the start of the person's range. */
+  Snag.limits = (prefs) => ({ ...prefs.lim, wage: Snag.range(Snag.profile(), prefs)?.[0] ?? 0 });
+  const span = ([from, to]) => `$${from} to $${to}${to >= 200 ? '+' : ''}`;
+  Snag.span = span;
 
   /** What the filters and the score look at, taken from the job and the saved profile. */
   Snag.values = (job, profile) => {
@@ -53,7 +67,7 @@
     const listed = job.skills ?? [], named = [...(raw.skillsArr ?? raw.skills ?? [])].filter((k) => norm(job.title ?? '').includes(norm(k)) && !has(listed, k));
     const wanted = [...listed, ...named], got = mine.length ? wanted.filter((k) => has(mine, k)) : [], avg = number(typeof s.clientAvgRate === 'object' ? s.clientAvgRate?.amount : s.clientAvgRate), hourly = s.jobType === 'hourly' || (!s.jobType && !!s.payMax), top = s.payMax || avg;
     // Skills are compared by stack: what isn't on the profile but belongs to the same stack is fine.
-    const stacks = Snag.stacks([...mine, ...(profile?.fields ?? []), ...(profile?.pieces ?? []).flatMap((x) => x.skills ?? [])]), rest = wanted.filter((k) => !got.includes(k)), near = mine.length ? rest.filter((k) => Snag.stackOf(k, stacks) === 'same') : [], other = mine.length ? rest.filter((k) => Snag.stackOf(k, stacks) === 'other') : [];
+    const stacks = Snag.stacks([...mine, ...(profile?.fields ?? []), ...(profile?.pieces ?? []).flatMap((x) => x.skills ?? [])]), rest = wanted.filter((k) => !got.includes(k)), kind = new Map(rest.map((k) => [k, mine.length ? Snag.stackOf(k, stacks, wanted) : null])), near = rest.filter((k) => kind.get(k) === 'same'), other = rest.filter((k) => kind.get(k) === 'other');
     const counted = got.length + near.length + other.length + (rest.length - near.length - other.length) / 2; // a word we don't know counts half
     const places = [...(s.reqCountries ?? []), ...(s.reqRegions ?? [])].map((p) => String(p?.name ?? p)), country = raw.country?.split(',').pop().trim() || raw.locations?.[0]?.country || '';
     const missing = [
@@ -68,7 +82,7 @@
       span: /less than (1|a) (week|month)/i.test(lasts) ? '0' : /1 to 3/.test(lasts) ? '1' : /3 to 6/.test(lasts) ? '3' : /more than 6/i.test(lasts) ? '6' : null,
       fresh: !!s.newClient, label: s.proposalRangeLabel, prop: s.proposalCount ?? null, hire: s.clientHireRate ?? null, age: s.timePostedMinutes === null || s.timePostedMinutes === undefined ? null : s.timePostedMinutes / 60, rate: s.clientRating || null,
       int: s.interviewingCount ?? null, spent: s.clientTotalSpent ? s.clientSpentNum : null, inv: s.invitesSent ?? null, skill: wanted.length && mine.length ? Math.round(((got.length + near.length * 0.9) / counted) * 100) : null,
-      wage: hourly ? s.payMax || null : null, fixed: hourly ? null : s.budgetNum || null, gap: hourly && top && rate ? Math.max(0, Math.round((rate / top - 1) * 100)) : null, con: s.requiredConnects ?? null,
+      wage: hourly ? s.payMax || null : null, fixed: hourly ? null : s.budgetNum || null, con: s.requiredConnects ?? null,
       past: s.clientTotalHires > 0 || s.clientSpentNum > 0 || s.clientHireRate > 0 ? true : s.newClient || s.clientTotalHires === 0 ? false : null, pay: s.paymentVerified ?? null, open: s.hiredCount === null || s.hiredCount === undefined ? null : s.hiredCount < Math.max(1, s.numberOfPositions ?? 1),
       place: !s.hasLocationFilter ? true : !places.length || !country ? null : places.some((p) => p.toLowerCase().includes(country.toLowerCase())), tier: !missing.length,
       // for the words, not for the filters
@@ -77,7 +91,7 @@
   };
 
   const fails = (f, v, lim) => v[f[0]] !== null && v[f[0]] !== undefined && (f[2] === 'max' ? !(lim[f[0]] >= f[4]) && v[f[0]] > lim[f[0]] : v[f[0]] < lim[f[0]]);
-  Snag.passes = (f, v, prefs) => !fails(f, v, prefs.lim);
+  Snag.passes = (f, v, prefs) => !fails(f, v, Snag.limits(prefs));
   const said = (words, text) => words.filter((w) => text.toLowerCase().includes(w.toLowerCase()));
 
   // The same country, however Upwork, Chrome or a person writes it.
@@ -91,8 +105,8 @@
   /** The same number the panel shows. `audit` is the AI's view of this job, if there is one. */
   Snag.scoreOf = (v, prefs, audit) => Snag.score(Snag.parts(v, audit?.profileFit), prefs.imp, audit?.verdict);
   /** Everything about this job that is not what the person wants: [what, the job's value, the limit, whether it is only a slider]. */
-  Snag.misses = (v, text, prefs) => [
-    ...Snag.FILTERS.filter((f) => !prefs.off[f[0]] && fails(f, v, prefs.lim)).map((f) => [f[1], f[7](v[f[0]], v), `${f[2]} ${f[6](prefs.lim[f[0]])}`, true]),
+  Snag.misses = (v, text, prefs, lim = Snag.limits(prefs)) => [
+    ...Snag.FILTERS.filter((f) => !prefs.off[f[0]] && fails(f, v, lim)).map((f) => [f[1], f[7](v[f[0]], v), `${f[2]} ${f[6](lim[f[0]])}`, true]),
     ...Snag.CHOICES.filter(([k]) => v[k] && prefs.not[k]?.includes(v[k])).map(([k, name, all]) => [name, all.filter((x) => x[0] === v[k]).map((x) => x[2] ?? x[1])[0] ?? '', '', false]),
     ...Snag.CHECKS.filter((c) => !prefs.off[c[0]] && v[c[0]] === false).map((c) => [c[1], c[0] === 'tier' ? `Asks for ${v.missing.join(' and ')}` : c[2], '', false]),
     ...prefs.away.filter((c) => v.from && land(c) === land(v.from)).map((c) => ['Client is in', c, '', false]),
@@ -109,19 +123,20 @@
     const part = (score, word, why) => [clamp(score), word, why], list = (a) => (a.length > 3 ? `${a.slice(0, 3).join(', ')} and ${a.length - 3} more` : a.join(', '));
     const { near = [], other = [] } = v, not = (a) => `${list(a)} ${a.length === 1 ? 'is' : 'are'}`;
     const skills = v.skill === null && !fit ? part(50, 'Unknown', v.mine ? 'The post lists no skills. An audit reads the description.' : 'Save your profile to compare skills.')
-      : (() => { const n = fit ? (FIT[fit] * 2 + (v.skill ?? FIT[fit])) / 3 : 14 + v.skill * 0.84; return part(n, n >= 80 ? 'Strong' : n >= 45 ? 'Partial' : 'Weak', v.wanted.length ? `${v.got.length} of the ${v.wanted.length} skills they ask for are on your profile.${near.length ? ` ${not(near)} part of the same stack.` : ''}${other.length ? ` ${not(other)} from a different stack.` : ''}` : `The AI rates your profile for this job as ${fit.toLowerCase()}.`); })();
+      : (() => { const n = fit ? (FIT[fit] * 2 + (v.skill ?? FIT[fit])) / 3 : 14 + v.skill * 0.84; return part(n, n >= 80 ? 'Strong' : n >= 45 ? 'Partial' : 'Weak', v.wanted.length ? `${v.got.length} of the ${v.wanted.length} skills they ask for are on your profile.${near.length ? ` ${not(near)} part of the same skill set.` : ''}${other.length ? ` ${not(other)} from a different skill set.` : ''}` : `The AI rates your profile for this job as ${fit.toLowerCase()}.`); })();
     const budget = (() => {
+      const mine = Snag.range();
       if (v.hourly) {
-        if (!v.my || !v.top) return part(55, 'Not shown', v.my ? "The client doesn't show an hourly range." : 'Your profile has no rate to compare.');
-        const range = v.low && v.low !== v.top ? `$${v.low} to $${v.top}` : `about $${Math.round(v.top)}`;
-        if (v.my > v.top) return part(82 - v.gap * 1.5, v.gap > 25 ? 'Too low' : 'Low', `They pay ${range}. You charge $${v.my}.`);
-        if (v.low && v.my < v.low) return part(88, 'Room for more', `They pay ${range}. You charge $${v.my}, so you could ask for more.`);
-        return part(96, 'In range', `They pay ${range}. Your $${v.my} is inside it.`);
+        if (!mine || !v.top) return part(55, 'Not shown', mine ? "The client doesn't show an hourly range." : 'Your profile has no rate to compare.');
+        const [from, to] = mine, pays = v.low && v.low !== v.top ? `$${v.low} to $${v.top}` : `about $${Math.round(v.top)}`, yours = `You charge ${span(mine)}, depending on the task.`;
+        if (v.top < from) return part(66 - (from / v.top - 1) * 150, from > v.top * 1.25 ? 'Too low' : 'Low', `They pay ${pays}. ${yours}`);
+        if ((v.low || v.top) > to) return part(98, 'Above your range', `They pay ${pays}. ${yours}`);
+        return part(84 + 12 * Math.min(1, (v.top - from) / (to - from)), 'In your range', `They pay ${pays}. ${yours}`);
       }
       if (!v.fixed) return part(55, 'Not shown', "The client doesn't show a budget.");
-      if (!v.my) return part(55, `$${v.fixed.toLocaleString('en-US')}`, 'Your profile has no rate to compare.');
-      const h = v.fixed / v.my;
-      return part(h < 4 ? 10 : h < 10 ? 35 : h < 25 ? 62 : 85, h < 4 ? 'Too low' : h < 10 ? 'Low' : h < 25 ? 'Fair' : 'Good', `$${v.fixed.toLocaleString('en-US')} is about ${h < 1.5 ? 'one hour' : `${Math.round(h)} hours`} at your rate.`);
+      if (!mine) return part(55, `$${v.fixed.toLocaleString('en-US')}`, 'Your profile has no rate to compare.');
+      const [few, many] = [v.fixed / mine[1], v.fixed / mine[0]].map(Math.round), h = v.fixed / ((mine[0] + mine[1]) / 2);
+      return part(h < 4 ? 10 : h < 10 ? 35 : h < 25 ? 62 : 85, h < 4 ? 'Too low' : h < 10 ? 'Low' : h < 25 ? 'Fair' : 'Good', `$${v.fixed.toLocaleString('en-US')} is about ${many < 2 ? 'one hour' : few === many ? `${many} hours` : `${Math.max(1, few)} to ${many} hours`} at what you charge.`);
     })();
     const client = (() => {
       let n = 48; const why = [];
@@ -149,14 +164,14 @@
   const PLAIN = {
     'Payment verified': () => 'Payment not verified', 'Nobody hired yet': () => 'Already hired', 'Has hired before': () => 'Client never hired', 'Open to your country': (y) => y[1],
     Proposals: (y) => `${y[1]} proposals`, 'Hire rate': (y) => `${y[1]} hire rate`, 'Job age': (y) => `Posted ${y[1]} ago`, 'Client rating': (y) => `${y[1]} client rating`, Interviewing: (y) => `${y[1]} interviewing`,
-    'Invites sent': (y) => `${y[1]} invites sent`, 'Hourly pay': (y) => `Pays only ${y[1]}`, 'Fixed price': (y) => `Only ${y[1]} budget`, 'You charge more': () => 'Pays below your rate', 'Connects needed': (y) => `Needs ${y[1]} Connects`
+    'Invites sent': (y) => `${y[1]} invites sent`, 'Hourly pay': (y) => `Pays only ${y[1]}`, 'Fixed price': (y) => `Only ${y[1]} budget`, 'Connects needed': (y) => `Needs ${y[1]} Connects`
   };
   /** One thing a job misses, the way a person would say it. */
   Snag.plain = (y) => PLAIN[y[0]]?.(y) ?? `${y[0]} ${y[1]}`;
   Snag.why = (x) => `Outside your filters: ${x.m.slice(0, 2).map(Snag.plain).join(', ')}${x.m.length > 2 ? ` and ${x.m.length - 2} more` : ''}`;
   const RANGE = { apply: [70, 98], maybe: [45, 69], skip: [5, 44] }, KNOWN = { strong: 94, good: 80, partial: 48, weak: 14 };
   /** What speaks for a job, in words: only what the numbers really show. */
-  const strengths = (v, p) => [v.prop !== null && v.prop <= 10 && 'few proposals so far', v.age !== null && v.age <= 6 && 'posted recently', v.top && v.my && v.top >= v.my && 'it pays your rate', v.rate >= 4.5 && 'a well rated client', v.skill >= 70 && 'your stack matches'].filter(Boolean);
+  const strengths = (v, p) => [v.prop !== null && v.prop <= 10 && 'few proposals so far', v.age !== null && v.age <= 6 && 'posted recently', v.top && Snag.range() && v.top >= Snag.range()[0] && ((v.low || v.top) > Snag.range()[1] ? 'it pays above your range' : 'the pay is in your range'), v.rate >= 4.5 && 'a well rated client', v.skill >= 70 && 'your skills match'].filter(Boolean);
   /**
    * The AI's view of the work together with the numbers it doesn't see: proposals, age, pay and client.
    * A small doubt doesn't hold back a job with good chances, and a good fit with poor chances is no clear yes.
@@ -168,7 +183,7 @@
     const busy = !prefs.off.prop && prefs.lim.prop < 60, seen = ['skills', 'budget', 'client', 'time', ...(busy ? ['comp'] : [])].map((k) => parts[k][0]);
     const chance = seen.reduce((a, b) => a + b, 0) / seen.length, low = Math.min(parts.budget[0], parts.client[0], busy ? parts.comp[0] : 100);
     const covers = v.skill >= 80 && v.wanted.length > 1; // every skill they ask for is in the person's stacks
-    const smallDoubt = fit ? (/strong|good/.test(fit) || (fit === 'partial' && covers)) && concern !== 'serious' : v.skill >= 50; // answers from before 2.3 have no fit
+    const smallDoubt = fit ? (/strong|good/.test(fit) || (fit === 'partial' && covers)) && concern !== 'serious' : v.skill >= 70; // answers from before 2.3 have no fit
     let said = ai.verdict;
     if (said === 'maybe' && smallDoubt && v.pay !== false && chance >= 74 && low >= 50) said = 'apply';
     else if (said === 'apply' && chance < 58) said = 'maybe';
@@ -183,8 +198,7 @@
     const v = Snag.values(x.job, profile), { said, score, ...how } = Snag.weigh(x.ai, v, prefs), values = { ...v, skill: null, score };
     // The AI has read the post, so skill tags and the match number add nothing here: the feed hides half of what that number needs.
     let { m } = Snag.judge({ ...values, score: null }, `${x.job.title} ${x.job.description}`, prefs);
-    if (m.some((y) => y[0] === 'Hourly pay')) m = m.filter((y) => y[0] !== 'You charge more'); // the same low pay, twice
-    const no = (y) => !y[3] || (/^(Hourly pay|You charge more)$/.test(y[0]) && v.gap > 100), over = m.length - prefs.slack; // less than half your rate is no near miss
+    const no = (y) => !y[3] || (y[0] === 'Hourly pay' && v.top * 2 < Snag.range()[0]), over = m.length - prefs.slack; // less than half of the lowest they charge is no near miss
     m = [...m.filter(no), ...m.filter((y) => !no(y))];
     const call = m.some(no) ? 'skip' : over <= 0 ? said : over === 1 && (said === 'apply' || how.lowered) ? 'maybe' : 'skip'; // low chances and a filter often count the same thing: once is enough
     return { ...x, ...how, values, m, said, ok: call === said, call };

@@ -62,13 +62,16 @@ export function readApplicant(value: unknown, categories: unknown): Applicant | 
     quotes: list(raw.quotes, 10).map(object).map((q) => ({ text: text(q.text, 400), job: text(q.job, 160) })).filter((q) => q.text.length > 15),
     past: list(raw.past, 8).map(object).map((p) => ({ title: text(p.title, 160), company: text(p.at, 160), when: text(p.when, 60), about: text(p.about, 500) })).filter((p) => p.title && p.company)
   };
+  // What they charge depends on the task, so for judging jobs the extension sends a range.
+  const span = object(raw.rateRange), from = number(span.from) ?? 0, to = number(span.to) ?? 0;
+  const charged = from >= 1 && to > from && to <= 1000 ? { rate: (from + to) / 2, rateText: `$${from} to $${to}/hr, depending on the task` } : null;
   if (agency) {
     const low = number(raw.minRate) ?? 0, high = number(raw.maxRate) ?? 0;
     const place = object(list(raw.locations)[0]), managers = list(raw.managers).length, members = list(raw.members).length;
     return {
       ...both, signOff: name, headline: text(raw.summary, 500), about: text(raw.description, 5000),
-      rate: low && high ? (low + high) / 2 : low || high,
-      rateText: low && high && low !== high ? `$${low}-$${high}/hr` : low || high ? `$${low || high}/hr` : '',
+      rate: charged?.rate ?? (low && high ? (low + high) / 2 : low || high),
+      rateText: charged?.rateText ?? (low && high && low !== high ? `$${low}-$${high}/hr` : low || high ? `$${low || high}/hr` : ''),
       jss: text(raw.jobSuccessScore).replace('%', ''),
       tier: raw.topRatedPlusStatus === ELIGIBLE ? 'Top Rated Plus' : raw.topRatedStatus === ELIGIBLE ? 'Top Rated' : raw.vetted ? 'Vetted' : '',
       location: [text(place.city), text(place.country)].filter(Boolean).join(', '),
@@ -77,11 +80,11 @@ export function readApplicant(value: unknown, categories: unknown): Applicant | 
       projects: list(raw.portfolio, 60).map(object).map((p) => ({ name: text(p.title, 200), url: link(p.url), description: text(p.description, 1500), skills: '', role: '' })).filter((p) => p.name || p.url)
     };
   }
-  const rate = number(raw.hourlyRate) ?? number(raw.rate) ?? 0;
+  const rate = charged?.rate ?? number(raw.hourlyRate) ?? number(raw.rate) ?? 0;
   const skills = texts(raw.skillsArr);
   return {
     ...both, signOff: name.split(/\s+/)[0]!, headline: text(raw.title, 300), about: text(raw.bio, 5000),
-    rate, rateText: rate ? `$${rate}/hr` : '',
+    rate, rateText: charged?.rateText ?? (rate ? `$${rate}/hr` : ''),
     jss: text(raw.jss).replace('%', ''), tier: text(raw.tier), location: text(raw.country),
     earnings: text(raw.earnings), availability: text(raw.extra), team: '',
     skills: skills.length ? skills : text(raw.skills, 2000).split(',').map((s) => s.trim()).filter(Boolean),

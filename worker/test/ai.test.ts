@@ -268,6 +268,11 @@ describe('jobs for you', () => {
     const prompt = feedPrompt(jobs, readApplicant(who, ['Mobile Development'])!);
     expect(prompt).toContain('Categories: Mobile Development');
     expect(prompt).toContain('fixed price $40');
+    // what they charge is a range, because it depends on the task; nonsense is ignored
+    const range = (rateRange: unknown) => readApplicant({ ...who, profile: { ...(who as { profile: object }).profile, rateRange } }, [])!;
+    expect(feedPrompt(jobs, range({ from: 15, to: 40 }))).toContain('Rate: $15 to $40/hr, depending on the task');
+    expect(range({ from: 15, to: 40 }).rate).toBe(27.5);
+    expect(range({ from: 40, to: 15 }).rateText).toBe(readApplicant(who, [])!.rateText);
   });
 });
 
