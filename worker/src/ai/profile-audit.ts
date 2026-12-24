@@ -5,7 +5,9 @@ import { list, number, object, text, texts, type Applicant } from './input';
 import { PROFILE_AGENCY } from './prompts/profile-agency';
 import { PROFILE_FREELANCER } from './prompts/profile-freelancer';
 
-export interface Section { id: string; label: string; score: number; verdict: string; finding: string; fix: string | null }
+export interface Section { id: string; label: string; score: number; verdict: string; short: string; now: string | null; finding: string; fix: string | null }
+/** What the person is aiming for, so the fixes point the right way. */
+export interface Aim { field: string; rate: number | null }
 export interface ProfileAudit {
   overallScore: number; status: string; headline: string; sections: Section[];
   topWins: string[]; topFixes: { priority: number; action: string; impact: string }[]; rateInsight: string;
@@ -31,13 +33,16 @@ const schemaFor = (ids: string[]) => ({
         type: 'object',
         properties: {
           id: { type: 'string', enum: ids }, label: { type: 'string' }, score: { type: 'number' },
-          verdict: { type: 'string', enum: ['Strong', 'Good', 'Weak', 'Critical'] }, finding: { type: 'string' },
+          verdict: { type: 'string', enum: ['Strong', 'Good', 'Weak', 'Critical'] },
+          short: { type: 'string', description: 'The finding in 2 to 5 plain words, like "No niche yet" or "2 without links"' },
+          now: { type: ['string', 'null'], description: 'The weakest line of this section, copied exactly from the profile, up to 120 characters. null when the section is empty or there is nothing to replace.' },
+          finding: { type: 'string' },
           fix: {
             type: ['string', 'null'],
             description: 'The literal, ready-to-copy replacement text itself: the full rewritten tagline/description/skill list/rate range/etc., at least 40 characters, not merely a sentence promising one. Never end on a colon or "like:" with the actual suggestion missing. null only if nothing needs to change.'
           }
         },
-        required: ['id', 'label', 'score', 'verdict', 'finding', 'fix'], additionalProperties: false
+        required: ['id', 'label', 'score', 'verdict', 'short', 'now', 'finding', 'fix'], additionalProperties: false
       }
     },
     topWins: { type: 'array', items: { type: 'string' } },
@@ -209,11 +214,17 @@ export function score(audit: ProfileAudit, weights: Record<string, number>): Pro
   return { ...audit, sections, overallScore, status: STATUS.find(([from]) => overallScore >= from)![1], topWins: audit.topWins.slice(0, 3), topFixes: audit.topFixes.slice(0, 5) };
 }
 
-export async function auditProfile(env: Env, who: Applicant, signal?: AbortSignal): Promise<ProfileAudit> {
+const flat = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+
+export async function auditProfile(env: Env, who: Applicant, aim: Aim, signal?: AbortSignal): Promise<ProfileAudit> {
   const weights = who.agency ? WEIGHTS.agency : WEIGHTS.freelancer;
+  const profile = who.agency ? describeAgency(who) : describeFreelancer(who);
+  const goal = [aim.field && `Work they want more of: ${aim.field}`, aim.rate && `Hourly rate they want to reach: $${aim.rate}`].filter(Boolean).join('\n');
   const answer = await askForJson<ProfileAudit>({
     env, job: 'profile', signal, cache: true, maxTokens: 16_000,
-    system: who.agency ? PROFILE_AGENCY : PROFILE_FREELANCER, user: who.agency ? describeAgency(who) : describeFreelancer(who)
+    system: who.agency ? PROFILE_AGENCY : PROFILE_FREELANCER, user: goal ? `${profile}\n\nWHAT THEY ARE AIMING FOR — point every fix this way, but never claim work the profile does not show. Say so if the rate is not realistic yet:\n${goal}` : profile
   }, schemaFor(Object.keys(weights)));
-  return score(answer, weights);
+  const result = score(answer, weights), shown = flat(profile);
+  // A quote is only shown as theirs when it really is on the profile.
+  return { ...result, sections: result.sections.map((s) => ({ ...s, now: s.now && shown.includes(flat(s.now).replace(/^["“]|["”.…]+$/g, '')) ? s.now : null })) };
 }

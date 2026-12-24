@@ -1,81 +1,36 @@
 {
   "manifest_version": 3,
   "name": "Snag AI: Upwork Proposal Writer",
-  "version": "1.0.0",
+  "short_name": "Snag AI",
+  "version": "2.0.0",
   "description": "AI Chrome extension for Upwork: writes cover letters, audits jobs & profiles, sends smart job alerts. For freelancers and agencies.",
   "permissions": [
-    "activeTab",
     "storage",
     "scripting"
   ],
   "host_permissions": [
-    "https://www.upwork.com/*"
+    "https://www.upwork.com/*",
+    "https://snagai.pro/*",
+    "http://localhost:5500/*"
   ],
   "background": {
-    "service_worker": "background/background.js",
-    "type": "module"
+    "service_worker": "background.js"
   },
   "content_scripts": [
     {
       "matches": [
-        "https://www.upwork.com/jobs/*",
-        "https://www.upwork.com/ab/proposals/*"
+        "https://www.upwork.com/*"
       ],
       "js": [
-        "gauge.min.js",
-        "content/modules/utils.js",
-        "content/modules/job-reader.js",
-        "content/modules/probability.js",
-        "content/modules/panel.js",
-        "content/modules/job-analyser.js",
-        "content/modules/sidebar.js",
-        "content/modules/page-paywall.js",
-        "content/modules/job-match-toast.js",
-        "content/modules/page-proposal.js",
-        "content/content.js"
-      ],
-      "css": [
-        "shared/signal-tokens.css",
-        "content/content.css"
-      ],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": [
-        "https://www.upwork.com/nx/proposals/*"
-      ],
-      "js": [
-        "content/proposal-page.js"
-      ],
-      "css": [
-        "shared/signal-tokens.css",
-        "content/proposal-page.css"
-      ],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": [
-        "https://www.upwork.com/freelancers/*"
-      ],
-      "js": [
-        "jspdf.umd.min.js",
-        "content/profile-reader.js"
-      ],
-      "css": [
-        "shared/signal-tokens.css"
-      ],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": [
-        "https://www.upwork.com/agencies/*"
-      ],
-      "js": [
-        "jspdf.umd.min.js",
-        "content/agency-reader.js"
-      ],
-      "css": [
-        "shared/signal-tokens.css"
+        "shared/config.js",
+        "shared/match.js",
+        "shared/store.js",
+        "shared/kit.js",
+        "upwork/read-job.js",
+        "upwork/read-profile.js",
+        "upwork/form.js",
+        "upwork/panel.js",
+        "upwork/main.js"
       ],
       "run_at": "document_idle"
     }
@@ -84,6 +39,7 @@
     "default_popup": "popup/popup.html",
     "default_title": "Snag AI"
   },
+  "options_page": "dashboard/dashboard.html",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -93,9 +49,14 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["icons/icon128.png", "fonts/Inter-var.woff2"],
-      "matches": ["https://www.upwork.com/*"]
+      "resources": [
+        "icons/logo.svg",
+        "fonts/Inter-var.woff2",
+        "shared/ui.css"
+      ],
+      "matches": [
+        "https://www.upwork.com/*"
+      ]
     }
-  ],
-  "options_page": "options/options.html"
+  ]
 }

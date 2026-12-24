@@ -1,9 +1,9 @@
-# PropWise — Upwork AI Proposal Writer
+# Snag AI: Upwork proposal writer
 
 One repo, three parts:
 
 ```
-propwise/
+proWise/
 ├── worker/          ← NEW server on Cloudflare: accounts, credits, payments and the AI features (replaces server/)
 │   ├── src/         ← index.ts (addresses), auth.ts (accounts), billing.ts (Stripe), credits.ts, email.ts
 │   │   └── ai/      ← letter.ts, job-audit.ts, profile-audit.ts; which AI model each uses is in claude.ts
@@ -12,12 +12,12 @@ propwise/
 │   └── test/        ← npm test
 ├── server/          ← Node.js backend (deploy to Render)
 │   └── server.js
-├── extension/       ← Chrome extension
-│   ├── manifest.json
-│   ├── background/
-│   ├── content/
-│   ├── popup/
-│   └── icons/
+├── extension/       ← Chrome extension (no build step)
+│   ├── background.js   ← Talks to the server; the only part that does
+│   ├── upwork/         ← On Upwork: reads jobs and profiles, fills in the form, shows the panel (panel.js)
+│   ├── dashboard/      ← Profile, Alerts, Letters, Profile audit, Credits, Settings
+│   ├── popup/          ← The window behind the toolbar button
+│   └── shared/         ← ui.css (the look), kit.js (the parts), match.js (filters and score), store.js (what is remembered)
 ├── landing/         ← Website, built with Astro (deployed by Netlify, see netlify.toml)
 │   ├── public/      ← Files served as they are: logos, images, sitemap
 │   └── src/
@@ -34,7 +34,7 @@ propwise/
 
 **Server** → Render.com (connect this repo, root dir: `server`)
 **Landing** → Netlify (builds `landing/` with `npm run build`). The pricing and account pages need `worker/`, so keep this off `main` until it is live on Cloudflare
-**Extension** → Load unpacked from `extension/` folder in Chrome
+**Extension** → `scripts/pack-extension.sh` makes the zip for the Chrome Web Store
 
 ## Run the website on this computer
 
@@ -64,7 +64,15 @@ There are no plans: people buy credits once. Packs, prices and what each feature
 ### AI features
 
 Put a Claude API key in `worker/.dev.vars` (`ANTHROPIC_API_KEY=`), from https://platform.claude.com/settings/keys, then restart the server.
-Until the extension is rebuilt, it still uses `server/`.
+
+### The extension
+
+1. Start the website and the server (both commands above).
+2. In Chrome, open `chrome://extensions`, switch on Developer mode, choose **Load unpacked** and pick the `extension/` folder.
+3. Its id must be in `EXTENSION_IDS` in `worker/.dev.vars`, or the server refuses it. Restart the server after changing that.
+
+Loaded from the folder it uses http://localhost:5500; from the store it uses https://snagai.pro. Nothing to switch.
+After changing the logo, run `scripts/render-icons.sh`.
 
 ## Environment variables (Render)
 

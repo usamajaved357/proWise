@@ -6,7 +6,7 @@ import { ai } from './ai/routes';
 import type { App } from './app';
 import { getAuth, googleReady } from './auth';
 import { PaymentsOff, arrived, catchUp, checkoutUrl, handleWebhook, packOf, sync } from './billing';
-import { balance, history } from './credits';
+import { balance, history, used } from './credits';
 import type { Env } from './env';
 import { fromUs, signedIn } from './guards';
 
@@ -35,7 +35,7 @@ app.get('/api/me', signedIn, (c) => {
 // Credits: how many are left, buying more
 app.get('/api/credits', signedIn, async (c) => {
   const user = c.get('user');
-  return c.json({ balance: await balance(c.env, user), history: await history(c.env, user.id) });
+  return c.json({ balance: await balance(c.env, user), history: await history(c.env, user.id), used: await used(c.env, user.id) });
 });
 app.post('/api/credits/buy', signedIn, fromUs, notTooOften, async (c) => {
   const pack = packOf((await c.req.json<{ pack?: unknown }>().catch(() => null))?.pack);

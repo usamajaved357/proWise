@@ -1,6 +1,7 @@
 #!/bin/bash
-# Switch the extension AND the landing pages between local dev and production
-# in one shot — edits the SNAG_IS_LIVE flag in both config.js files.
+# Switch the landing pages between a server on this computer and the live one:
+# edits the SNAG_IS_LIVE flag in landing/src/config.js. The extension needs no switch:
+# loaded from this folder it uses http://localhost:5500, from the store snagai.pro.
 #
 # Usage:
 #   ./switch-env.sh live
@@ -20,13 +21,10 @@ fi
 
 cd "$(dirname "$0")"
 
-sed -i '' "s/const SNAG_IS_LIVE = .*/const SNAG_IS_LIVE = $VALUE;/" extension/options/modules/config.js
 sed -i '' "s/const SNAG_IS_LIVE = .*/const SNAG_IS_LIVE = $VALUE;/" landing/src/config.js
 
 echo "Switched to $MODE (SNAG_IS_LIVE = $VALUE) in:"
-echo "  - extension/options/modules/config.js"
 echo "  - landing/src/config.js"
 echo ""
 echo "Next steps:"
-echo "  1. Reload the extension in chrome://extensions"
-echo "  2. Refresh any open landing page tabs"
+echo "  Refresh any open landing page tabs"

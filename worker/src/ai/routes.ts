@@ -10,9 +10,9 @@ import type { App } from '../app';
 import { balance, freeChange, giveBack, spend, undoFreeChange, type Use } from '../credits';
 import { fromUs, signedIn } from '../guards';
 import { AiFailed } from './claude';
-import { list, object, readApplicant, readJob, text, texts } from './input';
+import { list, number, object, readApplicant, readJob, text, texts } from './input';
 import { alreadyFilled, auditJob } from './job-audit';
-import { changeLetter, writeLetter } from './letter';
+import { changeLetter, writeLetter, type LetterStyle } from './letter';
 import { auditProfile } from './profile-audit';
 
 type Body = Record<string, unknown>;
@@ -51,7 +51,16 @@ function answer(c: Context<App>, work: (signal: AbortSignal) => Promise<object>,
   })();
   // Finish even if the page is closed, so the credits always go back.
   c.executionCtx.waitUntil(task);
-  return task;
+  if (c.req.header('x-reply') !== 'early') return task;
+  // Chrome gives up on an extension's request after 30 seconds without a reply. So the reply
+  // starts now with a space, which JSON allows, and the answer follows. Errors are read from `code`.
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>(), writer = writable.getWriter(), bytes = new TextEncoder();
+  c.executionCtx.waitUntil((async () => {
+    await writer.write(bytes.encode(' '));
+    await writer.write(bytes.encode(await (await task).text()));
+    await writer.close();
+  })().catch(() => {}));
+  return c.body(readable, 200, { 'Content-Type': 'application/json' });
 }
 
 export const ai = new Hono<App>();
@@ -62,7 +71,16 @@ ai.use(signedIn, fromUs, bodyLimit({ maxSize: 400_000, onError: (c) => c.json({ 
 });
 
 const read = async (c: Context<App>): Promise<Body> => object(await c.req.json().catch(() => null));
-const style = (body: Body) => { const s = object(body.settings); return { length: text(s.length, 20), tone: text(s.tone, 20) }; };
+function style(body: Body): LetterStyle {
+  const s = object(body.settings), words = number(s.words), price = text(s.price, 10), priceText = text(s.priceText, 120);
+  return {
+    length: text(s.length, 20), tone: text(s.tone, 20), open: text(s.open, 20), note: text(s.note, 300), must: texts(s.must, 2, 200), only: s.only === true, priceText,
+    words: words ? Math.min(200, Math.max(60, Math.round(words))) : null,
+    price: price === 'none' || (price === 'other' && priceText) ? price : 'rate',
+    // On unless switched off; a weekly promise and the total earned only when switched on.
+    ask: s.ask !== false, call: s.call !== false, badge: s.badge !== false, weekly: s.weekly === true, earned: s.earned === true
+  };
+}
 const NO_JOB = "We couldn't read this job. Reload the page and try again.";
 const NO_PROFILE = 'Sync your Upwork profile first.';
 
@@ -83,14 +101,15 @@ ai.post('/letter/change', async (c) => {
   const letter = text(body.letter, 10_000), request = text(body.request, 1000);
   if (!letter || !request) return bad(c, 'NO_REQUEST', 'Say what you want to change.');
   if (!isId(body.id)) return bad(c, 'BAD_ID', 'Something is missing. Reload the page and try again.');
-  const change = (signal: AbortSignal) => changeLetter(c.env, job, who, style(body), letter, request, signal);
+  const asks = texts(body.asks, 4, 60);
+  const change = (signal: AbortSignal) => changeLetter(c.env, job, who, style(body), letter, request, asks, signal);
   const user = c.get('user'), { letterId, id } = body;
   if (isId(letterId)) {
     const free = await freeChange(c.env, user.id, letterId, id);
     if (free === 'repeat') return c.json({ code: 'REPEAT', error: 'This was already sent.' }, 409);
-    if (free === 'ok') return answer(c, async (signal) => ({ letter: await change(signal), free: true }), () => undoFreeChange(c.env, user.id, letterId));
+    if (free === 'ok') return answer(c, async (signal) => ({ ...(await change(signal)), free: true }), () => undoFreeChange(c.env, user.id, letterId));
   }
-  return charged(c, 'letter', id, async (signal) => ({ letter: await change(signal), free: false }));
+  return charged(c, 'letter', id, async (signal) => ({ ...(await change(signal)), free: false }));
 });
 
 ai.post('/job-audit', async (c) => {
@@ -103,9 +122,9 @@ ai.post('/job-audit', async (c) => {
 });
 
 ai.post('/profile-audit', async (c) => {
-  const body = await read(c), who = readApplicant(body.who, body.categories);
+  const body = await read(c), who = readApplicant(body.who, body.categories), aim = object(body.aim);
   if (!who) return bad(c, 'NO_PROFILE', NO_PROFILE);
   // A blank sync would waste the credits on an audit of nothing.
   if (!who.headline && !who.about && !who.skills.length && !list(who.raw.portfolioTitles).length) return bad(c, 'EMPTY_PROFILE', "We couldn't read this profile. Open it on Upwork, sync it, then try again.");
-  return charged(c, 'profile', body.id, async (signal) => ({ audit: await auditProfile(c.env, who, signal) }));
+  return charged(c, 'profile', body.id, async (signal) => ({ audit: await auditProfile(c.env, who, { field: text(aim.field, 80), rate: number(aim.rate) }, signal) }));
 });

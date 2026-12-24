@@ -1,0 +1,121 @@
+// What the extension remembers, kept only in this browser:
+//   prefs     every choice in Settings, Alerts and Letters
+//   profiles  the saved Upwork profiles; `active` is the one in use
+//   jobs      the last jobs opened, for the Alerts page
+//   work      per job: its audit and its letters
+//   audits    per profile: the last profile audit
+//   user, credits   the signed-in person, as the server last said
+{
+  const DEFAULTS = {
+    prefs: {
+      preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, off: {}, bad: ['unlimited revisions'], want: [], imp: {}, ping: 'Every job',
+      letter: { open: '', tone: 'Friendly', words: 120, price: 'rate', priceText: '', ask: true, call: true, badge: true, weekly: false },
+      aim: { field: '', rate: 0 }, low: 10, look: 'light', on: { check: true, panel: true, skip: true, sound: false }, side: 'Right', stay: 'Until I close it'
+    },
+    profiles: [], active: null, jobs: [], work: {}, audits: {}, user: null, credits: null, pending: null
+  };
+  const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  /** Settings added in a later version get their usual value. */
+  const fill = (saved, usual) => (isObject(usual) && isObject(saved) ? { ...usual, ...Object.fromEntries(Object.entries(saved).map(([k, v]) => [k, k in usual ? fill(v, usual[k]) : v])) } : saved ?? usual);
+
+  const D = Snag.data = structuredClone(DEFAULTS);
+  Snag.load = async () => {
+    const saved = await chrome.storage.local.get(Object.keys(DEFAULTS));
+    for (const k of Object.keys(DEFAULTS)) D[k] = fill(saved[k], structuredClone(DEFAULTS[k]));
+    return D;
+  };
+  /** The same text for the same content: Chrome gives saved objects back with their keys in another order. */
+  const plain = (v) => JSON.stringify(v, (_, x) => (isObject(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+  const mine = new Map(); // what this page saved itself in the last two seconds, and until when that counts
+  const isMine = (note) => { const until = mine.get(note); mine.delete(note); return until > Date.now(); };
+  Snag.save = (...keys) => {
+    for (const [note, until] of mine) if (until < Date.now()) mine.delete(note);
+    for (const k of keys) mine.set(k + plain(D[k]), Date.now() + 2000);
+    return chrome.storage.local.set(Object.fromEntries(keys.map((k) => [k, D[k]])));
+  };
+  /** Calls back when another tab, the dashboard or the background part changed something. */
+  Snag.watch = (changed) => chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    let news = false;
+    for (const [k, { newValue }] of Object.entries(changes)) {
+      if (!(k in DEFAULTS)) continue;
+      news = true;
+      // Our own save coming back can be older than what is on the screen by now, so it changes nothing.
+      if (!isMine(k + plain(newValue))) D[k] = fill(newValue, structuredClone(DEFAULTS[k]));
+    }
+    if (news) changed();
+  });
+
+  Snag.profile = () => D.profiles.find((p) => p.id === D.active) ?? D.profiles[0] ?? null;
+  Snag.dark = () => D.prefs.look === 'dark' || (D.prefs.look === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+
+  /** Remember a job for the Alerts page: the newest 12, without the whole post. */
+  Snag.rememberJob = async (job, values) => {
+    const { t, m } = Snag.jobLabel(job);
+    D.jobs = [{ id: job.id, t, m, at: job.at, values, text: `${job.title} ${job.description}`.slice(0, 4000) }, ...D.jobs.filter((j) => j.id !== job.id)].slice(0, 12);
+    D.work[job.id] = { ...D.work[job.id], job: { ...job, description: job.description.slice(0, 8000) } };
+    const old = Object.entries(D.work).sort((a, b) => (b[1].job?.at ?? 0) - (a[1].job?.at ?? 0)).slice(30);
+    for (const [id] of old) delete D.work[id];
+    await Snag.save('jobs', 'work');
+  };
+  Snag.jobLabel = (job) => {
+    const s = job.jobStats ?? {}, pay = s.payMax ? `$${s.payMin ?? ''}${s.payMin && s.payMin !== s.payMax ? `-$${s.payMax}` : s.payMin ? '' : s.payMax}/hr` : s.budgetNum ? `Fixed $${s.budgetNum.toLocaleString('en-US')}` : s.jobType === 'hourly' ? 'Hourly' : s.jobType === 'fixed' ? 'Fixed price' : '';
+    return { t: job.title, m: [pay, (job.skills ?? []).slice(0, 2).join(', ')].filter(Boolean).join(' · ') };
+  };
+
+  /** Our server, through the background part. Always answers; `code` is set when something is wrong. */
+  Snag.api = async (path, body) => {
+    try {
+      return (await chrome.runtime.sendMessage({ type: 'api', path, body })) ?? { code: 'FAILED', error: 'No answer. Please try again.' };
+    } catch {
+      return { code: 'RELOAD', error: 'Snag AI was updated. Reload this page to go on.' };
+    }
+  };
+  Snag.open = (page, view) => chrome.runtime.sendMessage({ type: 'open', page, view }).catch(() => {});
+  /** Asks the server who is signed in. */
+  Snag.whoAmI = async () => {
+    const { user } = await Snag.api('/me');
+    if (user) D.credits = (await Snag.api('/credits')).balance ?? D.credits;
+    D.user = user ? { name: user.name, email: user.email } : null;
+    return D.user;
+  };
+
+  // ── What the server gets ───────────────────────────────────────────────
+  Snag.linked = (p) => p.pieces.filter((x) => x.url && x.use !== 'Never');
+  /** The profile for a letter or an audit. For letters, facts that are switched off never leave this browser. */
+  Snag.who = (p, { picks = [], facts = false, all = false } = {}) => {
+    const raw = { ...p.raw }, first = (x) => (picks.includes(x.name) ? 2 : x.use === 'Always' ? 1 : 0);
+    const chosen = all ? p.pieces : p.pieces.filter((x) => x.use !== 'Never').sort((a, b) => first(b) - first(a) || !!b.url - !!a.url);
+    if (facts) {
+      const hide = { rate: ['hourlyRate', 'rate', 'minRate', 'maxRate'], jss: ['jss', 'jobSuccessScore'], tier: ['tier', 'topRatedStatus', 'topRatedPlusStatus'], earned: ['earnings', 'totalEarnings'], country: ['country', 'locations'] };
+      for (const [k, names] of Object.entries(hide)) if (!p.facts[k]) for (const n of names) delete raw[n];
+    }
+    if (p.type === 'agency') raw.portfolio = chosen.map((x) => ({ title: x.name, url: x.url, description: x.about }));
+    else raw.portfolios = chosen.map((x) => ({ title: x.name, urls: x.url ? [x.url] : [], desc: x.about, skills: x.skills, role: x.role }));
+    return { type: p.type, profile: raw };
+  };
+  Snag.jobForServer = ({ title, description, skills, budget, location, clientName, reviewText, jobStats }) => ({ title, description, skills, budget, location, clientName, reviewText, jobStats, timeline: jobStats?.engagementDuration ?? '' });
+
+  /** Save what was read from Upwork, keeping the person's own links and choices. */
+  Snag.saveProfile = async ({ id, type, url, raw, projects, photo }) => {
+    const old = D.profiles.find((p) => p.id === id), key = (s) => s.trim().toLowerCase();
+    const fresh = projects.map(({ title, name = title, url: link, urls = [], desc, description = desc, skills = [], role = '' }) => {
+      const before = old?.pieces.find((x) => key(x.name) === key(name));
+      // A design file only proves design work, so a live link goes first.
+      const found = [link, ...urls].filter(Boolean).sort((a, b) => /figma\.com/i.test(a) - /figma\.com/i.test(b))[0] ?? '';
+      return { name: name.trim(), about: (description ?? '').trim(), skills, role, url: before?.mine ? before.url : found || before?.url || '', mine: before?.mine ?? false, use: before?.use ?? 'Auto' };
+    });
+    const own = (old?.pieces ?? []).filter((x) => x.added && !fresh.some((f) => key(f.name) === key(x.name)));
+    const profile = { id, type, url, savedAt: Date.now(), photo: photo || old?.photo || '', raw, pieces: [...fresh, ...own], facts: old?.facts ?? { rate: true, jss: true, tier: true, earned: false, country: false }, fields: old?.fields ?? [] };
+    D.profiles = [...D.profiles.filter((p) => p.id !== id), profile];
+    D.active ??= id;
+    if (D.pending?.id === id) D.pending = null;
+    await Snag.save('profiles', 'active', 'pending');
+    return profile;
+  };
+  /** upwork.com/freelancers/~012 or /agencies/123: the same page always gives the same id. */
+  Snag.profileId = (url) => {
+    const m = /upwork\.com\/(freelancers|agencies|ag|fl)\/([^/?#]+)/i.exec(url);
+    return m ? { type: /^a/i.test(m[1]) ? 'agency' : 'freelancer', id: `${/^a/i.test(m[1]) ? 'a' : 'f'}:${m[2].toLowerCase()}`, url: `https://www.upwork.com/${m[1].toLowerCase()}/${m[2]}` } : null;
+  };
+}

@@ -40,11 +40,13 @@ Both are live.
 HOOK: 1 PROOF
 HOURS: 400-600
 TIP1: Mention pairing.
+ASK1: Bluetooth pairing | yes
+ASK2: Weekly updates | No
 ===END===`;
 const AUDIT: JobAudit = { verdict: 'Apply.', verdictReason: 'Good match.', competitionPressure: 'Extreme', profileFit: 'Strong', concerns: [], strengths: [], hookSuggestion: 'Hook 1 — I shipped FitPulse.' };
 const profileAnswer = (): ProfileAudit => ({
   overallScore: 1, status: 'Weak', headline: 'h', topWins: [], topFixes: [], rateInsight: 'r',
-  sections: Object.keys(WEIGHTS.freelancer).map((id) => ({ id, label: id, score: 8, verdict: 'Good', finding: 'f', fix: null }))
+  sections: Object.keys(WEIGHTS.freelancer).map((id) => ({ id, label: id, score: 8, verdict: 'Good', short: 's', now: null, finding: 'f', fix: null }))
 });
 
 const job = { title: 'React Native developer', description: 'We need a Bluetooth fitness app.', skills: 'React Native', budget: '', jobStats: { proposalRangeLabel: '5-10', proposalCount: 10, interviewingCount: 0, paymentVerified: true } };
@@ -68,6 +70,7 @@ describe('cover letters', () => {
     expect(data.answers).toEqual(['Yes, two of them.\n\nBoth are live.', 'I can start on Monday.']);
     expect(data.letter).toContain('\nhttps://fit.example\n');
     expect(data.letter).toContain('$18,000-$27,000 fixed, 2-4 months.');
+    expect(data.letter).toMatch(/^Hi Nick,\n\nI shipped .+\nhttps:\/\/fit\.example\n\n\$18/s); // room between paragraphs, links under their project
     expect(data.letter).not.toContain('{{');
     expect(data.balance).toBe(1);
     expect(claude.asked.at(-1)!.user).toContain('[1] Have you used Bluetooth?');
@@ -106,12 +109,43 @@ describe('cover letters', () => {
     expect(await balance()).toBe(2);
   });
 
+  it('answers the extension early, so Chrome keeps waiting', async () => {
+    const { b, balance } = await person();
+    const early = (id: string) => b.go('/api/ai/letter', { id, job, who }, { 'x-reply': 'early' });
+    expect(await early('letter-early')).toMatchObject({ status: 200, data: { balance: 1, answers: [] } });
+    claude.status = 529;
+    expect(await early('letter-early-2')).toMatchObject({ status: 200, data: { code: 'AI_BUSY', balance: 1 } });
+    expect(await balance()).toBe(1);
+  });
+
   it('says clearly when the credits have run out, without asking the AI', async () => {
     const { letter } = await person();
     await letter('letter-one-'); await letter('letter-two-');
     claude.asked = [];
     expect(await letter('letter-three')).toMatchObject({ status: 402, data: { code: 'NO_CREDITS', balance: 0, cost: 1 } });
     expect(claude.asked).toHaveLength(0);
+  });
+
+  it('follows every choice the sender made', async () => {
+    const { letter } = await person(10);
+    const { data } = await letter('choices-all', { settings: { words: 90, open: 'numbers', price: 'none', ask: false, call: false, badge: false, weekly: true, note: 'I can visit your office.', must: ['FitPulse'], only: true } });
+    const { user, system } = claude.asked.at(-1)!;
+    expect(system).toContain('80-100 words');
+    expect(user).toContain('use HOOK 6 (NUMBERS)');
+    expect(user).toContain('Portfolio (no heading, no dash) → Name.');
+    expect(user).toContain('Do not mention a price');
+    expect(user).toContain('update every week');
+    expect(user).toContain('I can visit your office.');
+    expect(user).toContain('show FitPulse and no other project');
+    expect(user).toContain('(none: just end with the sign-off)');
+    expect(data.asks).toEqual([{ text: 'Bluetooth pairing', covered: true }, { text: 'Weekly updates', covered: false }]);
+    await letter('choices-none');
+    expect(claude.asked.at(-1)!.user).toContain('Scope → Question → CTA → Badge → Name.');
+    await letter('choices-cost', { settings: { price: 'other', priceText: '$2,400 fixed', earned: true, words: 9999, open: 'nonsense' }, who: { ...who, profile: { ...who.profile, earnings: '$120K+' } } });
+    expect(claude.asked.at(-1)!.user).toContain('Say exactly "$2,400 fixed"');
+    expect(claude.asked.at(-1)!.user).toContain('$120K+ earned');
+    expect(claude.asked.at(-1)!.user).toContain('Choose the hook');
+    expect(claude.asked.at(-1)!.system).toContain('190-210 words');
   });
 
   it('uses the tone, the field and the agency voice that were chosen', async () => {
@@ -129,7 +163,7 @@ describe('cover letters', () => {
 });
 
 describe('changing a letter', () => {
-  const change = (b: Browser, id: string, letterId?: string) => b.go('/api/ai/letter/change', { id, letterId, job, who, letter: 'Hi Nick, old letter', request: 'Shorter' });
+  const change = (b: Browser, id: string, letterId?: string) => b.go('/api/ai/letter/change', { id, letterId, job, who, letter: 'Hi Nick, old letter', request: 'Shorter', asks: ['Weekly updates'] });
 
   it('is free the first time, then costs one credit', async () => {
     const { b, letter, balance } = await person(10);
@@ -138,6 +172,7 @@ describe('changing a letter', () => {
     expect((await change(b, 'change-0001', 'letter-free')).status).toBe(409);
     expect((await change(b, 'change-0002', 'letter-free')).data).toMatchObject({ free: false, balance: 10 });
     expect(claude.asked.at(-1)!.user).toContain('USER REQUEST: Shorter');
+    expect(claude.asked.at(-1)!.user).toContain('ASK1: Weekly updates | yes or no');
     expect(await balance()).toBe(10);
   });
 
@@ -213,6 +248,16 @@ describe('profile audits', () => {
     expect(claude.asked.at(-1)!.user).toContain('AVERAGE RATING: Unknown');
   });
 
+  it('aims the fixes, and only quotes lines that are really on the profile', async () => {
+    const { b } = await person(20), answer = profileAnswer();
+    answer.sections[0]!.now = '“App  Developer.”'; answer.sections[1]!.now = 'I never wrote this.';
+    claude.reply = JSON.stringify(answer);
+    const { data } = await b.go('/api/ai/profile-audit', { id: 'profile-aim', who, aim: { field: 'Bluetooth devices', rate: 70 } });
+    expect(claude.asked.at(-1)!.user).toMatch(/Bluetooth devices[\s\S]*\$70/);
+    expect(data.audit.sections.slice(0, 2).map((s: { now: string | null }) => s.now)).toEqual(['“App  Developer.”', null]);
+    expect((await b.go('/api/credits')).data.used).toEqual({ letter: 0, job: 0, profile: 10 });
+  });
+
   it('refuses a profile it could not read, before charging', async () => {
     const { b, balance } = await person(20);
     expect((await b.go('/api/ai/profile-audit', { id: 'profile-2', who: { type: 'freelancer', profile: { name: 'Ann' } } })).data.code).toBe('EMPTY_PROFILE');
@@ -266,6 +311,7 @@ describe('tidying what the AI wrote', () => {
     expect(quote('8-12', 20)).toEqual({ price: '$160-$240', time: '1-2 days' });
     expect(quote('40', 20)).toEqual({ price: '$800', time: '1 week' });
     expect(quote('1,200-1,500 hours', 50)).toEqual({ price: '$60,000-$75,000', time: '6-9 months' });
+    expect(polish('$6,000 fixed, tests included. Timeline: [X weeks].\nCall me.', '', 45)).toBe('$6,000 fixed, tests included.\nCall me.');
     expect(polish('Hello.\n{{PRICE}} fixed, {{TIMELINE}}.\nCall me.', '', 45)).toBe('Hello.\nCall me.');
   });
 

@@ -1,125 +1,22 @@
-import { SERVER_URL as SERVER } from '../options/modules/config.js';
-
-// Same tier language as extension/options/modules/config.js's PLAN_LABELS —
-// "starter" is always shown to users as "Basic".
-const PLAN_META = {
-  free:    { label: 'FREE',   badgeBg: '#FFE9DF', badgeColor: '#8A2A0B', glow: 'transparent', bar: '#FF5A1F' },
-  starter: { label: 'BASIC',  badgeBg: '#FFE9DF', badgeColor: '#8A2A0B', glow: 'transparent', bar: '#FF5A1F' },
-  pro:     { label: 'PRO',    badgeBg: '#FFE9DF', badgeColor: '#8A2A0B', glow: 'transparent', bar: '#FF5A1F' },
-  agency:  { label: 'AGENCY', badgeBg: '#FFE9DF', badgeColor: '#8A2A0B', glow: 'transparent', bar: '#FF5A1F' },
-};
-
-// Only Free and Basic lack job/profile audits (server/modules/config.js's
-// PLANS) — Pro and Agency get no callout at all.
-const AUDIT_COPY = {
-  free:    { bg: '#FDF3DC', border: '#F1DDB0', icon: '#865B1A', text: '#14161A', msg: 'Job audits and profile audits aren’t on Free.', link: 'Available on Pro' },
-  starter: { bg: '#F2F1EC', border: '#E6E4DE', icon: '#8A2A0B', text: '#14161A', msg: 'Pro adds job audits and profile audits.', link: 'See what’s included' },
-};
-
-document.getElementById('settings-btn').addEventListener('click', () => {
-  chrome.runtime.openOptionsPage();
-});
-document.getElementById('open-settings').addEventListener('click', () => {
-  chrome.runtime.openOptionsPage();
-});
-
-// Upgrade button + audit callout link — both open the extension's own Subscription page
-document.getElementById('upgrade-btn').addEventListener('click', () => {
-  chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS_TAB', tab: 'subscription' });
-});
-document.getElementById('audit-link').addEventListener('click', (e) => {
-  e.preventDefault();
-  chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS_TAB', tab: 'subscription' });
-});
-
-async function loadStatus() {
-  try {
-    const { userEmail, anonId } = await chrome.storage.sync.get(['userEmail', 'anonId']);
-    const res = await fetch(SERVER + '/status', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: userEmail || null, anonId: anonId || null })
-    });
-    const data = await res.json();
-    updateStatusUI(data);
-  } catch(e) {
-    console.log('Status error:', e);
-  }
-}
-
-function updateStatusUI(data) {
-  const { plan = 'free', used = 0, limit = 2, remaining = 2 } = data;
-  const pct  = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
-  const meta = PLAN_META[plan] || PLAN_META.free;
-
-  // Plan badge
-  const badge = document.getElementById('plan-badge');
-  badge.style.background = meta.badgeBg;
-  badge.style.color = meta.badgeColor;
-  document.getElementById('plan-badge-label').textContent = meta.label;
-
-  document.getElementById('usage-glow').style.background = `radial-gradient(circle, ${meta.glow}, transparent 70%)`;
-
-  // Counts
-  document.getElementById('used-count').textContent = used;
-  document.getElementById('limit-count').textContent = limit;
-
-  // Bar
-  const bar = document.getElementById('usage-bar');
-  bar.style.width = pct + '%';
-  bar.style.background = meta.bar;
-
-  // Status text
-  const statusEl = document.getElementById('usage-status');
-  const upgBtn   = document.getElementById('upgrade-btn');
-
-  if (remaining === 0) {
-    statusEl.textContent = 'No proposals remaining';
-    statusEl.className = 'usage-status danger';
-    upgBtn.style.display = 'flex';
-  } else if (remaining <= 10) {
-    statusEl.textContent = `Only ${remaining} proposals left this month`;
-    statusEl.className = 'usage-status danger';
-    upgBtn.style.display = plan === 'free' ? 'flex' : 'none';
-  } else if (remaining <= 30) {
-    statusEl.textContent = `${remaining} proposals remaining — use wisely`;
-    statusEl.className = 'usage-status warn';
-    upgBtn.style.display = plan === 'free' ? 'flex' : 'none';
-  } else {
-    statusEl.textContent = `${remaining} proposals remaining this month`;
-    statusEl.className = 'usage-status';
-    upgBtn.style.display = plan === 'free' ? 'flex' : 'none';
-  }
-
-  // Audit callout
-  const auditEl = document.getElementById('audit-banner');
-  const copy = AUDIT_COPY[plan];
-  if (copy) {
-    auditEl.style.display = 'flex';
-    auditEl.style.background = copy.bg;
-    auditEl.style.border = `1px solid ${copy.border}`;
-    document.getElementById('audit-icon').style.color = copy.icon;
-    const msgEl  = document.getElementById('audit-msg');
-    const linkEl = document.getElementById('audit-link');
-    msgEl.textContent  = copy.msg;
-    msgEl.style.color  = copy.text;
-    linkEl.textContent = copy.link;
-    linkEl.style.color = copy.icon;
-  } else {
-    auditEl.style.display = 'none';
-  }
-}
-
-// Close popup when it loses focus (clicking outside)
-window.addEventListener('blur', () => window.close());
-
-// Init — show cached data instantly, then refresh from server
+// The small window behind the toolbar button: the job in this tab, credits, and the way to everything else.
 (async () => {
-  const cached = await chrome.storage.sync.get(['userPlan','usageCount','usageLimit']);
-  if (cached.userPlan) {
-    const limit = cached.usageLimit || 2;
-    const used  = cached.usageCount || 0;
-    updateStatusUI({ plan: cached.userPlan, used, limit, remaining: Math.max(0, limit - used) });
+  const { esc, icon, a, ring } = Snag.kit, K = Snag.kit, D = await Snag.load();
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true }), id = /upwork\.com\/(?:jobs|nx\/proposals|ab\/proposals)\/.*?(~\w{6,})/.exec(tab?.url ?? '')?.[1];
+
+  function hero() {
+    const p = Snag.profile(), job = D.work[id]?.job;
+    if (!p) return `<div class="hero" style="border-top:1px solid var(--ln2)">${ring(D.user ? 40 : 8, 96, '<img src="../icons/logo.svg" width="38" height="38" alt="">', '')}<strong>${D.user ? 'Save your profile next' : 'Two minutes to set up'}</strong><p>Then every job is checked for you.</p><button type="button" class="btn p" style="width:100%;margin-top:14px" ${D.user ? a('dash', 'profile') : a('site', 'sign-up.html')}>${D.user ? 'Save my profile' : 'Create an account'}</button></div>`;
+    if (!job) return `<div class="hero" style="border-top:1px solid var(--ln2)"><strong style="margin-top:4px">Open a job on Upwork</strong><p>Snag AI checks it as soon as it opens.</p><button type="button" class="btn p" style="width:100%;margin-top:14px" ${a('find')}>${icon('search')}Find jobs</button></div>`;
+    const kept = D.work[id].audit?.for === p.id ? D.work[id].audit : null, n = Snag.score(Snag.parts(Snag.values(job, p), kept?.profileFit), D.prefs.imp, kept?.verdict);
+    return `<div class="hero" style="border-top:1px solid var(--ln2)">${ring(n, 104, n, '%')}<strong>${Snag.call(n).match}</strong><p class="cut">${esc(job.title)}</p></div>`;
   }
-  await loadStatus();
+  const view = () => `<div class="sn ${Snag.dark() ? 'dark' : ''} pop"><div class="ph"><img src="../icons/logo.svg" alt=""><div class="grow"><b>Snag AI</b><span class="d">${esc(Snag.profile()?.raw.name ?? D.user?.email ?? 'For Upwork')}</span></div><button type="button" class="xb" aria-label="Settings" ${a('dash', 'settings')}>${icon('gear')}</button></div>${hero()}
+    <div class="sec row sb">${D.user ? `<div><b style="font-size:26px;letter-spacing:-.04em;line-height:1.1">${(D.credits ?? 0).toLocaleString('en-US')}</b> <span class="mut">credits left</span></div><button type="button" class="btn g s" ${a('dash', 'credits')}>Buy more</button>` : `<span class="mut">You are not signed in.</span><button type="button" class="btn g s" ${a('site', 'sign-in.html')}>Sign in</button>`}</div>
+    <div class="sec f">${K.seg('look', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']], D.prefs.look, 'Look')}<div class="row sb" style="margin-top:12px"><button type="button" class="tl" ${a('dash', 'profile')}>Open dashboard</button><button type="button" class="tl" ${a('dash', 'alerts')}>My filters</button></div></div></div>`;
+  const away = (go) => (v) => { go(v); window.close(); };
+  const draw = K.mount(document.getElementById('app'), view, { ...K.choices, dash: away((v) => Snag.open('dashboard', v)), site: away((v) => Snag.open('site', v)), find: away(() => chrome.tabs.create({ url: 'https://www.upwork.com/nx/find-work/' })) });
+  Snag.watch(draw);
+  await Snag.whoAmI();
+  await Snag.save('user', 'credits');
+  draw();
 })();

@@ -1,0 +1,291 @@
+// The panel on Upwork: Match, Audit, Letter, and the small card that saves a profile.
+{
+  const { esc, icon, ic, badge, a, seg, sw, set, ring, meter, mark } = Snag.kit, K = Snag.kit, D = Snag.data;
+  const LOGO = chrome.runtime.getURL('icons/logo.svg'), logo = (s = 32) => `<img class="lg" src="${LOGO}" width="${s}" height="${s}" style="width:${s}px;height:${s}px" alt="">`;
+  /** What the panel is showing right now. Starts again on every page. */
+  const fresh = () => ({ kind: null, job: null, values: null, step: 'match', closed: true, busy: null, at: 0, part: 'budget', all: false, picks: [], note: '', problem: null, saving: null, touched: false, unknown: false });
+  const S = Snag.panel = fresh();
+  let draw = () => {}, wrap, run = 0;
+  const toast = (text) => K.toast(wrap, text), wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+  const work = () => (D.work[S.job?.id] ??= {}), letters = () => work().letters, now = () => letters()?.vers[letters().v];
+  const audit = () => (work().audit?.for === Snag.profile()?.id ? work().audit : null);
+  const text = () => `${S.job.title} ${S.job.description}`;
+  const parts = () => Snag.parts(S.values, audit()?.profileFit), score = () => Snag.score(parts(), D.prefs.imp, audit()?.verdict);
+  const words = (s) => s.normalize('NFKC').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  const dark = () => (Snag.dark() ? 'dark' : '');
+  const applyUrl = (id) => `https://www.upwork.com/nx/proposals/job/${id}/apply/`;
+
+  // ── Screens ────────────────────────────────────────────────────────────
+  function match() {
+    const n = score(), c = Snag.call(n), m = Snag.misses(S.values, text(), D.prefs), w = Snag.wanted(text(), D.prefs), total = Snag.filterCount(D.prefs);
+    const known = Snag.FILTERS.filter((f) => !['wage', 'fixed'].includes(f[0]) || S.values[f[0]] !== null), broken = (f) => !D.prefs.off[f[0]] && !Snag.passes(f, S.values, D.prefs);
+    const rows = [...known.filter(broken), ...known.filter((f) => !broken(f))]; // what fails comes first
+    return `<div class="pb"><div class="hero">${ring(n, 112, n, '%')}<strong>${c.match}</strong><p>${c.worth}</p></div>
+      ${low()}<div class="sec"><ul class="why"><li>${ic(m.length ? 'bad' : 'ok')}<div><b>${m.length ? `${m.length} mismatch${m.length > 1 ? 'es' : ''}` : 'Clears all your filters'}</b>${m.length ? m.slice(0, 3).map((x) => esc(`${x[0]}: ${x[1]}`)).join('<br>') + (m.length > 3 ? `<br>and ${m.length - 3} more` : '') : `All ${total} of them, on ${D.prefs.preset}`}</div></li>
+      ${w.length ? `<li>${ic('ok')}<div><b>Says ${w.slice(0, 3).map((x) => `"${esc(x)}"`).join(', ')}</b>Words you want to hear about</div></li>` : ''}</ul></div>
+      <div class="sec f"><div class="row sb"><span class="lbl">Your filters</span><button type="button" class="tl" ${a('dash', 'alerts')}>All filters</button></div>${K.presets()}${rows.slice(0, S.all ? 12 : 4).map((f) => K.filter(f, S.values)).join('')}<button type="button" class="tl" ${a('all')}>${S.all ? 'Show fewer' : `Show ${rows.length - 4} more`}</button></div></div>
+      <div class="pf"><button type="button" class="btn p" ${a('step', 'audit')}>${icon('search')}${audit() ? 'See the audit' : 'Audit this job'}</button><button type="button" class="btn g" ${a('step', 'letter')}>Letter</button></div>`;
+  }
+
+  function auditStep() {
+    const au = audit();
+    if (!au) return `<div class="pb"><div class="empty"><div class="h3">Is this job worth it?</div><p>The AI reads the post, the client and your profile, then gives you one plain answer.</p><button type="button" class="btn p" ${a('audit')}>${icon('search')}Audit this job · 1 credit</button></div></div>`;
+    const n = score(), c = Snag.call(n), p = parts(), v = S.values;
+    const rate = v.hourly && v.my && v.top ? (() => { const max = Math.max(v.my, v.top) * 1.4, at = (x) => Math.min(100, (x / max) * 100); return `<div class="fl plain ${v.my > v.top ? 'bad' : ''}" style="padding-top:0"><div class="fl-top"><span>Your rate <small>${v.low ? `they pay $${v.low} to $${v.top}` : `they pay about $${Math.round(v.top)}`}</small></span><b>$${v.my}/hr</b></div><div class="tr"><i class="z" style="left:${at(v.low ?? v.top * 0.85)}%;right:${100 - at(v.top)}%"></i><i class="pin" style="left:${at(v.my)}%"></i></div></div>`; })() : '';
+    return `<div class="pb"><div class="sec">${badge(c.k, c.do)}<div class="big" style="margin-top:16px"><b>${n}%</b><span>match</span></div><div style="margin:12px 0 16px">${meter(n, c.k)}</div><div class="h3">${c.fit}</div><p style="margin-top:4px;color:var(--ink2)">${esc(au.verdictReason)}</p></div>
+      <div class="sec f"><div class="row sb"><span class="lbl">What makes the score</span>${Object.values(D.prefs.imp).some((x) => x !== 'Normal') ? `<button type="button" class="tl" ${a('imp0')}>Reset</button>` : ''}</div>
+      ${Snag.PARTS.map(([k, name]) => { const [x, word, why] = p[k], open = S.part === k, l = Snag.level(x); return `<div class="part is-${l}"><button type="button" ${a('part-open', k)} aria-expanded="${open}"><span>${name}</span>${meter(x, l)}<b>${esc(word)}</b>${ic(l)}</button>${open ? `<div class="det"><p>${esc(why)}</p>${k === 'budget' ? rate : ''}<div class="row" style="gap:12px"><span class="mut" style="font-size:13px;white-space:nowrap">Matters to me</span><div class="grow">${seg(`imp:${k}`, ['Low', 'Normal', 'High'], D.prefs.imp[k] ?? 'Normal', `How much ${name.toLowerCase()} matters`)}</div></div></div>` : ''}</div>`; }).join('')}</div>
+      ${au.hookSuggestion && c.k !== 'bad' ? `<div class="sec"><div class="row sb"><span class="lbl">Open with this line</span><button type="button" class="tl" ${a('copy', au.hookSuggestion)}>${icon('copy')}Copy</button></div><div class="quote">${esc(au.hookSuggestion)}</div></div>` : ''}
+      ${au.strengths.length + au.concerns.length ? `<div class="sec"><ul class="why">${[['ok', au.strengths], ['warn', au.concerns]].map(([k, l]) => l.map((x) => `<li>${ic(k)}<div><b>${esc(x.title)}</b>${esc(x.detail)}</div></li>`).join('')).join('')}</ul></div>` : ''}</div>
+      <div class="pf"><button type="button" class="btn ${c.k === 'bad' ? 'g grow' : 'p'}" ${a('step', 'letter')}>${icon('pen')}${c.k === 'bad' ? 'Write one anyway' : 'Write the letter'}</button><button type="button" class="btn g" ${a('audit')} title="Uses 1 credit">Again</button></div>`;
+  }
+
+  function plan() {
+    const l = D.prefs.letter, p = Snag.profile(), usable = p.pieces.filter((x) => x.use !== 'Never'), first = [...usable].sort((x, y) => !!y.url - !!x.url), facts = [p.facts.jss && (p.raw.jss || (p.raw.jobSuccessScore && `${p.raw.jobSuccessScore}%`)) && `${String(p.raw.jss ?? p.raw.jobSuccessScore).replace('%', '')}% job success`, p.facts.tier && p.raw.tier].filter(Boolean).join(' · ');
+    return `<div class="pb">${low()}<div class="sec"><div class="lbl">How to open</div>${K.openings(l.open)}</div>
+      <div class="sec"><div class="lbl">Proof to use <span class="soft">· ${S.picks.length ? `${S.picks.length} of 2 picked` : 'picked for you'}</span></div>${first.length ? `<div class="apps ${first.length > 6 ? 'many' : ''}">${first.map((x) => `<button type="button" class="app" title="${esc(x.name)}" ${a('pick', x.name)} aria-pressed="${S.picks.includes(x.name)}" ${x.url ? '' : 'disabled'}>${K.tile(x, p.pieces.indexOf(x))}<b>${esc(x.name)}</b><span>${x.url ? esc(x.skills[0] ?? 'Project') : 'Needs a link'}</span><i class="t">${mark('ok')}</i></button>`).join('')}</div>` : `<p class="mut" style="font-size:13.5px">Your profile has no projects yet. Letters are stronger with one.</p>`}</div>
+      <div class="sec"><div class="lbl">Tone</div>${seg('tone', K.TONES, l.tone, 'Tone')}${K.length(l.words)}<div class="lbl" style="margin:8px 0 6px">Price</div>${K.price(l)}</div>
+      <div class="sec f">${set('Ask a question', 'One short question about their job', sw('part', l.ask, 'Ask a question', 'ask'))}${set('Suggest a call', '', sw('part', l.call, 'Suggest a call', 'call'))}${set('Promise weekly updates', 'Only if you will send them', sw('part', l.weekly, 'Promise weekly updates', 'weekly'))}${set('Badge line', facts || 'Nothing to show yet', sw('part', l.badge, 'Badge line', 'badge'))}<input class="inp" style="margin-top:8px" data-i="note" value="${esc(S.note)}" maxlength="300" placeholder="Anything it must say?" aria-label="Anything it must say"></div></div>
+      <div class="pf"><button type="button" class="btn p" ${a('write')}>${icon('pen')}Write it · 1 credit</button>${letters() && S.kind === 'apply' ? `<button type="button" class="btn g" ${a('back')}>Back</button>` : ''}</div>`;
+  }
+
+  const CHANGES = [['short', 'Shorter', 'lines'], ['bold', 'More confident', 'bolt'], ['warm', 'Warmer', 'heart'], ['hook', 'Better hook', 'spark'], ['rate', '', 'dollar'], ['swap', 'Swap project', 'redo']];
+  const priced = (s) => /\$\d/.test(s.normalize('NFKC'));
+  function letterStep() {
+    const v = now(), l = letters(), plainText = v.letter.normalize('NFKC'), asks = v.asks ?? [];
+    return `<div class="pb"><div class="sec"><div class="row sb">${badge('ok', v.own ? 'Your own text' : 'Ready to check')}<div class="vers" role="group" aria-label="Versions">${l.vers.map((x, i) => `<button type="button" ${a('version', i)} aria-pressed="${l.v === i}">${x.own ? 'Yours' : `v${i + 1 - (l.vers[0].own ? 1 : 0)}`}</button>`).join('')}</div></div>
+      <p class="mut" style="margin-top:12px;font-size:13.5px"><b style="color:var(--ink)">${words(v.letter)} words</b>${v.answers?.length ? ` and ${v.answers.length} answer${v.answers.length > 1 ? 's' : ''}` : ''}, in the form. Read it, then press submit yourself.</p></div>
+      ${v.tip ? `<div class="sec"><div class="note">${mark('warn')}<div><b>Before you send</b><br>${esc(v.tip)}</div></div></div>` : ''}
+      <div class="sec"><div class="lbl">What the client sees first</div><div class="quote" style="font-size:14px;font-weight:500">${esc(plainText.replace(/\s+/g, ' ').slice(0, 160))}<span class="mut">...</span></div></div>
+      ${asks.length ? `<div class="sec"><div class="row sb"><span class="lbl">Covers what they asked for</span><b style="font-size:13px">${asks.filter((x) => x.covered).length} of ${asks.length}</b></div><ul class="why">${asks.map((x) => `<li>${ic(x.covered ? 'ok' : 'warn')}<span class="grow">${esc(x.text[0].toUpperCase() + x.text.slice(1))}</span>${x.covered ? '' : `<button type="button" class="tl" ${a('cover', x.text)}>${icon('plus')}Add</button>`}</li>`).join('')}</ul></div>` : ''}
+      <div class="sec f"><div class="row sb"><span class="lbl">Refine it in place</span><span class="tl" style="pointer-events:none">${v.own || l.changes ? '1 credit each' : 'First one is free'}</span></div><div class="pills">${CHANGES.map(([k, n, i]) => `<button type="button" class="pill ${S.busy === k ? 'on' : ''}" ${a('refine', k)} ${S.busy ? 'disabled' : ''}>${icon(i)}${S.busy === k ? 'Changing...' : n || (priced(v.letter) ? 'Drop the price' : 'Add my rate')}</button>`).join('')}</div>
+      <button type="button" class="tl" style="margin-top:14px" ${a('plan')}>${icon('pen')}Start a new letter</button></div></div>
+      <div class="pf" style="display:block">${K.ask('ask', S.busy === 'ask' ? 'Changing...' : 'Ask for any change', 'Send')}</div>`;
+  }
+
+  const WORK = { audit: ['Checking this job', 'About 5 seconds', ['Reading the job', 'Checking the client', 'Comparing with your profile']], letter: ['Writing your letter', 'About 20 seconds', ['Reading the job', 'Picking your best proof', 'Writing in your tone', 'Checking every claim']], profile: ['Saving your profile', 'A few seconds', ['Reading your profile', 'Collecting your projects']] };
+  const working = () => { const [title, time, steps] = WORK[S.busy]; return `<div class="pb"><div class="hero">${ring(((S.at + 1) / steps.length) * 92, 112, logo(44), '')}<strong>${title}</strong><p>${time}</p></div><div class="sec"><ul class="rail">${steps.map((x, i) => `<li class="${i < S.at ? 'd' : i === S.at ? 'c' : ''}">${x}</li>`).join('')}</ul></div></div>`; };
+
+  function problem() {
+    const { code, error } = S.problem;
+    if (code === 'SIGN_IN') return `<div class="pb"><div class="empty"><div class="h3">Sign in to go on.</div><p>New accounts get 2 free credits. Come back to this page when you are done.</p><button type="button" class="btn p" ${a('site', 'sign-in.html')}>Sign in</button> <button type="button" class="btn g" ${a('site', 'sign-up.html')}>Create an account</button></div></div>`;
+    if (code === 'NO_CREDITS') return `<div class="pb"><div class="hero">${ring(0, 104, D.credits ?? 0, '')}<strong>You are out of credits</strong><p>Buy once. They never expire.</p></div><div class="sec">${Snag.PACKS.map((p) => set(`${p.credits.toLocaleString('en-US')} credits`, p.for, `<button type="button" class="btn ${p.popular ? 'p' : 'g'} s" ${a('buy', p.id)}>$${p.price}</button>`)).join('')}</div></div><div class="pf"><button type="button" class="btn g" ${a('clear')}>Back</button></div>`;
+    if (code === 'HIRED') return `<div class="pb"><div class="empty"><div class="h3">Someone was already hired.</div><p>Snag AI did not use a credit. You can still write a letter if you want to.</p><button type="button" class="btn g" ${a('clear')}>Back</button> <button type="button" class="btn p" ${a('write', 'anyway')}>Write it anyway</button></div></div>`;
+    const busy = code === 'AI_BUSY' || code === 'AI_FAILED';
+    return `<div class="pb"><div class="empty"><div class="h3">${busy ? (code === 'AI_BUSY' ? 'The AI is busy.' : 'That did not work.') : code === 'SLOW_DOWN' ? 'One moment.' : 'Something is in the way.'}</div><p>${busy ? 'Nothing was charged. Your choices are saved.' : esc(error)}</p><button type="button" class="btn g" ${a('clear')}>Back</button>${S.problem.again ? ` <button type="button" class="btn p" ${a('again')}>${icon('redo')}Try again</button>` : ''}</div></div>`;
+  }
+
+  /** The form was opened without looking at the job first, so there is nothing true to write about yet. */
+  const noJob = () => `<div class="pb"><div class="empty"><div class="h3">Open the job page first.</div><p>Snag AI writes from the job post, and hasn't read this one yet. Open it once, then come back here.</p><button type="button" class="btn p" ${a('job-page')}>Open the job</button></div></div>`;
+
+  /** The first time: three steps on one line. */
+  function start() {
+    const at = D.user ? 1 : 0;
+    return `<div class="pb"><div class="hero">${ring(at ? 40 : 8, 112, logo(44), '')}<strong>Two minutes to set up</strong><p>Then every job is checked for you.</p></div><div class="sec"><ul class="rail">${['Sign in or create an account', 'Save your Upwork profile', 'Open any job'].map((x, i) => `<li class="${i < at ? 'd' : i === at ? 'c' : ''}">${x}</li>`).join('')}</ul></div></div>
+      <div class="pf">${at ? `<button type="button" class="btn p" ${a('dash', 'profile')}>Save my profile</button>` : `<button type="button" class="btn p" ${a('site', 'sign-up.html')}>Create an account</button><button type="button" class="btn g" ${a('site', 'sign-in.html')}>Sign in</button>`}</div>`;
+  }
+  const low = () => (D.user && D.credits !== null && D.credits > 0 && D.credits <= D.prefs.low ? `<div class="sec"><div class="row sb"><span style="font-size:13.5px"><b>${D.credits} credit${D.credits === 1 ? '' : 's'} left</b></span><button type="button" class="tl" ${a('dash', 'credits')}>Get more</button></div></div>` : '');
+
+  function panel() {
+    const names = [['match', 'Match'], ['audit', 'Audit'], ['letter', 'Letter']], cur = S.step === 'plan' ? 2 : names.findIndex((n) => n[0] === S.step), p = Snag.profile();
+    const long = S.busy && WORK[S.busy], body = !p ? start() : S.unknown ? noJob() : S.problem ? problem() : long ? working() : { match, audit: auditStep, plan, letter: letterStep }[S.step]();
+    return `<div class="sn ${dark()} panel ${D.prefs.side === 'Left' ? 'left' : ''}" data-k="panel" role="complementary" aria-label="Snag AI"><div class="ph">${logo()}<div class="grow"><b>Snag AI</b><span class="d">${esc(S.job.title)}</span></div>${K.credits()}<button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>
+      ${p && !S.unknown ? `<div class="steps"><i style="width:${[16.67, 50, 83.33][cur]}%"></i>${names.map((n, i) => `<button type="button" ${a('step', n[0])} class="${i < cur ? 'past' : i === cur ? 'cur' : ''}">${n[1]}</button>`).join('')}</div>` : ''}
+      <div data-k="${p ? (S.problem ? 'problem' : long ? S.busy : S.step) : 'start'}" style="display:contents">${body}</div></div>`;
+  }
+
+  const button = () => `<button type="button" class="sn ${dark()} fab" style="${D.prefs.side === 'Left' ? 'right:auto;left:24px' : ''}" ${a('open')}>${logo(36)}${S.job && !S.unknown && Snag.profile() ? `${score()}% match` : 'Snag AI'}</button>`;
+
+  function profileCard() {
+    const s = S.saving, side = D.prefs.side === 'Left' ? 'left:24px' : 'right:24px', p = s?.profile, missing = p?.pieces.filter((x) => !x.url) ?? [];
+    if (S.closed) return `<button type="button" class="sn ${dark()} fab" style="${side}" ${a('open')}>${logo(36)}Save my profile</button>`;
+    const body = S.busy ? working() : s?.failed ? `<div class="sec"><div class="h3" style="font-size:19px">We couldn't read this page.</div><p class="mut" style="margin:4px 0 16px">Wait until your whole profile is showing, then try again. What you saved before is still there.</p><button type="button" class="btn p" style="width:100%" ${a('saveProfile')}>${icon('redo')}Try again</button></div>`
+      : p ? `<div class="sec"><div class="h3" style="font-size:19px;margin-bottom:8px">Profile saved.</div><ul class="why"><li>${ic('ok')}${esc([p.raw.title || p.raw.summary ? 'Title' : '', Snag.rateOf(p.raw) ? 'rate' : '', `${(p.raw.skillsArr ?? p.raw.skills ?? []).length} skills`].filter(Boolean).join(', '))}</li><li>${ic(p.pieces.length ? 'ok' : 'warn')}${p.pieces.length} portfolio project${p.pieces.length === 1 ? '' : 's'}</li>${missing.length ? `<li>${ic('warn')}${missing.length} without a link</li>` : ''}</ul><div class="row" style="margin-top:12px"><button type="button" class="btn p grow" ${a('dash', 'profile')}>${missing.length ? `${icon('link')}Add the links` : 'Open dashboard'}</button><button type="button" class="btn g grow" ${a('dash', 'audits')}>${icon('gauge')}Audit it</button></div></div>`
+      : `<div class="sec"><div class="h3" style="font-size:19px">${S.saved ? 'Save it again?' : 'Is this your profile?'}</div><p class="mut" style="margin:4px 0 16px">${S.saved ? 'Do this after you change something on Upwork. Your links and choices stay.' : 'Snag AI reads this page once, and only when you press the button. It writes every letter from it.'}</p><button type="button" class="btn p" style="width:100%" ${a('saveProfile')}>${icon('down')}Save my profile</button></div>`;
+    return `<div class="sn ${dark()} fc" style="position:absolute;bottom:24px;${side}" data-k="card"><div class="ph" style="border-bottom:1px solid var(--ln2)">${logo()}<b class="grow">Snag AI</b><button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>${body}</div>`;
+  }
+
+  const view = () => (S.kind === 'profile' ? profileCard() : S.job ? (S.closed ? button() : panel()) : '');
+
+  // ── What the buttons do ────────────────────────────────────────────────
+  /** Shows the steps moving while the server works. `then` gets the answer, unless the page changed meanwhile. */
+  async function long(kind, ms, task) {
+    const me = ++run;
+    Object.assign(S, { busy: kind, at: 0, problem: null });
+    draw();
+    const timer = setInterval(() => { if (S.at < WORK[kind][2].length - 1) { S.at++; draw(); } }, ms);
+    const answer = await task().catch((error) => { console.error('[Snag AI]', error); return { code: 'FAILED', error: 'Something went wrong. Please try again.' }; });
+    clearInterval(timer);
+    if (me !== run) return null;
+    S.busy = null;
+    return answer;
+  }
+  /** True when the answer is usable; otherwise shows what is wrong. */
+  function good(answer, again) {
+    if (!answer) return false;
+    if (typeof answer.balance === 'number') D.credits = answer.balance;
+    if (!answer.code) return true;
+    if (answer.code !== 'REPEAT') S.problem = { ...answer, again };
+    return false;
+  }
+
+  async function doAudit() {
+    const p = Snag.profile(), job = S.job;
+    const answer = await long('audit', 1500, () => Snag.api('/ai/job-audit', { id: crypto.randomUUID(), job: Snag.jobForServer(job), who: Snag.who(p), categories: p.fields }));
+    if (!good(answer, 'audit')) return;
+    D.work[job.id] = { ...D.work[job.id], audit: { ...answer.audit, for: p.id } };
+    await Snag.save('work');
+  }
+
+  const settings = (p) => {
+    const l = D.prefs.letter, always = p.pieces.filter((x) => x.use === 'Always' && x.url).map((x) => x.name);
+    return { tone: l.tone.toLowerCase(), words: l.words, open: l.open, price: l.price, priceText: l.priceText, ask: l.ask, call: l.call, badge: l.badge, weekly: l.weekly, earned: p.facts.earned, note: S.note, must: (S.picks.length ? S.picks : always).slice(0, 2), only: S.picks.length > 0 };
+  };
+  const tipOf = (r) => r.tips?.[0] ?? '';
+
+  async function write(anyway) {
+    const p = Snag.profile(), job = S.job;
+    if (D.prefs.on.skip && !anyway && S.values.open === false) { S.problem = { code: 'HIRED' }; return; }
+    if (S.kind === 'job') { // the form is on another page: it is written there, with these choices
+      D.work[job.id] = { ...D.work[job.id], plan: { picks: S.picks, note: S.note, go: Date.now() } };
+      await Snag.save('work', 'prefs');
+      window.open(applyUrl(job.id), '_blank');
+      return;
+    }
+    if (!Snag.form.there()) return toast('The letter box is not on this page yet.');
+    const typed = Snag.form.letter().trim(), before = letters()?.vers[0]?.own ? [letters().vers[0]] : typed && !letters() ? [{ own: true, letter: typed, answers: [], asks: [] }] : [], id = crypto.randomUUID();
+    const answer = await long('letter', 4500, () => Snag.api('/ai/letter', { id, job: Snag.jobForServer(job), who: Snag.who(p, { picks: S.picks, facts: true }), settings: settings(p), categories: p.fields, questions: Snag.form.questions() }));
+    if (!good(answer, 'write')) return;
+    const vers = [...before, { letter: answer.letter, answers: answer.answers.filter(Boolean).length ? answer.answers : [], asks: answer.asks, tip: tipOf(answer) }];
+    D.work[job.id] = { ...D.work[job.id], letters: { id, vers, v: vers.length - 1, changes: 0 } };
+    Snag.form.fill(answer.letter, answer.answers);
+    S.step = 'letter';
+    await Snag.save('work');
+  }
+
+  const REQUEST = {
+    short: (v) => `Make it clearly shorter: about ${Math.max(50, words(v.letter) - 30)} words in total. Keep the opening, the strongest project with its link, and the sign-off.`,
+    bold: () => 'Make it more confident and direct. No hedging and no filler.', warm: () => 'Make it warmer and more personal, without getting longer.',
+    hook: () => 'Write a different, stronger opening line. Keep everything else.', swap: () => 'Replace one of the projects with a different one from the portfolio list that also fits. Keep everything else.',
+    rate: (v) => (priced(v.letter) ? 'Take the price, the rate and the timeline out. Keep everything else.' : 'Add the hourly rate naturally in one short sentence. Keep everything else.')
+  };
+  async function change(kind, request) {
+    if (S.busy) return;
+    const p = Snag.profile(), job = S.job, l = letters(), v = now(), current = Snag.form.letter().trim() || v.letter;
+    if (current !== v.letter) l.vers[l.v] = { ...v, letter: current }; // their own edits come along
+    const me = ++run;
+    S.busy = kind;
+    draw();
+    const answer = await Snag.api('/ai/letter/change', { id: crypto.randomUUID(), letterId: v.own ? undefined : l.id, letter: current, request, asks: (v.asks ?? []).map((x) => x.text), job: Snag.jobForServer(job), who: Snag.who(p, { facts: true }), settings: settings(p), categories: p.fields });
+    if (me !== run) return;
+    S.busy = null;
+    if (!good(answer)) return;
+    l.vers = [...l.vers.slice(0, l.v + 1), { letter: answer.letter, answers: v.answers, asks: answer.asks.length ? answer.asks : v.asks }].slice(-8);
+    l.v = l.vers.length - 1;
+    l.changes++;
+    Snag.form.fill(answer.letter);
+    await Snag.save('work');
+    toast(answer.free ? 'Changed, for free. Your answers stayed the same.' : 'Changed. Your answers stayed the same.');
+  }
+
+  async function saveProfile() {
+    const page = Snag.profileId(location.href), answer = await long('profile', 1800, async () => {
+      if (page.type === 'freelancer') return Snag.readProfile();
+      const raw = await chrome.runtime.sendMessage({ type: 'page', what: 'agency' });
+      return raw && { raw: { ...raw, skillsArr: raw.skills, tier: raw.topRatedPlusStatus === 'ELIGIBLE' ? 'Top Rated Plus' : raw.topRatedStatus === 'ELIGIBLE' ? 'Top Rated' : '' }, projects: raw.portfolio.map((x) => ({ ...x, urls: [] })), photo: raw.photo };
+    });
+    const r = answer?.raw;
+    // A half-loaded page must never replace a good profile with blanks.
+    if (!r?.name || !(r.title || r.bio || r.summary || r.description || r.skillsArr?.length)) { S.saving = { failed: true }; return; }
+    S.saving = { profile: await Snag.saveProfile({ ...page, ...answer }) };
+    S.saved = true;
+  }
+
+  const actions = {
+    ...K.choices,
+    open: () => { S.closed = false; S.touched = true; }, close: () => { S.closed = true; }, all: () => { S.all = !S.all; }, 'part-open': (k) => { S.part = S.part === k ? '' : k; },
+    'job-page': () => { window.open(`https://www.upwork.com/jobs/${S.job.id}`, '_blank'); }, dash: (v) => Snag.open('dashboard', v), site: (v) => { Snag.open('site', v); }, clear: () => { S.problem = null; }, again: () => { const { again } = S.problem; S.problem = null; return again === 'audit' ? doAudit() : write(true); },
+    step: async (k) => {
+      if (S.busy) { run++; S.busy = null; }
+      S.problem = null; S.touched = true;
+      S.step = k === 'letter' ? (S.kind === 'apply' && letters() ? 'letter' : 'plan') : k;
+      if (k === 'audit' && !audit()) await doAudit();
+    },
+    audit: doAudit, write: (v) => write(v === 'anyway'), plan: () => { S.step = 'plan'; }, back: () => { S.step = 'letter'; },
+    pick: (name) => { S.picks = S.picks.includes(name) ? S.picks.filter((x) => x !== name) : [...S.picks.slice(-1), name]; },
+    version: async (i) => { const l = letters(), current = Snag.form.letter().trim(); if (current && current !== now().letter) l.vers[l.v] = { ...now(), letter: current }; l.v = +i; Snag.form.fill(now().letter, now().answers); await Snag.save('work'); },
+    refine: (k) => change(k, REQUEST[k](now())), cover: (x) => change('ask', `Also cover this, in one short sentence: "${x}". If the profile doesn't show it, say honestly how the sender would handle it.`),
+    ask: async (_, __, el) => { const box = el.closest('.ask').querySelector('input'), wish = box.value.trim(); if (!wish) return box.focus(); await change('ask', wish); if (!S.problem) box.value = ''; },
+    copy: (t) => navigator.clipboard.writeText(t).then(() => toast('Copied.'), () => toast('Select the text and copy it.')),
+    buy: async (pack) => { const r = await Snag.api('/credits/buy', { pack }); if (r.url) window.open(r.url, '_blank'); else toast(r.error); },
+    saveProfile
+  };
+  const typed = (key, value) => { if (!K.typed(key, value) && key === 'note') S.note = value; };
+
+  // ── Opening pages ──────────────────────────────────────────────────────
+  function ping() { // two short notes, only when switched on
+    try { const c = new AudioContext(); [660, 880].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.06, c.currentTime + i * 0.12); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + i * 0.12 + 0.2); o.connect(g).connect(c.destination); o.start(c.currentTime + i * 0.12); o.stop(c.currentTime + i * 0.12 + 0.22); }); } catch {}
+  }
+  function appear() {
+    const { on, ping: when, stay } = D.prefs, strong = !Snag.misses(S.values, text(), D.prefs).length && Snag.level(score()) === 'ok';
+    S.closed = !on.panel || (when === 'Only matches' && !strong) || (when === 'Only problems' && strong);
+    if (strong && on.sound) ping();
+    const seconds = parseInt(stay, 10), { job } = S;
+    if (!S.closed && seconds) setTimeout(() => { if (S.job === job && !S.touched) { S.closed = true; draw(); } }, seconds * 1000);
+  }
+
+  Snag.showJob = async () => {
+    const me = ++run, job = D.prefs.on.check ? await Snag.readJob() : null;
+    if (!job || me !== run || !job.id || job.jobStats.jobUnavailable) return;
+    Object.assign(S, { kind: 'job', job, values: Snag.values(job, Snag.profile()) });
+    await Snag.rememberJob(job, S.values);
+    appear();
+    draw();
+  };
+  Snag.showForm = async () => {
+    const me = ++run, id = Snag.jobId(), saved = D.work[id]?.job, there = await Snag.form.ready();
+    if (me !== run || !there) return;
+    // Opened without looking at the job first: the form still shows its title.
+    const job = saved ?? { id, at: Date.now(), title: document.querySelector('h1, h2, [class*="job-title"]')?.innerText.trim() ?? 'This job', description: '', skills: [], jobStats: {} }, { picks = [], note = '', go = 0 } = D.work[id]?.plan ?? {};
+    Object.assign(S, { kind: 'apply', job, values: Snag.values(job, Snag.profile()), step: 'plan', closed: !D.prefs.on.panel && !go, picks, note, unknown: !saved });
+    if (letters() && Snag.form.letter().trim()) S.step = 'letter';
+    draw();
+    if (go && Date.now() - go < 180_000 && !Snag.form.letter().trim()) {
+      D.work[id].plan.go = 0;
+      await Snag.save('work');
+      await write(true);
+      draw();
+    }
+  };
+  Snag.showProfile = () => {
+    const page = Snag.profileId(location.href), saved = D.profiles.some((p) => p.id === page.id), asked = D.pending?.id === page.id;
+    const own = !!document.querySelector('[data-test="pib-edit-button"], [class*="edit-profile"], [aria-label*="Edit profile" i], a[href*="/profile/edit"], [aria-label^="Edit title" i]');
+    if (!saved && !asked && !own) return; // somebody else's profile
+    Object.assign(S, { kind: 'profile', saved, closed: saved && !asked });
+    draw();
+  };
+  Snag.clearPanel = () => { run++; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, fresh()); draw(); };
+
+  Snag.startPanel = async () => {
+    const host = document.createElement('div');
+    host.id = 'snag-ai';
+    host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483000;pointer-events:none';
+    // Closed in the store version, so the page around it can't press our buttons.
+    const shadow = host.attachShadow({ mode: Snag.SITE.startsWith('https') ? 'closed' : 'open' }), sheet = new CSSStyleSheet();
+    const [css, font] = await Promise.all([fetch(chrome.runtime.getURL('shared/ui.css')).then((r) => r.text()), fetch(chrome.runtime.getURL('fonts/Inter-var.woff2')).then((r) => r.arrayBuffer())]);
+    sheet.replaceSync(css);
+    shadow.adoptedStyleSheets = [sheet];
+    document.fonts.add(new FontFace('Inter', font, { weight: '400 700' }));
+    wrap = document.createElement('div');
+    const root = document.createElement('div');
+    root.className = 'sn layer';
+    wrap.append(root);
+    shadow.append(wrap);
+    document.documentElement.append(host);
+    // Typing here must not trigger Upwork's keyboard shortcuts.
+    for (const type of ['keydown', 'keyup', 'keypress']) wrap.addEventListener(type, (e) => e.stopPropagation());
+    draw = K.mount(root, view, actions, typed);
+    Snag.watch(() => { if (S.unknown && D.work[S.job.id]?.job) return Snag.showForm(); if (S.job) S.values = Snag.values(S.job, Snag.profile()); if (D.user && S.problem?.code === 'SIGN_IN') S.problem = null; draw(); });
+  };
+}
