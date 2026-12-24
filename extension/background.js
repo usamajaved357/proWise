@@ -2,7 +2,7 @@
 // allowed to read Upwork's own page data.
 importScripts('shared/config.js', 'upwork/page-data.js');
 
-const ALLOWED = /^\/(me|credits|credits\/buy|ai\/(letter|letter\/change|job-audit|profile-audit))$/;
+const ALLOWED = /^\/(me|credits|credits\/buy|ai\/(letter|letter\/change|job-audit|feed|profile-audit))$/;
 const OFFLINE = { code: 'OFFLINE', error: "We can't reach Snag AI. Check your connection and try again." };
 
 /** The person's own sign-in on snagai.pro goes with it. Always answers; problems have a `code`. */

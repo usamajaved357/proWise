@@ -3,7 +3,7 @@ globalThis.Snag = {
   // Installed from the Chrome Web Store: the live site. Loaded from this folder: the site on this computer.
   SITE: 'update_url' in chrome.runtime.getManifest() ? 'https://snagai.pro' : 'http://localhost:5500',
   /** What each feature costs. The server decides; this is only for the labels. */
-  COSTS: { letter: 1, job: 1, profile: 10 },
+  COSTS: { letter: 1, job: 1, feed: 1, profile: 10 },
   PACKS: [
     { id: 'credits_200', credits: 200, price: 9, for: 'For applying now and then' },
     { id: 'credits_500', credits: 500, price: 19, for: 'For applying every week' },

@@ -1,6 +1,7 @@
 import { env as testEnv } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bold, polish, quote, readAnswers, trueQuotes } from '../src/ai/letter';
+import { describe as feedPrompt, settle } from '../src/ai/feed';
 import { mentions, readApplicant, readJob } from '../src/ai/input';
 import { alreadyFilled, competition, correct, facts, trimHook, type JobAudit } from '../src/ai/job-audit';
 import { WEIGHTS, score, type ProfileAudit } from '../src/ai/profile-audit';
@@ -230,6 +231,44 @@ describe('changing a letter', () => {
   });
 });
 
+describe('jobs for you', () => {
+  const page = [{ ...job, title: 'React Native app' }, { ...job, title: 'Logo design', jobStats: { jobType: 'fixed', budgetNum: 40, paymentVerified: false } }, { ...job, title: 'Bluetooth sensor app' }];
+  const PICKS = JSON.stringify({ jobs: [{ n: 2, verdict: 'skip', why: 'This is design work, and you build apps.' }, { n: 1, verdict: 'apply', why: 'You shipped FitPulse, which is the same kind of app.' }] });
+
+  it('answers every job on the page for one credit', async () => {
+    const { b } = await person();
+    claude.reply = PICKS;
+    const { data } = await b.go('/api/ai/feed', { id: 'feed-check-1', jobs: page, who });
+    expect(data.balance).toBe(1);
+    expect(data.picks.map((p: { verdict: string }) => p.verdict)).toEqual(['apply', 'skip', 'maybe']); // in the page's order; one the AI forgot is never lost
+    expect(claude.asked).toHaveLength(1);
+    expect(claude.asked[0]!.user).toContain('[3] Bluetooth sensor app');
+    expect((await b.go('/api/ai/feed', { id: 'feed-check-1', jobs: page, who })).status).toBe(409); // the same click again
+    expect((await b.go('/api/credits')).data).toMatchObject({ used: { feed: 1 } });
+  });
+
+  it('gives the credit back when the AI fails, and never charges for a page it cannot read', async () => {
+    const { b } = await person();
+    claude.status = 500;
+    expect((await b.go('/api/ai/feed', { id: 'feed-fail-1', jobs: page, who })).data).toMatchObject({ code: 'AI_BUSY', balance: 2 });
+    claude.status = 200;
+    expect((await b.go('/api/ai/feed', { id: 'feed-none-1', jobs: [], who })).data.code).toBe('NO_JOB');
+    expect((await b.go('/api/ai/feed', { id: 'feed-blank-1', jobs: [{}, page[0]], who })).data.code).toBe('NO_JOB');
+    expect((await b.go('/api/ai/feed', { id: 'feed-noone-1', jobs: page, who: {} })).data.code).toBe('NO_PROFILE');
+    claude.reply = PICKS;
+    expect((await b.go('/api/ai/feed', { id: 'feed-after-1', jobs: page, who })).data.balance).toBe(1);
+  });
+
+  it('reads at most 30 jobs, and keeps the facts of the page', () => {
+    const jobs = page.map((x) => readJob(x)!), unpaid = readJob({ ...job, jobStats: { jobType: 'fixed', budgetNum: 900, paymentVerified: false } })!;
+    expect(settle({ jobs: [{ n: 1, verdict: 'apply', why: 'Right up your street.' }] }, [unpaid])[0]).toEqual({ verdict: 'maybe', why: 'Right up your street. Their payment is not verified yet.' });
+    expect(settle('nonsense', jobs)).toHaveLength(3);
+    const prompt = feedPrompt(jobs, readApplicant(who, ['Mobile Development'])!);
+    expect(prompt).toContain('Categories: Mobile Development');
+    expect(prompt).toContain('fixed price $40');
+  });
+});
+
 describe('job audits', () => {
   it('costs one credit and trusts the page over the AI', async () => {
     const { b } = await person();
@@ -287,7 +326,7 @@ describe('profile audits', () => {
     const { data } = await b.go('/api/ai/profile-audit', { id: 'profile-aim', who, aim: { field: 'Bluetooth devices', rate: 70 } });
     expect(claude.asked.at(-1)!.user).toMatch(/Bluetooth devices[\s\S]*\$70/);
     expect(data.audit.sections.slice(0, 2).map((s: { now: string | null }) => s.now)).toEqual(['“App  Developer.”', null]);
-    expect((await b.go('/api/credits')).data.used).toEqual({ letter: 0, job: 0, profile: 10 });
+    expect((await b.go('/api/credits')).data.used).toEqual({ letter: 0, job: 0, feed: 0, profile: 10 });
   });
 
   it('refuses a profile it could not read, before charging', async () => {

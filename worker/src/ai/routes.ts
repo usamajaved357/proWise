@@ -10,6 +10,7 @@ import type { App } from '../app';
 import { balance, freeChange, giveBack, spend, undoFreeChange, type Use } from '../credits';
 import { fromUs, signedIn } from '../guards';
 import { AiFailed } from './claude';
+import { checkFeed, MOST } from './feed';
 import { list, number, object, readApplicant, readJob, text, texts } from './input';
 import { alreadyFilled, auditJob } from './job-audit';
 import { changeLetter, writeLetter, type LetterStyle } from './letter';
@@ -119,6 +120,15 @@ ai.post('/job-audit', async (c) => {
   const filled = alreadyFilled(job); // nothing to judge, nothing to pay
   if (filled) return c.json({ audit: filled, balance: await left(c) });
   return charged(c, 'job', body.id, async (signal) => ({ audit: await auditJob(c.env, job, who, signal) }));
+});
+
+/** Every new job on one page of the person's feed: apply, maybe or skip. One charge for all of them. */
+ai.post('/feed', async (c) => {
+  const body = await read(c), who = readApplicant(body.who, body.categories);
+  const jobs = list(body.jobs, MOST).map(readJob).filter((job) => job !== null);
+  if (!who) return bad(c, 'NO_PROFILE', NO_PROFILE);
+  if (!jobs.length || jobs.length !== list(body.jobs, MOST).length) return bad(c, 'NO_JOB', "We couldn't read the jobs on this page. Reload it and try again.");
+  return charged(c, 'feed', body.id, async (signal) => ({ picks: await checkFeed(c.env, jobs, who, signal) }));
 });
 
 ai.post('/profile-audit', async (c) => {

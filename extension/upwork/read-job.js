@@ -1,5 +1,5 @@
-// Reads the open job: first what is written on the page, then Upwork's own page data,
-// which knows more. Anything that can't be read stays null, so nothing is ever guessed.
+// Reads the open job, only when the person asks, and only what is written on the page.
+// Anything that can't be read stays null, so nothing is ever guessed.
 {
   const first = (selectors) => { for (const s of selectors) { const t = document.querySelector(s)?.innerText?.trim(); if (t) return t; } return ''; };
   const int = (m) => (m ? parseInt(m[1].replace(/,/g, ''), 10) : null);
@@ -16,11 +16,11 @@
     }
   }
 
-  /** "5 to 10", "Less than 5" or "50+": the words on the page, and the most it can be. */
+  /** "5 to 10", "Less than 5", "Fewer than 5" or "50+": the words on the page, and the most it can be. */
   function proposals(text) {
-    const m = /Proposals[:\s(]+(less than \d+|\d+\s*(?:to|-)\s*\d+|\d+\+?)/i.exec(text);
+    const m = /Proposals[:\s(]+((?:less|fewer) than \d+|\d+\s*(?:to|-)\s*\d+|\d+\+?)/i.exec(text);
     if (!m) return { proposalRangeLabel: null, proposalCount: null };
-    const label = m[1].replace(/\s+/g, ' ').replace(/^l/, 'L'), n = label.match(/\d+/g).map(Number);
+    const label = m[1].replace(/\s+/g, ' ').replace(/^(less|fewer)/i, 'Less'), n = label.match(/\d+/g).map(Number);
     return { proposalRangeLabel: label, proposalCount: /less/i.test(label) ? n[0] - 1 : /\+/.test(label) ? n[0] : n.at(-1) };
   }
 
@@ -41,6 +41,26 @@
     return { timePosted: m[0].replace(/^Posted\s+/i, ''), timePostedMinutes: minutes };
   }
 
+  Snag.read = { proposals, age }; // the cards on the feed say these the same way
+
+  /** The rest of what the page says about the job and who may apply. */
+  function details(page) {
+    const place = /Posted[^\n]*\n+([^\n]{2,80})\n+Summary/.exec(page)?.[1].trim() ?? '';
+    const only = /Only freelancers located in (?:the )?(.+?) may apply/i.exec(page)?.[1] ?? (place && !/^worldwide$/i.test(place) ? place.replace(/\s+only$/i, '') : '');
+    const tier = /\n\s*(Entry level|Intermediate|Expert)\s*\n+\s*(?:I am (?:willing|looking)|Experience level)/i.exec(page)?.[1].toLowerCase();
+    return {
+      hasLocationFilter: !!only, reqCountries: only ? [Snag.country(only)] : null, contractorTier: { 'entry level': 1, intermediate: 2, expert: 3 }[tier] ?? null,
+      engagementDuration: /(Less than (?:1|a) (?:week|month)|1 to 3 months|3 to 6 months|More than 6 months)\s*\n+\s*(?:Duration|Project length)/i.exec(page)?.[1] ?? null,
+      requiredConnects: int(/(?:Send a proposal for|Required Connects to submit a proposal):?\s*(\d+)/i.exec(page)), isContractToHire: /contract-to-hire/i.test(page), clientMemberSince: /Member since ([A-Z][a-z]{2} \d{1,2}, \d{4})/.exec(page)?.[1] ?? null
+    };
+  }
+  /** The client's country: the first line about them that is not a number, a badge or a rating. */
+  function country(page) {
+    const lines = (/About the client\s*\n([\s\S]{0,700})/i.exec(page)?.[1] ?? '').split('\n').map((s) => s.trim()).filter(Boolean);
+    const line = lines.slice(0, 9).find((s) => /^[A-Z][A-Za-z .,'&()-]{2,40}$/.test(s) && !/verified|rating|review|spent|hire|posted|member|payment|phone|quality|preview/i.test(s));
+    return line ? Snag.country(line) : '';
+  }
+
   const NAMES = [
     /([A-Z][a-z]{2,})(?:\s[A-Z][a-z]+)?\s+is\s+(?:an?\s+)?(?:exceptional|great|wonderful|amazing|fantastic|excellent|outstanding|awesome)\s+client/,
     /([A-Z][a-z]{2,})(?:\s[A-Z][a-z]+)?\s+(?:was|is)\s+(?:a\s+)?great\s+(?:client|person|partner)/,
@@ -49,7 +69,7 @@
   ];
 
   function fromPage() {
-    const page = document.body.innerText, side = sideText(page), aboutAt = side.search(/About the client/i), activity = aboutAt > -1 ? side.slice(0, aboutAt) : side;
+    const page = document.body.innerText, side = sideText(page), aboutAt = side.search(/About the client/i), activity = /Activity on this job([\s\S]*?)(?:\nAbout the client|\nJob link|\nClient.s recent history|$)/i.exec(page)?.[1] ?? (aboutAt > -1 ? side.slice(0, aboutAt) : side);
     const title = first(['h1[data-test="job-title"]', '[data-test="job-title"]', 'h1.m-0', '[class*="JobTitle"]', '[class*="job-title"]', 'h1']) || document.title.replace(/\s+[|–-]\s.*$/, '').trim();
     const description = first(['[data-test="Description"] .air3-truncation', '[data-test="Description"]', '.job-description', '[class*="description"]']).replace(/^Summary\s*\n\s*/, '');
     const skills = [...new Set([...document.querySelectorAll('[data-test="Skill"] span, [data-test="Skill"], .air3-badge span, [data-test="attr-item"] span, .skills-list span, .skills-list .air3-badge, .up-skill-badge')]
@@ -62,10 +82,10 @@
     return {
       title, description, skills, reviewText, questions: asked.trim().slice(0, 1500),
       budget: first(['[data-test="budget"] strong', '[data-test="Budget"] strong', '[data-test="budget"]', '[data-test="Budget"]', '[class*="BudgetAmount"]', '[data-test="fixed-price"] strong', '[data-test="hourly-rate"] strong']) || (hourly ?? fixed)?.[0].replace(/\s+/g, ' ') || '',
-      location: first(['[data-test="client-location"] strong']),
+      location: first(['[data-test="client-location"] strong']) || country(page),
       clientName: NAMES.map((n) => n.exec(reviewText)?.[1]).find(Boolean) ?? /(?:I'm|I am|My name is|This is)\s+([A-Z][a-z]{2,})(?:\s|,|\.)/.exec(description)?.[1] ?? '',
       jobStats: {
-        ...proposals(side), ...age(page),
+        ...details(page), ...proposals(/Proposals/i.test(activity) ? activity : side), ...age(page), clientLocation: country(page) || null,
         interviewingCount: int(/Interview(?:ing|s)[:\s(]+(\d+)/i.exec(activity)), invitesSent: int(/Invites(?: sent)?[:\s(]+(\d+)/i.exec(activity)), unansweredInvites: int(/Unanswered invites[:\s]+(\d+)/i.exec(activity)),
         // Only from the activity box: "12 hires" beside the client is about all their jobs.
         hiredCount: int(/Hires?[:\s(]+(\d+)/i.exec(activity)),
@@ -73,7 +93,7 @@
         clientAvgRate: avg ? num(avg[1]) : null, clientRating: num(/Rating is (\d+(?:\.\d+)?) out of 5/i.exec(side)?.[1]), clientTotalHires: int(/([\d,]+)\s+hires?,/i.exec(side)), clientTotalJobs: int(/([\d,]+)\s+jobs? posted/i.exec(side)),
         reqJSS: int(/Job Success Score[:\s]+At least\s*(\d+)%/i.exec(side)), reqTalentType: /Talent Type[:\s]+(Independent|Agency|Any)/i.exec(side)?.[1] ?? null,
         paymentVerified: verified, phoneVerified: /Phone number verified|Phone verified/i.test(side),
-        jobType: hourly ? 'hourly' : fixed ? 'fixed' : null, payMin: num(hourly?.[1]), payMax: num(hourly?.[2]), budgetNum: num(fixed?.[1]),
+        jobType: hourly || /\nHourly\s*\n/.test(page) ? 'hourly' : fixed || /\nFixed[- ]price\s*\n/i.test(page) ? 'fixed' : null, payMin: num(hourly?.[1]), payMax: num(hourly?.[2]), budgetNum: num(fixed?.[1]),
         jobUnavailable: /this job is no longer available/i.test(page) || !!document.querySelector('[data-test="job-unavailable"], .job-unavailable, [data-test="not-available"]')
       }
     };
@@ -83,33 +103,20 @@
 
   /**
    * The whole job, or null when it can't be read for sure. Upwork swaps jobs without reloading:
-   * for a second or two the address is new while the page, or its data, is still the old job's.
+   * for a second or two the address is new while the page is still the old job's.
    */
   Snag.readJob = async () => {
     const id = Snag.jobId(), url = location.href.split(/[?#]/)[0], moved = last && last.id !== id;
-    let job, more, before = '';
+    let job, before = '';
     for (let i = 0; ; i++) {
       await ready();
       job = fromPage();
-      more = await chrome.runtime.sendMessage({ type: 'page', what: 'job' });
       if (Snag.jobId() !== id) return null; // moved on while reading
       const now = JSON.stringify([job.title, job.description, job.jobStats.proposalRangeLabel, job.jobStats.clientTotalSpent]);
-      const old = (more?.key && id && more.key !== id) || (moved && now === last.seen);
-      if (!old && (!moved || now === before)) { last = { id, seen: now }; break; } // twice the same: it has settled
+      if (now === before && !(moved && now === last.seen)) { last = { id, seen: now }; break; } // twice the same: it has settled
       if (i >= 24) return null;
-      before = old ? '' : now;
+      before = now;
       await wait(400);
-    }
-    if (more) {
-      // What Upwork writes on the page wins for these; the rest is more exact in its page data.
-      const page = { ...job.jobStats };
-      const { key, title, description, ...stats } = more;
-      if (title) job.title = title.trim();
-      if (description) job.description = description.trim();
-      for (const [k, v] of Object.entries(stats)) if (v !== null) job.jobStats[k] = v;
-      if (page.timePostedMinutes !== null) Object.assign(job.jobStats, { timePosted: page.timePosted, timePostedMinutes: page.timePostedMinutes });
-      if (page.clientHireRate !== null) job.jobStats.clientHireRate = page.clientHireRate;
-      job.location ||= more.clientLocation ?? '';
     }
     // Nobody can have hired yet on a first job: "0% hire rate" says nothing about them.
     if (job.jobStats.clientHireRate === 0 && (job.jobStats.clientTotalJobs ?? 0) <= 1) Object.assign(job.jobStats, { clientHireRate: null, newClient: true });

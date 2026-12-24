@@ -11,8 +11,8 @@ export const PACKS = [
   { id: 'credits_2500', credits: 2500, price: 55, for: 'For agencies and teams' }
 ];
 
-/** What each feature uses. */
-export const COSTS = { letter: 1, job: 1, profile: 10 };
+/** What each feature uses. `feed` is one check of a page of jobs, up to 30 at once. */
+export const COSTS = { letter: 1, job: 1, feed: 1, profile: 10 };
 
 /** Given once to every new account, to try it out. */
 export const FREE_CREDITS = 2;

@@ -1,132 +1,7 @@
-// Read inside Upwork's own page, where its data is complete. Each function is sent to the
+// The person's own profile, read inside Upwork's page when they press Save or Sync, because the
+// screen cuts texts and links short. Only what the open page has loaded: nothing is fetched. Each function is sent to the
 // page by background.js, so it can't use anything outside itself.
 Snag.pageData = {
-  /** The job: activity, client and requirements. Upwork fills it in a moment after the page opens. */
-  job: async function () {
-    try {
-      // window.__NUXT__.vuex is a one-time SSR snapshot — it's only ever
-      // populated for a route that did a full document load. Upwork is an
-      // SPA; landing on a job page via client-side nav from the feed/search
-      // (the overwhelming common case) never touches it at all, so polling
-      // it just waits on a value that can't change. Same bug already found
-      // and fixed for agency pages (see agency-data.js) by reading the live
-      // reactive store instead — applying that fix here too. Keep the SSR
-      // snapshot as a fallback in case a hard-reload landing has it before
-      // the live store finishes hydrating.
-      let jd = null;
-      for (let i = 0; i < 15; i++) {
-        jd = window.$nuxt?.$store?.state?.jobDetails || window.__NUXT__?.vuex?.jobDetails;
-        if (jd && jd.job) break;
-        await new Promise(r => setTimeout(r, 300));
-      }
-      if (!jd) {
-        return null;
-      }
-
-      const job      = jd.job      || {};
-      const buyer    = jd.buyer    || {};
-      const activity = job.clientActivity || {};
-      const quals    = job.qualifications || {};
-      const stats    = buyer.stats  || {};
-      const loc      = buyer.location || {};
-
-      // Time posted — job-reader.js's DOM scrape only searches the
-      // sidebar/activity sections (Proposals, Interviewing, etc.); the
-      // "Posted X ago" text lives near the job header, outside that scope,
-      // so this store read is the only real source for it.
-      const postedOn = job.postedOn ? new Date(job.postedOn) : null;
-      const mins     = postedOn ? Math.round((Date.now() - postedOn.getTime()) / 60000) : null;
-      function fmtAge(m) {
-        if (!m) return null;
-        const plural = (n, unit) => n + ' ' + unit + (n === 1 ? '' : 's') + ' ago';
-        if (m < 60)    return plural(m, 'minute');
-        if (m < 1440)  return plural(Math.floor(m / 60), 'hour');
-        if (m < 10080) return plural(Math.floor(m / 1440), 'day');
-        return plural(Math.floor(m / 10080), 'week');
-      }
-
-      // Hire rate
-      const jobsPosted      = (buyer.jobs || {}).postedCount || 0;
-      const totalWithHires  = stats.totalJobsWithHires || 0;
-      const clientHireRate  = jobsPosted > 0 ? Math.round((totalWithHires / jobsPosted) * 100) : null;
-
-      // Client rating (null if never rated)
-      const clientRating = (stats.feedbackCount || 0) > 0 ? stats.score : null;
-
-      // Client spend
-      const totalCharges  = stats.totalCharges;
-      const clientSpentNum = totalCharges ? parseFloat(String(totalCharges).replace(/[,$]/g, '')) : 0;
-
-      // English requirement
-      const engMap = { 0: null, 1: 'Basic', 2: 'Conversational', 3: 'Fluent', 4: 'Native or Bilingual' };
-
-      // Location restriction
-      const hasLocationFilter = !!(quals.locationCheckRequired || quals.countries?.length || quals.regions?.length);
-      const reqCountries      = quals.countries  || null;
-      const reqRegions        = quals.regions    || null;
-
-      // Talent type
-      const talentMap = { 0: 'Any', 1: 'Independent', 2: 'Agency' };
-
-      return {
-        // Activity
-        // NOTE: proposalCount intentionally omitted — Upwork shows ranges to freelancers,
-        // reading the exact count from the store would expose hidden data (ToS risk).
-        // We use the DOM-parsed range value from job-reader.js instead.
-        hiredCount:          activity.totalHired               ?? 0,
-        interviewingCount:   activity.totalInvitedToInterview  ?? null,
-        invitesSent:         activity.invitationsSent          ?? null,
-        unansweredInvites:   activity.unansweredInvites        ?? null,
-        numberOfPositions:   activity.numberOfPositionsToHire  ?? 1,
-
-        // Time
-        timePostedMinutes:   mins,
-        timePosted:          fmtAge(mins),
-        postedOnRaw:         job.postedOn                       || null,
-        lastBuyerActivity:   activity.lastBuyerActivity        || null,
-
-        // Client
-        paymentVerified:     buyer.isPaymentMethodVerified     ?? null,
-        clientHireRate,
-        clientRating,
-        clientTotalSpent:    totalCharges ? '$' + totalCharges : null,
-        clientSpentNum,
-        clientAvgRate:       buyer.avgHourlyJobsRate           || null,
-        clientLocation:      loc.country                       || null,
-        clientTimezone:      loc.countryTimezone               || null,
-        clientIsTopClient:   buyer.isTopClient                 || false,
-        clientTotalJobs:     jobsPosted,
-        clientTotalHires:    totalWithHires,
-        clientMemberSince:   (buyer.company || {}).contractDate || null,
-
-        // Requirements
-        reqJSS:             quals.minJobSuccessScore > 0 ? quals.minJobSuccessScore : null,
-        reqEnglish:         engMap[quals.prefEnglishSkill || 0],
-        reqTalentType:      talentMap[quals.type || 0],
-        reqRisingTalent:    quals.risingTalent      || false,
-        reqMinEarnings:     quals.earnings           || null,
-        hasLocationFilter,
-        reqCountries,
-        reqRegions,
-
-        // Job details
-        contractorTier:     job.contractorTier      || null,
-        jobType:            job.type === 1 ? 'fixed' : job.type === 2 ? 'hourly' : null,
-        engagementDuration: (job.engagementDuration || {}).label || null,
-        weeklyHours:        job.workload             || null,
-        isContractToHire:   job.isContractToHire    || false,
-        requiredConnects:   (jd.connects?.pricing?.price) || null,
-        /** Which job this is, to notice when Upwork still holds the previous one. */
-        title:              job.title                      || null,
-        description:        job.description                || null,
-        key:                job.ciphertext || jd.job?.ciphertext || null,
-        payMin:             Number(job.extendedBudgetInfo?.hourlyBudgetMin) || null,
-        payMax:             Number(job.extendedBudgetInfo?.hourlyBudgetMax) || null,
-        budgetNum:          Number(job.budget?.amount) || null,
-      };
-    } catch(e) { return null; }
-  
-  },
 
   /**
    * The freelancer whose profile is open: `raw` holds the facts Upwork's page keeps in full
@@ -145,27 +20,18 @@ Snag.pageData = {
       if (!v) return null;
       const p = v.profile, stats = v.stats ?? {}, state = viewer(), some = (list) => (Array.isArray(list) ? list.filter(Boolean) : []);
 
-      // ── Projects: Upwork loads them in pages, a second or two each. Drafts are private, so they are left alone.
-      const found = new Map(), shelf = () => viewer()?.portfolioV2 ?? {};
-      const take = () => { for (const x of some(shelf().publishedCurrentPageProjects)) if (x.uid && x.title) found.set(x.uid, x); };
-      const load = async (page) => {
-        try { await find().dispatch('profileViewer/fetchPortfolioV2Items', { page }); } catch { /* what is on the page already still counts */ }
-        for (let i = 0; i < 50 && shelf().isLoading; i++) await nap(120);
-        take();
-      };
-      take();
-      await load(1);
-      const total = () => shelf().publishedTotalProjects || stats.totalPortfolioItems || 0, size = shelf().publishedCurrentPageLimit || 3;
-      let page = 2;
-      for (; found.size < total() && page <= Math.min(40, Math.ceil(total() / size) + 1); page++) await load(page);
-      if (page > 2) await load(1); // leave the page as it was
+      // ── Projects: the ones on the portfolio page that is open now. Drafts are private, so they are left alone.
+      const found = new Map(), shelf = viewer()?.portfolioV2 ?? {};
+      for (const x of [...some(shelf.publishedCurrentPageProjects), ...some(v.portfolios).filter((x) => x.published === true)]) if (x.uid && x.title && !found.has(x.uid)) found.set(x.uid, x);
+      const total = shelf.publishedTotalProjects || stats.totalPortfolioItems || 0;
       const isLink = (u) => /^https?:\/\//.test(u ?? '');
-      /** A small copy of a picture on Upwork, cut to fit. It stays in this browser. */
+      /** A small copy of a picture the browser already has, cut to fit. It stays in this browser. */
       const shrink = async (src, w, h) => {
         try {
           const at = new URL(src, location.origin);
           if (!src || at.origin !== location.origin) return '';
-          const pic = await createImageBitmap(await (await fetch(at, { signal: AbortSignal.timeout(9000) })).blob()), k = Math.max(w / pic.width, h / pic.height), c = document.createElement('canvas');
+          const drawn = [...document.images].find((i) => i.complete && i.naturalWidth && new URL(i.currentSrc || i.src, location.origin).pathname === at.pathname);
+          const pic = await createImageBitmap(drawn ?? await (await fetch(at, { cache: 'only-if-cached', mode: 'same-origin' })).blob()), k = Math.max(w / pic.width, h / pic.height), c = document.createElement('canvas');
           Object.assign(c, { width: w, height: h });
           const ink = c.getContext('2d');
           ink.fillStyle = '#fff'; ink.fillRect(0, 0, w, h); ink.imageSmoothingQuality = 'high';
@@ -210,7 +76,7 @@ Snag.pageData = {
       const earned = v.hideEarnings ? 0 : Number(stats.totalEarnings) || 0;
       const spare = { jss: jss > 0 && jss <= 1 ? `${Math.round(jss * 100)}%` : '', tier: badge, jobs: stats.totalJobsWorked ? String(stats.totalJobsWorked) : '', earnings: earned >= 1000 ? `$${Math.floor(earned / 1000)}K+` : '' };
       const photo = p.portrait?.portrait || document.querySelector('meta[property="og:image"]')?.content || '';
-      return { raw, spare, projects, total: Math.max(total(), projects.length), photo: isLink(photo) && !/upwork-logo|placeholder/i.test(photo) ? await shrink(photo, 144, 144) || photo : '' };
+      return { raw, spare, projects, total: Math.max(total, projects.length), photo: isLink(photo) && !/upwork-logo|placeholder/i.test(photo) ? await shrink(photo, 144, 144) || photo : '' };
     } catch { return null; }
   },
 

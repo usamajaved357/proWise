@@ -3,7 +3,7 @@
   const { esc, icon, ic, badge, a, seg, sw, set, ring, meter, mark } = Snag.kit, K = Snag.kit, D = Snag.data;
   const LOGO = chrome.runtime.getURL('icons/logo.svg'), logo = (s = 32) => `<img class="lg" src="${LOGO}" width="${s}" height="${s}" style="width:${s}px;height:${s}px" alt="">`;
   /** What the panel is showing right now. Starts again on every page. */
-  const fresh = () => ({ kind: null, job: null, values: null, step: 'match', closed: true, busy: null, at: 0, part: 'budget', all: false, picks: [], note: '', problem: null, saving: null, touched: false, unknown: false });
+  const fresh = () => ({ kind: null, job: null, values: null, step: 'match', closed: true, busy: null, at: 0, part: 'budget', all: false, picks: [], note: '', problem: null, saving: null, unknown: false, ask: null, reading: false, feed: null });
   const S = Snag.panel = fresh();
   let draw = () => {}, wrap, run = 0;
   const toast = (text) => K.toast(wrap, text), wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -64,7 +64,7 @@
       <div class="pf" style="display:block">${K.ask('ask', S.busy === 'ask' ? 'Changing...' : 'Ask for any change', 'Send')}</div>`;
   }
 
-  const WORK = { audit: ['Checking this job', 'About 5 seconds', ['Reading the job', 'Checking the client', 'Comparing with your profile']], letter: ['Writing your letter', 'About 20 seconds', ['Reading the job', 'Picking your best proof', 'Writing in your tone', 'Checking every claim']], profile: ['Saving your profile', 'A few seconds', ['Reading your profile', 'Collecting your projects']] };
+  const WORK = { audit: ['Checking this job', 'About 5 seconds', ['Reading the job', 'Checking the client', 'Comparing with your profile']], letter: ['Writing your letter', 'About 20 seconds', ['Reading the job', 'Picking your best proof', 'Writing in your tone', 'Checking every claim']], feed: ['Reading these jobs', 'About 10 seconds', ['Comparing each job with your profile', 'Checking pay and warning signs', 'Choosing the best ones']], profile: ['Saving your profile', 'A few seconds', ['Reading your profile', 'Collecting your projects']] };
   const working = () => { const [name, time, steps] = WORK[S.busy], title = S.busy === 'profile' && S.saved ? 'Syncing your profile' : name; return `<div class="pb"><div class="hero">${ring(((S.at + 1) / steps.length) * 92, 112, logo(44), '')}<strong>${title}</strong><p>${time}</p></div><div class="sec"><ul class="rail">${steps.map((x, i) => `<li class="${i < S.at ? 'd' : i === S.at ? 'c' : ''}">${x}</li>`).join('')}</ul></div></div>`; };
 
   function problem() {
@@ -79,6 +79,25 @@
   /** The form was opened without looking at the job first, so there is nothing true to write about yet. */
   const noJob = () => `<div class="pb"><div class="empty"><div class="h3">Open the job page first.</div><p>Snag AI writes from the job post, and hasn't read this one yet. Open it once, then come back here.</p><button type="button" class="btn p" ${a('job-page')}>Open the job</button></div></div>`;
 
+  /** Shown once, before anything is read. Plain words, so nobody is surprised later. */
+  const notice = () => `<div class="pb"><div class="sec"><div class="h3">Before Snag reads a page</div><p style="margin-top:6px;color:var(--ink2);font-size:14px">Snag AI is not part of Upwork.</p></div><div class="sec"><ul class="why">
+      <li>${ic('ok')}<div><b>It works when you press it</b>Snag reads the page you have open. It never searches, refreshes or applies by itself.</div></li>
+      <li>${ic('ok')}<div><b>You stay in charge</b>You read every letter and send it yourself.</div></li>
+      <li>${ic('warn')}<div><b>Upwork is strict about extensions</b>Its rules cover any tool that reads its pages, and it has restricted some accounts. Using Snag is your choice.</div></li></ul>
+      <button type="button" class="tl" style="margin-top:14px" ${a('rules')}>Read Upwork's rules${icon('out')}</button></div></div>
+      <div class="pf"><button type="button" class="btn p" ${a('agree')}>I understand</button><button type="button" class="btn g" ${a('close')}>Not now</button></div>`;
+
+  const CALLS = { apply: ['ok', 'Apply'], maybe: ['warn', 'Maybe'], skip: ['bad', 'Skip'] };
+  const picks = () => { const p = Snag.profile(), ids = new Set(S.feed.jobs.map((j) => j.id)); return D.found.filter((x) => ids.has(x.id) && x.for === p?.id).map((x) => Snag.pick(x, D.prefs, p)).sort((x, y) => y.values.score - x.values.score); };
+  /** The jobs on the page that is open: how many are new, and the answers. */
+  function feedStep() {
+    const { jobs, fresh } = S.feed, seen = picks(), n = Math.min(fresh.length, 30), good = seen.filter((x) => x.call === 'apply').length;
+    if (!jobs.length) return `<div class="pb"><div class="empty"><div class="h3">No jobs on this page yet.</div><p>Wait until your feed or your search shows some jobs, then try again.</p><button type="button" class="btn p" ${a('look')}>${icon('redo')}Look again</button></div></div>`;
+    return `<div class="pb">${low()}<div class="sec"><div class="h3">${n ? `${n} new job${n > 1 ? 's' : ''} on this page` : good ? `${good} worth applying to` : 'Nothing new here'}</div><p class="mut" style="margin-top:3px;font-size:13.5px">${n ? `${fresh.length > 30 ? 'The first 30 of them. ' : ''}Snag tells you which to apply to, and why.` : `You checked all ${jobs.length}. Turn the page or search on Upwork to find more.`}</p></div>
+      ${seen.length ? `<div class="sec f"><div class="lbl" style="margin-bottom:6px">${n ? 'Checked before' : 'Best first'}</div><ul class="fj">${seen.slice(0, 8).map((x) => `<li><button type="button" ${a('see', x.job.url)}><em class="is-${CALLS[x.call][0]}">${x.values.score}</em><span class="grow"><b class="cut">${esc(x.job.title)}</b><span>${esc(Snag.byFilter(x) ? Snag.why(x) : x.ai.why)}</span></span>${badge(CALLS[x.call][0], CALLS[x.call][1])}</button></li>`).join('')}</ul></div>` : ''}</div>
+      <div class="pf">${n ? `<button type="button" class="btn p" ${a('feed')}>${icon('spark')}Check ${n === 1 ? 'it' : `all ${n}`} · 1 credit</button><button type="button" class="btn g" ${a('dash', 'jobs')}>History</button>` : `<button type="button" class="btn p" ${a('dash', 'jobs')}>See them in Jobs for you</button>`}</div>`;
+  }
+
   /** The first time: three steps on one line. */
   function start() {
     const at = D.user ? 1 : 0;
@@ -88,25 +107,25 @@
   const low = () => (D.user && D.credits !== null && D.credits > 0 && D.credits <= D.prefs.low ? `<div class="sec"><div class="row sb"><span style="font-size:13.5px"><b>${D.credits} credit${D.credits === 1 ? '' : 's'} left</b></span><button type="button" class="tl" ${a('dash', 'credits')}>Get more</button></div></div>` : '');
 
   function panel() {
-    const names = [['match', 'Match'], ['audit', 'Audit'], ['letter', 'Letter']], cur = S.step === 'plan' ? 2 : names.findIndex((n) => n[0] === S.step), p = Snag.profile();
-    const long = S.busy && WORK[S.busy], body = !p ? start() : S.unknown ? noJob() : S.problem ? problem() : long ? working() : { match, audit: auditStep, plan, letter: letterStep }[S.step]();
-    return `<div class="sn ${dark()} panel ${D.prefs.side === 'Left' ? 'left' : ''}" data-k="panel" role="complementary" aria-label="Snag AI"><div class="ph">${logo()}<div class="grow"><b>Snag AI</b><span class="d">${esc(S.job.title)}</span></div>${K.credits('dash', 'credits')}<button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>
-      ${p && !S.unknown ? `<div class="steps"><i style="width:${[16.67, 50, 83.33][cur]}%"></i>${names.map((n, i) => `<button type="button" ${a('step', n[0])} class="${i < cur ? 'past' : i === cur ? 'cur' : ''}">${n[1]}</button>`).join('')}</div>` : ''}
-      <div data-k="${p ? (S.problem ? 'problem' : long ? S.busy : S.step) : 'start'}" style="display:contents">${body}</div></div>`;
+    const names = [['match', 'Match'], ['audit', 'Audit'], ['letter', 'Letter']], cur = S.step === 'plan' ? 2 : names.findIndex((n) => n[0] === S.step), p = Snag.profile(), feed = S.kind === 'feed', plainView = feed || S.ask;
+    const long = S.busy && WORK[S.busy], body = S.ask ? notice() : !p ? start() : S.unknown ? noJob() : S.problem ? problem() : long ? working() : feed ? feedStep() : { match, audit: auditStep, plan, letter: letterStep }[S.step]();
+    return `<div class="sn ${dark()} panel ${D.prefs.side === 'Left' ? 'left' : ''}" data-k="panel" role="complementary" aria-label="Snag AI"><div class="ph">${logo()}<div class="grow"><b>Snag AI</b><span class="d">${feed ? 'Jobs on this page' : esc(S.job?.title ?? 'This job')}</span></div>${K.credits('dash', 'credits')}<button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>
+      ${p && !S.unknown && !plainView ? `<div class="steps"><i style="width:${[16.67, 50, 83.33][cur]}%"></i>${names.map((n, i) => `<button type="button" ${a('step', n[0])} class="${i < cur ? 'past' : i === cur ? 'cur' : ''}">${n[1]}</button>`).join('')}</div>` : ''}
+      <div data-k="${S.ask ? 'ask' : p ? (S.problem ? 'problem' : long ? S.busy : feed ? 'feed' : S.step) : 'start'}" style="display:contents">${body}</div></div>`;
   }
 
-  const button = () => `<button type="button" class="sn ${dark()} fab" style="${D.prefs.side === 'Left' ? 'right:auto;left:24px' : ''}" ${a('open')}>${logo(36)}${S.job && !S.unknown && Snag.profile() ? `${score()}% match` : 'Snag AI'}</button>`;
+  const button = () => `<button type="button" class="sn ${dark()} fab" style="${D.prefs.side === 'Left' ? 'right:auto;left:24px' : ''}" ${a('open')}>${logo(36)}${S.reading ? 'Reading...' : S.kind === 'feed' ? 'Check these jobs' : S.kind === 'job' && !S.job ? 'Check this job' : S.job && !S.unknown && Snag.profile() ? `${score()}% match` : 'Snag AI'}</button>`;
 
   function profileCard() {
     const s = S.saving, side = D.prefs.side === 'Left' ? 'left:24px' : 'right:24px', p = s?.profile, missing = p?.pieces.filter((x) => !x.url) ?? [];
     if (S.closed) return `<button type="button" class="sn ${dark()} fab" style="${side}" ${a('open')}>${logo(36)}${S.saved ? 'Sync my profile' : 'Save my profile'}</button>`;
     const body = S.busy ? working() : s?.failed ? `<div class="sec"><div class="h3" style="font-size:19px">We couldn't read this page.</div><p class="mut" style="margin:4px 0 16px">Wait until your whole profile is showing, then try again. What you saved before is still there.</p><button type="button" class="btn p" style="width:100%" ${a('saveProfile')}>${icon('redo')}Try again</button></div>`
-      : p ? `<div class="sec"><div class="h3" style="font-size:19px;margin-bottom:8px">${s.again ? 'Profile synced.' : 'Profile saved.'}</div><ul class="why"><li>${ic('ok')}${esc([p.raw.title || p.raw.summary ? 'Title' : '', Snag.rateOf(p.raw) ? 'rate' : '', `${(p.raw.skillsArr ?? p.raw.skills ?? []).length} skills`].filter(Boolean).join(', '))}</li><li>${ic(p.pieces.length ? 'ok' : 'warn')}${p.pieces.length} portfolio project${p.pieces.length === 1 ? '' : 's'}</li>${p.total > p.pieces.length ? `<li>${ic('warn')}Upwork shows ${p.total}. Wait a moment, then sync again.</li>` : ''}${missing.length ? `<li>${ic('warn')}${missing.length} without a link</li>` : ''}</ul><div class="row" style="margin-top:12px"><button type="button" class="btn p grow" ${a('dash', 'profile')}>${missing.length ? `${icon('link')}Add the links` : 'Open dashboard'}</button><button type="button" class="btn g grow" ${a('dash', 'audits')}>${icon('gauge')}Audit it</button></div></div>`
+      : p ? `<div class="sec"><div class="h3" style="font-size:19px;margin-bottom:8px">${s.again ? 'Profile synced.' : 'Profile saved.'}</div><ul class="why"><li>${ic('ok')}${esc([p.raw.title || p.raw.summary ? 'Title' : '', Snag.rateOf(p.raw) ? 'rate' : '', `${(p.raw.skillsArr ?? p.raw.skills ?? []).length} skills`].filter(Boolean).join(', '))}</li><li>${ic(p.pieces.length ? 'ok' : 'warn')}${p.total > p.pieces.length ? `${p.pieces.length} of your ${p.total}` : p.pieces.length} portfolio project${p.pieces.length === 1 && !(p.total > 1) ? '' : 's'}</li>${p.total > p.pieces.length ? `<li>${ic('warn')}<div>To add the rest, open the next page of your portfolio on Upwork, then press Add more.</div></li>` : ''}${missing.length ? `<li>${ic('warn')}${missing.length} without a link</li>` : ''}</ul>${p.total > p.pieces.length ? `<button type="button" class="btn p" style="width:100%;margin-top:12px" ${a('saveProfile')}>${icon('plus')}Add more</button>` : ''}<div class="row" style="margin-top:${p.total > p.pieces.length ? 8 : 12}px"><button type="button" class="btn ${p.total > p.pieces.length ? 'g' : 'p'} grow" ${a('dash', 'profile')}>${missing.length ? `${icon('link')}Add the links` : 'Open dashboard'}</button><button type="button" class="btn g grow" ${a('dash', 'audits')}>${icon('gauge')}Audit it</button></div></div>`
       : `<div class="sec"><div class="h3" style="font-size:19px">${S.saved ? 'Sync your profile?' : 'Is this your profile?'}</div><p class="mut" style="margin:4px 0 16px">${S.saved ? 'Do this after you change something on Upwork. Your links and choices stay.' : 'Snag AI reads this page once, and only when you press the button. It writes every letter from it.'}</p><button type="button" class="btn p" style="width:100%" ${a('saveProfile')}>${S.saved ? `${icon('sync')}Sync now` : `${icon('down')}Save my profile`}</button></div>`;
     return `<div class="sn ${dark()} fc" style="position:absolute;bottom:24px;${side}" data-k="card"><div class="ph" style="border-bottom:1px solid var(--ln2)">${logo()}<b class="grow">Snag AI</b><button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>${body}</div>`;
   }
 
-  const view = () => (S.kind === 'profile' ? profileCard() : S.job ? (S.closed ? button() : panel()) : '');
+  const view = () => (S.kind === 'profile' && !S.ask ? profileCard() : S.kind ? (S.closed ? button() : panel()) : '');
 
   // ── What the buttons do ────────────────────────────────────────────────
   /** Shows the steps moving while the server works. `then` gets the answer, unless the page changed meanwhile. */
@@ -202,13 +221,39 @@
     S.saved = true;
   }
 
+  /** Nothing is read before the person has seen the notice once. */
+  const gate = (then) => { if (D.prefs.agreed) return then(); Object.assign(S, { ask: then, closed: false }); };
+  async function openJob() {
+    const me = ++run;
+    S.reading = true; draw();
+    const job = await Snag.readJob();
+    if (me !== run) return;
+    S.reading = false;
+    if (!job?.id || job.jobStats.jobUnavailable) { S.closed = true; return toast(job ? 'This job is no longer available.' : "We couldn't read this job. Reload the page and try again."); }
+    Object.assign(S, { job, values: Snag.values(job, Snag.profile()), closed: false });
+    await Snag.rememberJob(job, S.values);
+  }
+  function openFeed() {
+    const p = Snag.profile(), known = new Set(D.found.filter((x) => x.for === p?.id).map((x) => x.id)), jobs = Snag.readFeed();
+    Object.assign(S, { feed: { jobs, fresh: jobs.filter((j) => !known.has(j.id)) }, problem: null, closed: false });
+  }
+  async function checkFeed() {
+    const p = Snag.profile(), jobs = S.feed.fresh.slice(0, 30);
+    const answer = await long('feed', 3000, () => Snag.api('/ai/feed', { id: crypto.randomUUID(), jobs: jobs.map(Snag.jobForServer), who: Snag.who(p), categories: p.fields }));
+    if (!good(answer, 'feed')) return;
+    await Snag.rememberFeed(jobs, answer.picks, p);
+    S.feed.fresh = S.feed.fresh.slice(30);
+  }
+
   const actions = {
     ...K.choices,
-    open: () => { S.closed = false; S.touched = true; }, close: () => { S.closed = true; }, all: () => { S.all = !S.all; }, 'part-open': (k) => { S.part = S.part === k ? '' : k; },
-    'job-page': () => { window.open(`https://www.upwork.com/jobs/${S.job.id}`, '_blank'); }, dash: (v) => Snag.open('dashboard', v), site: (v) => { Snag.open('site', v); }, clear: () => { S.problem = null; }, again: () => { const { again } = S.problem; S.problem = null; return again === 'audit' ? doAudit() : write(true); },
+    open: () => gate(() => (S.kind === 'feed' ? openFeed() : S.kind === 'job' && !S.job ? openJob() : (S.closed = false))), close: () => { Object.assign(S, { closed: true, ask: null }); },
+    agree: async () => { const go = S.ask; D.prefs.agreed = Date.now(); await Snag.save('prefs'); Object.assign(S, { ask: null, closed: S.kind !== 'profile' }); await go?.(); }, rules: () => { window.open('https://support.upwork.com/hc/en-us/articles/43342677368467-Use-bots-and-other-automation-properly', '_blank'); },
+    look: openFeed, feed: checkFeed, see: (url) => { window.open(url, '_blank'); }, all: () => { S.all = !S.all; }, 'part-open': (k) => { S.part = S.part === k ? '' : k; },
+    'job-page': () => { window.open(`https://www.upwork.com/jobs/${S.job.id}`, '_blank'); }, dash: (v) => Snag.open('dashboard', v), site: (v) => { Snag.open('site', v); }, clear: () => { S.problem = null; }, again: () => { const { again } = S.problem; S.problem = null; return again === 'audit' ? doAudit() : again === 'feed' ? checkFeed() : write(true); },
     step: async (k) => {
       if (S.busy) { run++; S.busy = null; }
-      S.problem = null; S.touched = true;
+      S.problem = null;
       S.step = k === 'letter' ? (S.kind === 'apply' && letters() ? 'letter' : 'plan') : k;
       if (k === 'audit' && !audit()) await doAudit();
     },
@@ -219,33 +264,19 @@
     ask: async (_, __, el) => { const box = el.closest('.ask').querySelector('input'), wish = box.value.trim(); if (!wish) return box.focus(); await change('ask', wish); if (!S.problem) box.value = ''; },
     copy: (t) => navigator.clipboard.writeText(t).then(() => toast('Copied.'), () => toast('Select the text and copy it.')),
     buy: async (pack) => { const r = await Snag.api('/credits/buy', { pack }); if (r.url) window.open(r.url, '_blank'); else toast(r.error); },
-    saveProfile
+    saveProfile: () => gate(saveProfile)
   };
   const typed = (key, value) => { if (!K.typed(key, value) && key === 'note') S.note = value; };
 
   // ── Opening pages ──────────────────────────────────────────────────────
-  function appear() {
-    const { on, ping: when, stay } = D.prefs, { ok } = Snag.judge(values(), text(), D.prefs);
-    S.closed = when === 'Never' || (when === 'Only matches' && !ok) || (when === 'Only problems' && ok);
-    if (ok && on.sound) K.ping();
-    const seconds = parseInt(stay, 10), { job } = S;
-    if (!S.closed && seconds) setTimeout(() => { if (S.job === job && !S.touched) { S.closed = true; draw(); } }, seconds * 1000);
-  }
-
-  Snag.showJob = async () => {
-    const me = ++run, job = D.prefs.on.check ? await Snag.readJob() : null;
-    if (!job || me !== run || !job.id || job.jobStats.jobUnavailable) return;
-    Object.assign(S, { kind: 'job', job, values: Snag.values(job, Snag.profile()) });
-    await Snag.rememberJob(job, S.values);
-    appear();
-    draw();
-  };
+  // Opening a page only shows the small button. Reading starts with a press.
+  Snag.showJob = () => { run++; Object.assign(S, { kind: 'job', closed: true }); draw(); };
+  Snag.showFeed = () => { run++; Object.assign(S, { kind: 'feed', closed: true }); draw(); };
   Snag.showForm = async () => {
     const me = ++run, id = Snag.jobId(), saved = D.work[id]?.job, there = await Snag.form.ready();
     if (me !== run || !there) return;
-    // Opened without looking at the job first: the form still shows its title.
-    const job = saved ?? { id, at: Date.now(), title: document.querySelector('h1, h2, [class*="job-title"]')?.innerText.trim() ?? 'This job', description: '', skills: [], jobStats: {} }, { picks = [], note = '', go = 0 } = D.work[id]?.plan ?? {};
-    Object.assign(S, { kind: 'apply', job, values: Snag.values(job, Snag.profile()), step: 'plan', closed: D.prefs.ping === 'Never' && !go, picks, note, unknown: !saved });
+    const job = saved ?? { id, at: Date.now(), title: 'This job', description: '', skills: [], jobStats: {} }, { picks = [], note = '', go = 0 } = D.work[id]?.plan ?? {};
+    Object.assign(S, { kind: 'apply', job, values: Snag.values(job, Snag.profile()), step: 'plan', closed: !go, picks, note, unknown: !saved });
     if (letters() && Snag.form.letter().trim()) S.step = 'letter';
     draw();
     if (go && Date.now() - go < 180_000 && !Snag.form.letter().trim()) {
@@ -262,7 +293,7 @@
     Object.assign(S, { kind: 'profile', saved, closed: saved && !asked });
     draw();
     // Came from the Sync button in the dashboard, so read it straight away.
-    if (saved && asked && Date.now() - (D.pending.go ?? 0) < 45_000) saveProfile().then(draw);
+    if (saved && asked && Date.now() - (D.pending.go ?? 0) < 45_000) Promise.resolve(gate(saveProfile)).then(draw);
   };
   Snag.clearPanel = () => { run++; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, fresh()); draw(); };
 

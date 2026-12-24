@@ -1,7 +1,8 @@
 // Runs on every Upwork page and does nothing until one of these opens:
-// a job, the proposal form, or a profile. Upwork changes pages without reloading.
+// the job feed or a search, a job, the proposal form, or a profile. Then only the small Snag
+// button appears: a page is read when the person presses it. Upwork changes pages without reloading.
 {
-  const kind = (path) => (/\/proposals\/job\/~\w+\/apply/.test(path) ? 'showForm' : /^\/jobs\/[^/]*~\w+/.test(path) ? 'showJob' : /^\/(freelancers|agencies|ag|fl)\/[^/]+\/?$/.test(path) ? 'showProfile' : null);
+  const kind = (path) => (Snag.isFeed(path) ? 'showFeed' : /\/proposals\/job\/~\w+\/apply/.test(path) ? 'showForm' : /^\/jobs\/[^/]*~\w+/.test(path) ? 'showJob' : /^\/(freelancers|agencies|ag|fl)\/[^/]+\/?$/.test(path) ? 'showProfile' : null);
   let started, at = '';
 
   async function look() {

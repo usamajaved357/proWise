@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const box = $('bl-msg');
 const KINDS = {
   welcome: 'Free credits', bought: 'Credits bought', refund: 'Payment refunded', back: 'Given back',
-  letter: 'Cover letter', job: 'Job audit', profile: 'Profile audit'
+  letter: 'Cover letter', job: 'Job audit', feed: 'Jobs for you', profile: 'Profile audit'
 };
 const number = (n) => n.toLocaleString('en');
 const start = buyButtons((message) => say(box, message));

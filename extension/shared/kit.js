@@ -88,11 +88,6 @@
     t.textContent = text; t.classList.add('on'); clearTimeout(hide); hide = setTimeout(() => t.classList.remove('on'), 2600);
   };
 
-  /** Two short notes. */
-  K.ping = () => {
-    try { const c = new AudioContext(); [660, 880].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.06, c.currentTime + i * 0.12); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + i * 0.12 + 0.2); o.connect(g).connect(c.destination); o.start(c.currentTime + i * 0.12); o.stop(c.currentTime + i * 0.12 + 0.22); }); } catch { /* no sound is fine */ }
-  };
-
   // ── Choices that several screens can change ────────────────────────────
   const keep = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => Snag.save('prefs'), 250); }; })();
   K.keepPrefs = keep;

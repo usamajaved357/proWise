@@ -1,7 +1,8 @@
 // What the extension remembers, kept only in this browser:
 //   prefs     every choice in Settings, Alerts and Letters
 //   profiles  the saved Upwork profiles; `active` is the one in use
-//   jobs      the last jobs opened, for the Alerts page
+//   jobs      the last jobs checked on their own page, for the Alerts page
+//   found     the jobs from the feed, each with the AI's answer, for Jobs for you: the newest 200, up to 30 days
 //   work      per job: its audit and its letters
 //   audits    per profile: the last profile audit
 //   covers    per profile: small copies of the project pictures, by project name
@@ -9,11 +10,11 @@
 {
   const DEFAULTS = {
     prefs: {
-      preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, own: null, off: { past: true }, not: { type: [], level: [], span: [] }, away: [], slack: 0, bad: ['unlimited revisions'], want: [], imp: {}, ping: 'Every job',
+      preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, own: null, off: { past: true }, not: { type: [], level: [], span: [] }, away: [], slack: 0, bad: ['unlimited revisions'], want: [], imp: {}, agreed: 0,
       letter: { open: '', tone: 'Friendly', words: 120, price: 'rate', priceText: '', ask: true, call: true, badge: true, weekly: false },
-      aim: { field: '', rate: 0 }, low: 10, look: 'light', on: { check: true, skip: true, sound: false }, side: 'Right', stay: 'Until I close it'
+      aim: { field: '', rate: 0 }, low: 10, look: 'light', on: { skip: true }, side: 'Right'
     },
-    profiles: [], active: null, jobs: [], work: {}, audits: {}, covers: {}, user: null, credits: null, pending: null
+    profiles: [], active: null, jobs: [], found: [], work: {}, audits: {}, covers: {}, user: null, credits: null, pending: null
   };
   const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
   /** Settings added in a later version get their usual value. */
@@ -26,8 +27,8 @@
     const saved = await chrome.storage.local.get(Object.keys(DEFAULTS));
     for (const k of Object.keys(DEFAULTS)) D[k] = fill(saved[k], structuredClone(DEFAULTS[k]));
     if (Snag.PRESETS[D.prefs.preset]) D.prefs.lim = { ...Snag.PRESETS[D.prefs.preset] }; // a preset can get new filters
-    if (D.prefs.on.panel === false) D.prefs.ping = 'Never'; // was a switch of its own until 2.1
-    delete D.prefs.on.panel;
+    for (const k of ['ping', 'stay']) delete D.prefs[k]; // until 2.2 jobs were checked by themselves
+    for (const k of ['panel', 'check', 'sound']) delete D.prefs.on[k];
     for (const p of D.profiles) p.fields = named(p.fields ?? []);
     return D;
   };
@@ -64,6 +65,12 @@
     const old = Object.entries(D.work).sort((a, b) => (b[1].job?.at ?? 0) - (a[1].job?.at ?? 0)).slice(30);
     for (const [id] of old) delete D.work[id];
     await Snag.save('jobs', 'work');
+  };
+  /** Keep what the AI said about the jobs on a page. Jobs seen before keep the day they were found. */
+  Snag.rememberFeed = async (jobs, picks, profile) => {
+    const now = Date.now(), fresh = jobs.map((job, i) => ({ id: job.id, at: now, for: profile.id, job, ai: picks[i] })), ids = new Set(fresh.map((x) => x.id));
+    D.found = [...fresh, ...D.found.filter((x) => !(ids.has(x.id) && x.for === profile.id))].filter((x) => now - x.at < 30 * 86_400_000).slice(0, 200);
+    await Snag.save('found');
   };
   Snag.jobLabel = (job) => {
     const s = job.jobStats ?? {}, pay = s.payMax ? `$${s.payMin ?? ''}${s.payMin && s.payMin !== s.payMax ? `-$${s.payMax}` : s.payMin ? '' : s.payMax}/hr` : s.budgetNum ? `Fixed $${s.budgetNum.toLocaleString('en-US')}` : s.jobType === 'hourly' ? 'Hourly' : s.jobType === 'fixed' ? 'Fixed price' : '';
@@ -123,8 +130,10 @@
       const rank = (u) => (/figma\.com/i.test(u) ? 2 : /github\.com/i.test(u) ? 1 : 0), found = [link, ...urls].filter(Boolean).sort((a, b) => rank(a) - rank(b))[0] ?? '';
       return { name: name.trim(), about: (description ?? '').trim(), skills, role, url: before?.mine ? before.url : found || before?.url || '', mine: before?.mine ?? false, use: before?.use ?? 'Auto' };
     });
-    const own = (old?.pieces ?? []).filter((x) => x.added && !fresh.some((f) => key(f.name) === key(x.name)));
-    const profile = { id, type, url, savedAt: Date.now(), total, photo: photo || old?.photo || '', raw, pieces: [...fresh, ...own], facts: old?.facts ?? { rate: true, jss: true, tier: true, earned: false, country: false }, fields: raw.categories?.length && !old?.picked ? named(raw.categories) : old?.fields ?? [], picked: old?.picked ?? false, hide: old?.hide ?? [], skip: old?.skip ?? [] };
+    // Upwork shows a few projects at a time. The ones from its other pages stay, in the order they had.
+    const all = !total || projects.length >= total, before = (old?.pieces ?? []).filter((x) => x.added || !all || fresh.some((f) => key(f.name) === key(x.name)));
+    const kept = before.map((x) => fresh.find((f) => key(f.name) === key(x.name)) ?? x), pieces = [...kept, ...fresh.filter((f) => !kept.includes(f))];
+    const profile = { id, type, url, savedAt: Date.now(), total, photo: photo || old?.photo || '', raw, pieces, facts: old?.facts ?? { rate: true, jss: true, tier: true, earned: false, country: false }, fields: raw.categories?.length && !old?.picked ? named(raw.categories) : old?.fields ?? [], picked: old?.picked ?? false, hide: old?.hide ?? [], skip: old?.skip ?? [] };
     D.profiles = [...D.profiles.filter((p) => p.id !== id), profile];
     D.active ??= id;
     if (D.pending?.id === id || (type === 'agency' && D.pending?.type === type)) D.pending = null;

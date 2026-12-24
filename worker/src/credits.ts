@@ -98,10 +98,10 @@ export async function takeBack(env: Env, userId: string, checkout: string, credi
 /** Credits used on each feature in the last days, without the ones that were given back. */
 export async function used(env: Env, userId: string, days = 30): Promise<Record<Use, number>> {
   const { results } = await env.DB.prepare(
-    `select kind, -sum(amount) as total from credit_entry e where userId = ? and createdAt > ? and kind in ('letter', 'job', 'profile')
+    `select kind, -sum(amount) as total from credit_entry e where userId = ? and createdAt > ? and kind in ('letter', 'job', 'feed', 'profile')
      and not exists (select 1 from credit_entry where ref = 'back:' || e.ref) group by kind`
   ).bind(userId, Date.now() - days * 86_400_000).all<{ kind: Use; total: number }>();
-  return { letter: 0, job: 0, profile: 0, ...Object.fromEntries(results.map((r) => [r.kind, r.total])) };
+  return { letter: 0, job: 0, feed: 0, profile: 0, ...Object.fromEntries(results.map((r) => [r.kind, r.total])) };
 }
 
 export async function history(env: Env, userId: string, limit = 8): Promise<Entry[]> {

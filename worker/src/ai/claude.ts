@@ -12,6 +12,7 @@ export const MODELS = {
   letter: { model: 'claude-haiku-5-5', effort: 'medium' },
   name: { model: 'claude-haiku-5-5', effort: 'low' },
   job: { model: 'claude-haiku-5-5', effort: 'low' }, // same verdicts as medium, three times faster
+  feed: { model: 'claude-haiku-5-5', effort: 'low' },
   profile: { model: 'claude-sonnet-5-6', effort: 'medium' }
 } as const;
 export type Job = keyof typeof MODELS;

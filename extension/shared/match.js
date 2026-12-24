@@ -61,8 +61,8 @@
     ].filter(Boolean);
     const lasts = String(s.engagementDuration ?? '');
     return {
-      type: s.jobType ?? (s.payMax ? 'hourly' : s.budgetNum ? 'fixed' : null), level: s.contractorTier ? String(s.contractorTier) : null, from: s.clientLocation || job.location || null,
-      span: /less than 1 month/i.test(lasts) ? '0' : /1 to 3/.test(lasts) ? '1' : /3 to 6/.test(lasts) ? '3' : /more than 6/i.test(lasts) ? '6' : null,
+      type: s.jobType ?? (s.payMax ? 'hourly' : s.budgetNum ? 'fixed' : null), level: s.contractorTier ? String(s.contractorTier) : null, from: Snag.country(s.clientLocation || job.location) || null,
+      span: /less than (1|a) (week|month)/i.test(lasts) ? '0' : /1 to 3/.test(lasts) ? '1' : /3 to 6/.test(lasts) ? '3' : /more than 6/i.test(lasts) ? '6' : null,
       fresh: !!s.newClient, label: s.proposalRangeLabel, prop: s.proposalCount ?? null, hire: s.clientHireRate ?? null, age: s.timePostedMinutes === null || s.timePostedMinutes === undefined ? null : s.timePostedMinutes / 60, rate: s.clientRating || null,
       int: s.interviewingCount ?? null, spent: s.clientTotalSpent ? s.clientSpentNum : null, inv: s.invitesSent ?? null, skill: wanted.length && mine.length ? Math.round((got.length / wanted.length) * 100) : null,
       wage: hourly ? s.payMax || null : null, fixed: hourly ? null : s.budgetNum || null, gap: hourly && top && rate ? Math.max(0, Math.round((rate / top - 1) * 100)) : null, con: s.requiredConnects ?? null,
@@ -78,7 +78,11 @@
   const said = (words, text) => words.filter((w) => text.toLowerCase().includes(w.toLowerCase()));
 
   // The same country, however Upwork, Chrome or a person writes it.
-  const ALIAS = { usa: 'united states', us: 'united states', 'united states of america': 'united states', uk: 'united kingdom', england: 'united kingdom', 'great britain': 'united kingdom', uae: 'united arab emirates', turkiye: 'turkey', 'czech republic': 'czechia', macau: 'macao', 'russian federation': 'russia', 'viet nam': 'vietnam', burma: 'myanmar', macedonia: 'north macedonia', swaziland: 'eswatini', palestine: 'palestinian territories', 'palestinian territory': 'palestinian territories', holland: 'netherlands', 'ivory coast': "cote d'ivoire", 'democratic republic of the congo': 'congo - kinshasa', 'republic of the congo': 'congo - brazzaville', congo: 'congo - brazzaville', 'cabo verde': 'cape verde' };
+  const ALIAS = { 'u.s.': 'united states', usa: 'united states', us: 'united states', 'united states of america': 'united states', uk: 'united kingdom', england: 'united kingdom', 'great britain': 'united kingdom', uae: 'united arab emirates', turkiye: 'turkey', 'czech republic': 'czechia', macau: 'macao', 'russian federation': 'russia', 'viet nam': 'vietnam', burma: 'myanmar', macedonia: 'north macedonia', swaziland: 'eswatini', palestine: 'palestinian territories', 'palestinian territory': 'palestinian territories', holland: 'netherlands', 'ivory coast': "cote d'ivoire", 'democratic republic of the congo': 'congo - kinshasa', 'republic of the congo': 'congo - brazzaville', congo: 'congo - brazzaville', 'cabo verde': 'cape verde' };
+  const THREE = 'ABWAW AFGAF AGOAO AIAAI ALAAX ALBAL ANDAD AREAE ARGAR ARMAM ASMAS ATGAG AUSAU AUTAT AZEAZ BDIBI BELBE BENBJ BESBQ BFABF BGDBD BGRBG BHRBH BHSBS BIHBA BLRBY BLZBZ BMUBM BOLBO BRABR BRBBB BRNBN BTNBT BWABW CAFCF CANCA CHECH CHLCL CHNCN CIVCI CMRCM CODCD COGCG COKCK COLCO COMKM CPVCV CRICR CUBCU CUWCW CYMKY CYPCY CZECZ DEUDE DJIDJ DMADM DNKDK DOMDO DZADZ ECUEC EGYEG ERIER ESPES ESTEE ETHET FINFI FJIFJ FLKFK FRAFR FROFO FSMFM GABGA GBRGB GEOGE GGYGG GHAGH GIBGI GINGN GLPGP GMBGM GNBGW GNQGQ GRCGR GRDGD GRLGL GTMGT GUFGF GUMGU GUYGY HKGHK HNDHN HRVHR HTIHT HUNHU IDNID IMNIM INDIN IRLIE IRNIR IRQIQ ISLIS ISRIL ITAIT JAMJM JEYJE JORJO JPNJP KAZKZ KENKE KGZKG KHMKH KIRKI KNAKN KORKR KWTKW LAOLA LBNLB LBRLR LBYLY LCALC LIELI LKALK LSOLS LTULT LUXLU LVALV MACMO MARMA MCOMC MDAMD MDGMG MDVMV MEXMX MHLMH MKDMK MLIML MLTMT MMRMM MNEME MNGMN MNPMP MOZMZ MRTMR MTQMQ MUSMU MWIMW MYSMY MYTYT NAMNA NCLNC NERNE NGANG NICNI NLDNL NORNO NPLNP NRUNR NZLNZ OMNOM PAKPK PANPA PERPE PHLPH PLWPW PNGPG POLPL PRIPR PRKKP PRTPT PRYPY PSEPS PYFPF QATQA REURE ROURO RUSRU RWARW SAUSA SDNSD SENSN SGPSG SLBSB SLESL SLVSV SMRSM SOMSO SRBRS SSDSS STPST SURSR SVKSK SVNSI SWESE SWZSZ SXMSX SYCSC SYRSY TCATC TCDTD TGOTG THATH TJKTJ TKMTM TLSTL TONTO TTOTT TUNTN TURTR TUVTV TWNTW TZATZ UGAUG UKRUA URYUY USAUS UZBUZ VATVA VCTVC VENVE VGBVG VIRVI VNMVN VUTVU WSMWS XKXXK YEMYE ZAFZA ZMBZM ZWEZW';
+  const names = new Intl.DisplayNames(['en'], { type: 'region' });
+  /** Upwork sometimes writes a country as three letters: ARE is the United Arab Emirates. */
+  Snag.country = (s) => { const t = String(s ?? '').trim(), at = /^[A-Z]{3}$/.test(t) ? ` ${THREE}`.indexOf(` ${t}`) : -1; return at < 0 ? t : names.of(THREE.slice(at + 3, at + 5)).replace(/ SAR China$| \(.*\)$/, ''); };
   const land = Snag.land = (s) => { const t = String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/’/g, "'").replace(/&/g, 'and').replace(/^saint /, 'st. ').replace(/ \(.*\)$/, '').trim(); return ALIAS[t] ?? t; };
 
   /** The same number the panel shows. `audit` is the AI's view of this job, if there is one. */
@@ -139,6 +143,19 @@
     const [low, high] = BAND[verdict] ?? [3, 98], plain = mean(parts, {});
     return clamp(mean(parts, imp) + (Math.max(low, Math.min(high, plain)) - plain));
   };
+  const PLAIN = { 'Payment verified': () => 'Payment not verified', 'Nobody hired yet': () => 'Already hired', 'Has hired before': () => 'Client never hired', 'Open to your country': (y) => y[1] };
+  /** One thing a job misses, the way a person would say it. */
+  Snag.plain = (y) => PLAIN[y[0]]?.(y) ?? `${y[0]} ${y[1]}`;
+  Snag.why = (x) => `Outside your filters: ${x.m.slice(0, 2).map(Snag.plain).join(', ')}${x.m.length > 2 ? ` and ${x.m.length - 2} more` : ''}`;
+  const BY_AI = { apply: 'Apply.', maybe: 'Apply carefully.', skip: 'Skip this.' };
+  /** A job from the feed: the AI judged the work, the person's own filters have the last word. */
+  Snag.pick = (x, prefs, profile) => {
+    // The AI has read the post, so comparing skill tags word for word adds nothing here.
+    const v = Snag.values(x.job, profile), values = { ...v, skill: null, score: Snag.scoreOf(v, prefs, { verdict: BY_AI[x.ai.verdict] }) }, { m, ok } = Snag.judge(values, `${x.job.title} ${x.job.description}`, prefs);
+    return { ...x, values, m, ok, call: ok ? x.ai.verdict : 'skip' };
+  };
+  /** Why, in one line: the AI's reason, or the filters that stopped a job the AI liked. */
+  Snag.byFilter = (x) => !x.ok && x.ai.verdict !== 'skip';
   Snag.level = (n) => (n >= 70 ? 'ok' : n >= 45 ? 'warn' : 'bad');
   Snag.call = (n) => (n >= 70 ? { k: 'ok', do: 'Apply', fit: 'Strong fit.', match: 'Strong match', worth: 'Worth a connect' } : n >= 45 ? { k: 'warn', do: 'Apply carefully', fit: 'Worth a shot.', match: 'Possible match', worth: 'Check the warnings first' } : { k: 'bad', do: 'Skip', fit: 'Save the connect.', match: 'Weak match', worth: 'Save your connects' });
 }
