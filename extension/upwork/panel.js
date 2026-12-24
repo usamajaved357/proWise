@@ -11,20 +11,20 @@
   const work = () => (D.work[S.job?.id] ??= {}), letters = () => work().letters, now = () => letters()?.vers[letters().v];
   const audit = () => (work().audit?.for === Snag.profile()?.id ? work().audit : null);
   const text = () => `${S.job.title} ${S.job.description}`;
-  const parts = () => Snag.parts(S.values, audit()?.profileFit), score = () => Snag.score(parts(), D.prefs.imp, audit()?.verdict);
+  const parts = () => Snag.parts(S.values, audit()?.profileFit), score = () => Snag.scoreOf(S.values, D.prefs, audit()), values = () => ({ ...S.values, score: score() });
   const words = (s) => s.normalize('NFKC').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   const dark = () => (Snag.dark() ? 'dark' : '');
   const applyUrl = (id) => `https://www.upwork.com/nx/proposals/job/${id}/apply/`;
 
   // ── Screens ────────────────────────────────────────────────────────────
   function match() {
-    const n = score(), c = Snag.call(n), m = Snag.misses(S.values, text(), D.prefs), w = Snag.wanted(text(), D.prefs), total = Snag.filterCount(D.prefs);
-    const known = Snag.FILTERS.filter((f) => !['wage', 'fixed'].includes(f[0]) || S.values[f[0]] !== null), broken = (f) => !D.prefs.off[f[0]] && !Snag.passes(f, S.values, D.prefs);
+    const v = values(), n = v.score, c = Snag.call(n), { m, ok } = Snag.judge(v, text(), D.prefs), w = Snag.wanted(text(), D.prefs), total = Snag.filterCount(D.prefs);
+    const known = Snag.FILTERS.filter((f) => !['wage', 'fixed'].includes(f[0]) || v[f[0]] !== null), broken = (f) => !D.prefs.off[f[0]] && !Snag.passes(f, v, D.prefs);
     const rows = [...known.filter(broken), ...known.filter((f) => !broken(f))]; // what fails comes first
     return `<div class="pb"><div class="hero">${ring(n, 112, n, '%')}<strong>${c.match}</strong><p>${c.worth}</p></div>
-      ${low()}<div class="sec"><ul class="why"><li>${ic(m.length ? 'bad' : 'ok')}<div><b>${m.length ? `${m.length} mismatch${m.length > 1 ? 'es' : ''}` : 'Clears all your filters'}</b>${m.length ? m.slice(0, 3).map((x) => esc(`${x[0]}: ${x[1]}`)).join('<br>') + (m.length > 3 ? `<br>and ${m.length - 3} more` : '') : `All ${total} of them, on ${D.prefs.preset}`}</div></li>
+      ${low()}<div class="sec"><ul class="why"><li>${ic(!m.length ? 'ok' : ok ? 'warn' : 'bad')}<div><b>${!m.length ? 'Clears all your filters' : ok ? `Passes, with ${m.length} near miss${m.length > 1 ? 'es' : ''}` : `${m.length} mismatch${m.length > 1 ? 'es' : ''}`}</b>${m.length ? m.slice(0, 3).map((x) => esc(`${x[0]}: ${x[1]}`)).join('<br>') + (m.length > 3 ? `<br>and ${m.length - 3} more` : '') : `All ${total} of them, on ${D.prefs.preset}`}</div></li>
       ${w.length ? `<li>${ic('ok')}<div><b>Says ${w.slice(0, 3).map((x) => `"${esc(x)}"`).join(', ')}</b>Words you want to hear about</div></li>` : ''}</ul></div>
-      <div class="sec f"><div class="row sb"><span class="lbl">Your filters</span><button type="button" class="tl" ${a('dash', 'alerts')}>All filters</button></div>${K.presets()}${rows.slice(0, S.all ? 12 : 4).map((f) => K.filter(f, S.values)).join('')}<button type="button" class="tl" ${a('all')}>${S.all ? 'Show fewer' : `Show ${rows.length - 4} more`}</button></div></div>
+      <div class="sec f"><div class="row sb"><span class="lbl">Your filters</span><button type="button" class="tl" ${a('dash', 'alerts')}>All filters</button></div>${K.presets()}${rows.slice(0, S.all ? rows.length : 4).map((f) => K.filter(f, v)).join('')}<button type="button" class="tl" ${a('all')}>${S.all ? 'Show fewer' : `Show ${rows.length - 4} more`}</button></div></div>
       <div class="pf"><button type="button" class="btn p" ${a('step', 'audit')}>${icon('search')}${audit() ? 'See the audit' : 'Audit this job'}</button><button type="button" class="btn g" ${a('step', 'letter')}>Letter</button></div>`;
   }
 
@@ -224,13 +224,10 @@
   const typed = (key, value) => { if (!K.typed(key, value) && key === 'note') S.note = value; };
 
   // ── Opening pages ──────────────────────────────────────────────────────
-  function ping() { // two short notes, only when switched on
-    try { const c = new AudioContext(); [660, 880].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.06, c.currentTime + i * 0.12); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + i * 0.12 + 0.2); o.connect(g).connect(c.destination); o.start(c.currentTime + i * 0.12); o.stop(c.currentTime + i * 0.12 + 0.22); }); } catch {}
-  }
   function appear() {
-    const { on, ping: when, stay } = D.prefs, strong = !Snag.misses(S.values, text(), D.prefs).length && Snag.level(score()) === 'ok';
-    S.closed = !on.panel || (when === 'Only matches' && !strong) || (when === 'Only problems' && strong);
-    if (strong && on.sound) ping();
+    const { on, ping: when, stay } = D.prefs, { ok } = Snag.judge(values(), text(), D.prefs);
+    S.closed = when === 'Never' || (when === 'Only matches' && !ok) || (when === 'Only problems' && ok);
+    if (ok && on.sound) K.ping();
     const seconds = parseInt(stay, 10), { job } = S;
     if (!S.closed && seconds) setTimeout(() => { if (S.job === job && !S.touched) { S.closed = true; draw(); } }, seconds * 1000);
   }
@@ -248,7 +245,7 @@
     if (me !== run || !there) return;
     // Opened without looking at the job first: the form still shows its title.
     const job = saved ?? { id, at: Date.now(), title: document.querySelector('h1, h2, [class*="job-title"]')?.innerText.trim() ?? 'This job', description: '', skills: [], jobStats: {} }, { picks = [], note = '', go = 0 } = D.work[id]?.plan ?? {};
-    Object.assign(S, { kind: 'apply', job, values: Snag.values(job, Snag.profile()), step: 'plan', closed: !D.prefs.on.panel && !go, picks, note, unknown: !saved });
+    Object.assign(S, { kind: 'apply', job, values: Snag.values(job, Snag.profile()), step: 'plan', closed: D.prefs.ping === 'Never' && !go, picks, note, unknown: !saved });
     if (letters() && Snag.form.letter().trim()) S.step = 'letter';
     draw();
     if (go && Date.now() - go < 180_000 && !Snag.form.letter().trim()) {

@@ -19,7 +19,7 @@
   K.sw = (act, on, label, arg) => `<button type="button" class="sw" role="switch" aria-checked="${!!on}" aria-label="${esc(label)}" ${a(act, arg)}></button>`;
   K.set = (t, d, c) => `<div class="set"><div class="grow"><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</div>${c}</div>`;
   K.ring = (v, size, big, small, sub = '') => `<div class="ring" style="--s:${size}px"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><defs><linearGradient id="rg" x1="14" y1="100" x2="100" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#4E48E8"/><stop offset=".55" stop-color="#5B5BF7"/><stop offset="1" stop-color="#918DFF"/></linearGradient></defs><circle cx="60" cy="60" r="53" stroke="var(--ringT)" stroke-width="11"/><circle class="v" cx="60" cy="60" r="53" stroke="url(#rg)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${v} 100" ${v > 0 ? '' : 'style="opacity:0"'}/></svg><div><b>${big}${small ? `<small>${small}</small>` : ''}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</div></div>`;
-  K.mini = (n) => `<span class="mini"><svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="19.500" stroke="var(--track)" stroke-width="4"/><circle class="v" cx="22" cy="22" r="19.500" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${n * 10} 100" ${n > 0 ? '' : 'style="opacity:0"'}/></svg><b>${n}</b></span>`;
+  K.mini = (n, text = n) => `<span class="mini"><svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="19.500" stroke="var(--track)" stroke-width="4"/><circle class="v" cx="22" cy="22" r="19.500" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${n * 10} 100" ${n > 0 ? '' : 'style="opacity:0"'}/></svg><b>${text}</b></span>`;
   K.meter = (pct, k = '') => `<div class="meter ${k && `is-${k}`}"><i style="width:${pct}%"></i></div>`;
   /** A track with what is accepted, a handle to drag, and a marker for the job's own value. */
   K.track = (key, name, min, max, step, val, o = {}) => {
@@ -88,12 +88,17 @@
     t.textContent = text; t.classList.add('on'); clearTimeout(hide); hide = setTimeout(() => t.classList.remove('on'), 2600);
   };
 
+  /** Two short notes. */
+  K.ping = () => {
+    try { const c = new AudioContext(); [660, 880].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.06, c.currentTime + i * 0.12); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + i * 0.12 + 0.2); o.connect(g).connect(c.destination); o.start(c.currentTime + i * 0.12); o.stop(c.currentTime + i * 0.12 + 0.22); }); } catch { /* no sound is fine */ }
+  };
+
   // ── Choices that several screens can change ────────────────────────────
   const keep = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => Snag.save('prefs'), 250); }; })();
   K.keepPrefs = keep;
   const prefs = () => Snag.data.prefs;
   K.choices = {
-    preset: (v) => { prefs().preset = v; if (Snag.PRESETS[v]) prefs().lim = { ...Snag.PRESETS[v] }; keep(); },
+    preset: (v) => { prefs().preset = v; prefs().lim = { ...(Snag.PRESETS[v] ?? prefs().own ?? prefs().lim) }; keep(); }, // Custom brings the person's own limits back
     off: (v) => { prefs().off[v] = !prefs().off[v]; keep(); },
     imp: (v, part) => { prefs().imp[part] = v; keep(); }, imp0: () => { prefs().imp = {}; keep(); },
     opening: (v) => { prefs().letter.open = prefs().letter.open === v ? '' : v; keep(); },
@@ -104,9 +109,9 @@
   /** Sliders and fields named "lim.prop", "letter.words", "aim.rate" or "low" belong to the settings. */
   K.typed = (key, value) => {
     const [group, name] = key.split('.');
-    if (!(group in prefs())) return false;
+    if (!(group in prefs()) || Array.isArray(prefs()[group])) return false; // a list only grows when Enter is pressed
     if (name) prefs()[group][name] = value; else prefs()[group] = value;
-    if (group === 'lim') prefs().preset = 'Custom';
+    if (group === 'lim') Object.assign(prefs(), { preset: 'Custom', own: { ...prefs().lim } });
     keep();
     return true;
   };

@@ -8,6 +8,7 @@
 
   /** key, name, limit is a "max" or a "min", from, to, step, how the limit reads, how a job's value reads */
   Snag.FILTERS = [
+    ['score', 'Match', 'min', 0, 90, 5, (v) => (v ? pct(v) : 'any'), pct],
     ['prop', 'Proposals', 'max', 5, 60, 5, (v) => (v >= 60 ? 'any' : same(v)), (v, j) => j.label || same(v)],
     ['hire', 'Hire rate', 'min', 0, 100, 5, pct, pct],
     ['age', 'Job age', 'max', 1, 169, 1, (v) => (v > 168 ? 'any' : hours(v)), hours],
@@ -18,15 +19,21 @@
     ['skill', 'Skill match', 'min', 0, 100, 5, pct, pct],
     ['wage', 'Hourly pay', 'min', 0, 150, 5, (v) => (v ? `$${v}/hr` : 'any'), (v) => `$${v}/hr`],
     ['fixed', 'Fixed price', 'min', 0, 5000, 50, (v) => (v ? money(v) : 'any'), money],
-    ['gap', 'Your rate above theirs', 'max', 0, 100, 5, pct, (v) => (v ? pct(v) : 'No')],
+    ['gap', 'You charge more', 'max', 0, 100, 5, pct, (v) => (v ? pct(v) : 'No')],
     ['con', 'Connects needed', 'max', 2, 40, 1, same, same]
   ];
   /** Yes or no: key, name, what to say when it fails */
-  Snag.CHECKS = [['pay', 'Payment verified', 'Not verified'], ['open', 'Nobody hired yet', 'Already hired'], ['place', 'Open to your country', 'Limited to other places'], ['tier', 'You meet the requirements', 'Asks for more']];
+  Snag.CHECKS = [['pay', 'Payment verified', 'Not verified'], ['open', 'Nobody hired yet', 'Already hired'], ['place', 'Open to your country', 'Limited to other places'], ['tier', 'Requirements met', 'Asks for more']];
+  /** Kinds of job: key, name, what there is (saved as, short, in full). Switched-off ones are kept in `prefs.not`. */
+  Snag.CHOICES = [
+    ['type', 'Job type', [['hourly', 'Hourly'], ['fixed', 'Fixed price']]],
+    ['level', 'Level', [['1', 'Entry'], ['2', 'Intermediate'], ['3', 'Expert']]],
+    ['span', 'Length', [['0', 'Under 1', 'Under 1 month'], ['1', '1-3', '1 to 3 months'], ['3', '3-6', '3 to 6 months'], ['6', '6+ mo', 'More than 6 months']]]
+  ];
   Snag.PRESETS = {
-    Conservative: { prop: 20, hire: 60, age: 24, rate: 4.5, int: 3, spent: 5000, inv: 5, skill: 50, wage: 25, fixed: 300, gap: 10, con: 16 },
-    Balanced: { prop: 50, hire: 30, age: 48, rate: 4, int: 6, spent: 500, inv: 10, skill: 30, wage: 10, fixed: 50, gap: 40, con: 25 },
-    Aggressive: { prop: 60, hire: 0, age: 169, rate: 3, int: 15, spent: 0, inv: 30, skill: 10, wage: 0, fixed: 0, gap: 100, con: 40 }
+    Conservative: { score: 70, prop: 20, hire: 60, age: 24, rate: 4.5, int: 3, spent: 5000, inv: 5, skill: 50, wage: 25, fixed: 300, gap: 10, con: 16 },
+    Balanced: { score: 50, prop: 50, hire: 30, age: 48, rate: 4, int: 6, spent: 500, inv: 10, skill: 30, wage: 10, fixed: 50, gap: 40, con: 25 },
+    Aggressive: { score: 20, prop: 60, hire: 0, age: 169, rate: 3, int: 15, spent: 0, inv: 30, skill: 10, wage: 0, fixed: 0, gap: 100, con: 40 }
   };
   Snag.PARTS = [['skills', 'Skills'], ['budget', 'Budget'], ['client', 'Client'], ['comp', 'Competition'], ['time', 'Timing']];
 
@@ -52,7 +59,10 @@
       s.reqRisingTalent && !(raw.tier || raw.topRatedStatus) && 'the Rising Talent badge',
       s.reqMinEarnings && number(raw.earnings ?? raw.totalEarnings) !== null && number(raw.earnings ?? raw.totalEarnings) < s.reqMinEarnings && `${money(s.reqMinEarnings)} earned`
     ].filter(Boolean);
+    const lasts = String(s.engagementDuration ?? '');
     return {
+      type: s.jobType ?? (s.payMax ? 'hourly' : s.budgetNum ? 'fixed' : null), level: s.contractorTier ? String(s.contractorTier) : null, from: s.clientLocation || job.location || null,
+      span: /less than 1 month/i.test(lasts) ? '0' : /1 to 3/.test(lasts) ? '1' : /3 to 6/.test(lasts) ? '3' : /more than 6/i.test(lasts) ? '6' : null,
       fresh: !!s.newClient, label: s.proposalRangeLabel, prop: s.proposalCount ?? null, hire: s.clientHireRate ?? null, age: s.timePostedMinutes === null || s.timePostedMinutes === undefined ? null : s.timePostedMinutes / 60, rate: s.clientRating || null,
       int: s.interviewingCount ?? null, spent: s.clientTotalSpent ? s.clientSpentNum : null, inv: s.invitesSent ?? null, skill: wanted.length && mine.length ? Math.round((got.length / wanted.length) * 100) : null,
       wage: hourly ? s.payMax || null : null, fixed: hourly ? null : s.budgetNum || null, gap: hourly && top && rate ? Math.max(0, Math.round((rate / top - 1) * 100)) : null, con: s.requiredConnects ?? null,
@@ -67,14 +77,24 @@
   Snag.passes = (f, v, prefs) => !fails(f, v, prefs.lim);
   const said = (words, text) => words.filter((w) => text.toLowerCase().includes(w.toLowerCase()));
 
-  /** Every filter this job breaks: [what, the job's value, the limit]. */
+  // Upwork writes some countries in more than one way.
+  const ALIAS = { usa: 'united states', us: 'united states', 'united states of america': 'united states', uk: 'united kingdom', england: 'united kingdom', 'great britain': 'united kingdom', uae: 'united arab emirates', turkey: 'türkiye' };
+  const land = Snag.land = (s) => { const t = String(s ?? '').trim().toLowerCase(); return ALIAS[t] ?? t; };
+
+  /** The same number the panel shows. `audit` is the AI's view of this job, if there is one. */
+  Snag.scoreOf = (v, prefs, audit) => Snag.score(Snag.parts(v, audit?.profileFit), prefs.imp, audit?.verdict);
+  /** Everything about this job that is not what the person wants: [what, the job's value, the limit, whether it is only a slider]. */
   Snag.misses = (v, text, prefs) => [
-    ...Snag.FILTERS.filter((f) => !prefs.off[f[0]] && fails(f, v, prefs.lim)).map((f) => [f[1], f[7](v[f[0]], v), `${f[2]} ${f[6](prefs.lim[f[0]])}`]),
-    ...Snag.CHECKS.filter((c) => !prefs.off[c[0]] && v[c[0]] === false).map((c) => [c[1], c[0] === 'tier' ? `Asks for ${v.missing.join(' and ')}` : c[2], '']),
-    ...said(prefs.bad, text).map((w) => ['The post says', `"${w}"`, ''])
+    ...Snag.FILTERS.filter((f) => !prefs.off[f[0]] && fails(f, v, prefs.lim)).map((f) => [f[1], f[7](v[f[0]], v), `${f[2]} ${f[6](prefs.lim[f[0]])}`, true]),
+    ...Snag.CHOICES.filter(([k]) => v[k] && prefs.not[k]?.includes(v[k])).map(([k, name, all]) => [name, all.filter((x) => x[0] === v[k]).map((x) => x[2] ?? x[1])[0] ?? '', '', false]),
+    ...Snag.CHECKS.filter((c) => !prefs.off[c[0]] && v[c[0]] === false).map((c) => [c[1], c[0] === 'tier' ? `Asks for ${v.missing.join(' and ')}` : c[2], '', false]),
+    ...prefs.away.filter((c) => v.from && land(c) === land(v.from)).map((c) => ['Client is in', c, '', false]),
+    ...said(prefs.bad, text).map((w) => ['The post says', `"${w}"`, '', false])
   ];
+  /** Whether the job passes. A few sliders may miss when the person allows it; the rest never. */
+  Snag.judge = (v, text, prefs) => { const m = Snag.misses(v, text, prefs); return { m, ok: m.length <= prefs.slack && m.every((x) => x[3]) }; };
   Snag.wanted = (text, prefs) => said(prefs.want, text);
-  Snag.filterCount = (prefs) => [...Snag.FILTERS, ...Snag.CHECKS].filter((f) => !prefs.off[f[0]]).length;
+  Snag.filterCount = (prefs) => [...Snag.FILTERS, ...Snag.CHECKS].filter((f) => !prefs.off[f[0]]).length + Snag.CHOICES.filter(([k]) => prefs.not[k]?.length).length + (prefs.away.length ? 1 : 0);
 
   const FIT = { Poor: 12, Moderate: 45, Good: 66, Strong: 84, Excellent: 96 };
   /** The five parts: [out of 100, one word, why]. `fit` is the AI's view of the skills, once there is an audit. */

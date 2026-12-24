@@ -9,9 +9,9 @@
 {
   const DEFAULTS = {
     prefs: {
-      preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, off: {}, bad: ['unlimited revisions'], want: [], imp: {}, ping: 'Every job',
+      preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, own: null, off: {}, not: { type: [], level: [], span: [] }, away: [], slack: 0, bad: ['unlimited revisions'], want: [], imp: {}, ping: 'Every job',
       letter: { open: '', tone: 'Friendly', words: 120, price: 'rate', priceText: '', ask: true, call: true, badge: true, weekly: false },
-      aim: { field: '', rate: 0 }, low: 10, look: 'light', on: { check: true, panel: true, skip: true, sound: false }, side: 'Right', stay: 'Until I close it'
+      aim: { field: '', rate: 0 }, low: 10, look: 'light', on: { check: true, skip: true, sound: false }, side: 'Right', stay: 'Until I close it'
     },
     profiles: [], active: null, jobs: [], work: {}, audits: {}, covers: {}, user: null, credits: null, pending: null
   };
@@ -25,6 +25,9 @@
   Snag.load = async () => {
     const saved = await chrome.storage.local.get(Object.keys(DEFAULTS));
     for (const k of Object.keys(DEFAULTS)) D[k] = fill(saved[k], structuredClone(DEFAULTS[k]));
+    if (Snag.PRESETS[D.prefs.preset]) D.prefs.lim = { ...Snag.PRESETS[D.prefs.preset] }; // a preset can get new filters
+    if (D.prefs.on.panel === false) D.prefs.ping = 'Never'; // was a switch of its own until 2.1
+    delete D.prefs.on.panel;
     for (const p of D.profiles) p.fields = named(p.fields ?? []);
     return D;
   };
