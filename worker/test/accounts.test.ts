@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cleanUp } from '../src/index';
 import { Browser, DB, SITE, email, inbox, member } from './helpers';
 
 describe('signing up and in', () => {
@@ -175,6 +176,17 @@ describe('changing things', () => {
 });
 
 describe('the rest', () => {
+  it('clears out what has expired, and only that', async () => {
+    const b = await member('clean@example.com');
+    const id = (await b.me()).data.user.id;
+    const stored = await DB.prepare('select "expiresAt" from "session" where "userId" = ?').bind(id).first<{ expiresAt: string }>();
+    expect(stored!.expiresAt).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z$/); // the clean-up compares dates in this form
+    await cleanUp(DB);
+    expect((await b.me()).status).toBe(200);
+    await cleanUp(DB, new Date(Date.now() + 31 * 24 * 60 * 60 * 1000));
+    expect((await b.me()).status).toBe(401);
+    expect(await DB.prepare('select count(*) as n from "rateLimit"').first()).toEqual({ n: 0 });
+  });
   it('hides the Google button until it is set up', async () => {
     expect((await new Browser().go('/api/options')).data).toEqual({ google: false });
   });

@@ -6,6 +6,7 @@
   "compatibility_date": "2026-12-01",
   "dev": { "port": 8787 },
   "observability": { "enabled": true },
+  "triggers": { "crons": ["15 3 * * *"] },
   // The database. "wrangler d1 create snagai" gives the real id; local work ignores it.
   "d1_databases": [
     { "binding": "DB", "database_name": "snagai", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }

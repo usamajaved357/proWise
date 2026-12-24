@@ -14,7 +14,7 @@ vi.spyOn(console, 'log').mockImplementation((...args) => {
 });
 export async function email(to: string, subject: RegExp) {
   return vi.waitFor(() => {
-    const found = inbox.findLast((m) => m.to === to && subject.test(m.subject));
+    const found = inbox.findLast((m) => m.to === to.toLowerCase() && subject.test(m.subject));
     if (!found) throw new Error(`No email to ${to} matching ${subject}`);
     return found;
   });
@@ -51,7 +51,7 @@ export class Browser {
     return { status: response.status, headers: response.headers, data };
   }
   signUp = (address: string, password = 'correct horse') => this.go('/api/auth/sign-up/email', { name: 'Ann', email: address, password, callbackURL: '/account.html' });
-  signIn = (address: string, password = 'correct horse') => this.go('/api/auth/sign-in/email', { email: address, password });
+  signIn = (address: string, password = 'correct horse') => this.go('/api/auth/sign-in/email', { email: address, password, callbackURL: '/account.html' });
   me = () => this.go('/api/me');
 }
 

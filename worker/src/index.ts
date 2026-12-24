@@ -38,4 +38,17 @@ app.onError((error, c) => {
   return c.json({ error: 'Something went wrong. Please try again.' }, 500);
 });
 
-export default app;
+/** Every night: forget expired sign-ins, old links and old attempt counts. */
+export async function cleanUp(db: D1Database, now = new Date()): Promise<void> {
+  const time = now.toISOString();
+  await db.batch([
+    db.prepare('delete from "session" where "expiresAt" < ?').bind(time),
+    db.prepare('delete from "verification" where "expiresAt" < ?').bind(time),
+    db.prepare('delete from "rateLimit" where "lastRequest" < ?').bind(now.getTime() - 24 * 60 * 60 * 1000)
+  ]);
+}
+
+export default {
+  fetch: app.fetch,
+  scheduled: (_event, env) => cleanUp(env.DB)
+} satisfies ExportedHandler<Env>;
