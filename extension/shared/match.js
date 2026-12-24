@@ -143,19 +143,35 @@
     const [low, high] = BAND[verdict] ?? [3, 98], plain = mean(parts, {});
     return clamp(mean(parts, imp) + (Math.max(low, Math.min(high, plain)) - plain));
   };
-  const PLAIN = { 'Payment verified': () => 'Payment not verified', 'Nobody hired yet': () => 'Already hired', 'Has hired before': () => 'Client never hired', 'Open to your country': (y) => y[1] };
+  const PLAIN = {
+    'Payment verified': () => 'Payment not verified', 'Nobody hired yet': () => 'Already hired', 'Has hired before': () => 'Client never hired', 'Open to your country': (y) => y[1],
+    Proposals: (y) => `${y[1]} proposals`, 'Hire rate': (y) => `${y[1]} hire rate`, 'Job age': (y) => `Posted ${y[1]} ago`, 'Client rating': (y) => `${y[1]} client rating`, Interviewing: (y) => `${y[1]} interviewing`,
+    'Invites sent': (y) => `${y[1]} invites sent`, 'Hourly pay': (y) => `Pays only ${y[1]}`, 'Fixed price': (y) => `Only ${y[1]} budget`, 'You charge more': () => 'Pays below your rate', 'Connects needed': (y) => `Needs ${y[1]} Connects`
+  };
   /** One thing a job misses, the way a person would say it. */
   Snag.plain = (y) => PLAIN[y[0]]?.(y) ?? `${y[0]} ${y[1]}`;
   Snag.why = (x) => `Outside your filters: ${x.m.slice(0, 2).map(Snag.plain).join(', ')}${x.m.length > 2 ? ` and ${x.m.length - 2} more` : ''}`;
   const BY_AI = { apply: 'Apply.', maybe: 'Apply carefully.', skip: 'Skip this.' };
-  /** A job from the feed: the AI judged the work, the person's own filters have the last word. */
+  /**
+   * A job from the feed. The AI judged the work; then the person's filters. One slider too many turns
+   * "apply" into "maybe". More than that, or anything that is a plain no, means "skip".
+   */
   Snag.pick = (x, prefs, profile) => {
-    // The AI has read the post, so comparing skill tags word for word adds nothing here.
-    const v = Snag.values(x.job, profile), values = { ...v, skill: null, score: Snag.scoreOf(v, prefs, { verdict: BY_AI[x.ai.verdict] }) }, { m, ok } = Snag.judge(values, `${x.job.title} ${x.job.description}`, prefs);
-    return { ...x, values, m, ok, call: ok ? x.ai.verdict : 'skip' };
+    const v = Snag.values(x.job, profile), said = x.ai.verdict, values = { ...v, skill: null, score: Snag.scoreOf(v, prefs, { verdict: BY_AI[said] }) };
+    // The AI has read the post, so skill tags and the match number add nothing here: the feed hides half of what that number needs.
+    let { m } = Snag.judge({ ...values, score: null }, `${x.job.title} ${x.job.description}`, prefs);
+    if (m.some((y) => y[0] === 'Hourly pay')) m = m.filter((y) => y[0] !== 'You charge more'); // the same low pay, twice
+    const no = (y) => !y[3] || (/^(Hourly pay|You charge more)$/.test(y[0]) && v.gap > 100), over = m.length - prefs.slack; // less than half your rate is no near miss
+    m = [...m.filter(no), ...m.filter((y) => !no(y))];
+    const call = m.some(no) ? 'skip' : over <= 0 ? said : over === 1 && said === 'apply' ? 'maybe' : 'skip';
+    return { ...x, values, m, ok: call === said, call };
   };
-  /** Why, in one line: the AI's reason, or the filters that stopped a job the AI liked. */
-  Snag.byFilter = (x) => !x.ok && x.ai.verdict !== 'skip';
+  /** Best first: what to apply to, then the maybes, then the rest. */
+  const ORDER = { apply: 0, maybe: 1, skip: 2 };
+  Snag.bestFirst = (x, y) => ORDER[x.call] - ORDER[y.call] || y.values.score - x.values.score || y.at - x.at;
+  /** Whether the filters changed what the AI said. */
+  Snag.byFilter = (x) => !x.ok;
+  Snag.hours = hours;
   Snag.level = (n) => (n >= 70 ? 'ok' : n >= 45 ? 'warn' : 'bad');
   Snag.call = (n) => (n >= 70 ? { k: 'ok', do: 'Apply', fit: 'Strong fit.', match: 'Strong match', worth: 'Worth a connect' } : n >= 45 ? { k: 'warn', do: 'Apply carefully', fit: 'Worth a shot.', match: 'Possible match', worth: 'Check the warnings first' } : { k: 'bad', do: 'Skip', fit: 'Save the connect.', match: 'Weak match', worth: 'Save your connects' });
 }

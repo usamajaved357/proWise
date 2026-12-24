@@ -74,7 +74,7 @@
   };
   Snag.jobLabel = (job) => {
     const s = job.jobStats ?? {}, pay = s.payMax ? `$${s.payMin ?? ''}${s.payMin && s.payMin !== s.payMax ? `-$${s.payMax}` : s.payMin ? '' : s.payMax}/hr` : s.budgetNum ? `Fixed $${s.budgetNum.toLocaleString('en-US')}` : s.jobType === 'hourly' ? 'Hourly' : s.jobType === 'fixed' ? 'Fixed price' : '';
-    return { t: job.title, m: [pay, (job.skills ?? []).slice(0, 2).join(', ')].filter(Boolean).join(' · ') };
+    return { t: job.title, pay, m: [pay, (job.skills ?? []).slice(0, 2).join(', ')].filter(Boolean).join(' · ') };
   };
 
   /** Our server, through the background part. Always answers; `code` is set when something is wrong. */

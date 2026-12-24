@@ -2,7 +2,7 @@
 (async () => {
   const { esc, icon, ic, badge, a, seg, sw, set, ring, mini, meter, mark } = Snag.kit, K = Snag.kit, D = await Snag.load();
   const NAV = [['profile', 'Profile', 'person'], ['jobs', 'Jobs for you', 'spark'], ['alerts', 'Alerts', 'bell'], ['letters', 'Letters', 'pen'], ['audits', 'Profile audit', 'gauge'], ['credits', 'Credits', 'coin'], ['settings', 'Settings', 'gear']];
-  const S = { view: '', window: '', job: null, allJobs: false, only: 'all', call: 'all', when: '30', sort: 'best', shown: 10, section: null, editing: null, adding: false, more: false, rev: 0, group: '', find: '', busy: false, history: [], used: null, problem: '' };
+  const S = { view: '', window: '', job: null, allJobs: false, only: 'all', call: 'all', when: '30', sort: 'best', shown: 10, skips: false, section: null, editing: null, adding: false, more: false, rev: 0, group: '', find: '', busy: false, history: [], used: null, problem: '' };
   const root = document.getElementById('app'), toast = (t) => K.toast(document.body, t);
   const ago = (t) => { const d = Math.floor((Date.now() - t) / 86_400_000); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
   const since = (t) => { const m = Math.floor((Date.now() - t) / 60_000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 60 * new Date().getHours() + new Date().getMinutes() ? `${Math.floor(m / 60)} hour${m < 120 ? '' : 's'} ago` : ago(t) === 'today' ? 'yesterday' : ago(t); };
@@ -147,28 +147,44 @@
     return { ...x, m2: typeof x.m === 'string' ? x.m : '', audit, values, ...Snag.judge(values, x.text, P()) };
   });
   // ── Jobs for you ───────────────────────────────────────────────────────
-  const CALLS = { apply: ['ok', 'Apply'], maybe: ['warn', 'Maybe'], skip: ['bad', 'Skip'] };
+  const GROUPS = { apply: ['ok', 'Apply', 'Your kind of work, and inside your filters'], maybe: ['warn', 'Maybe', 'Worth a look: one thing is unclear or just outside your filters'], skip: ['bad', 'Skip', 'Other work, or outside your filters'] };
+  const NAMES = { 'Client is in': 'Countries you skip', 'The post says': 'Words you skip' };
   V.jobs = () => {
     const p = profile(), head = ['Jobs for you,', 'best first.', 'Open your feed or a search on Upwork and press Snag. It reads the jobs on that page and tells you where to apply.'];
     if (!p) return page(...head, needProfile());
     const go = `<button type="button" class="btn p s" ${a('feedOpen')}>${icon('out')}Open my Upwork feed</button>`, mine = D.found.filter((x) => x.for === p.id && !x.gone);
     if (!mine.length) return page(...head, `<div class="card go3"><div class="go3-t"><div class="grow"><div class="h3">Let Snag read your feed with you</div><p>1 credit covers up to 30 jobs. Free when nothing is new.</p></div>${go}</div><ol>${[['Open your feed', 'Or search for the work you want.'], ['Press "Check jobs"', 'The small button in the corner.'], ['See where to apply', 'Every answer is kept here for 30 days.']].map((x, i) => `<li class="${i ? '' : 'c'}"><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')}</ol></div>`);
-    const all = mine.map((x) => Snag.pick(x, P(), p)).filter((x) => Date.now() - x.at < S.when * 86_400_000), of = (k) => all.filter((x) => x.call === k).length;
-    const rows = all.filter((x) => S.call === 'all' || x.call === S.call).sort((x, y) => (S.sort === 'best' ? y.values.score - x.values.score || y.at - x.at : y.at - x.at || y.values.score - x.values.score)), last = Math.max(...mine.map((x) => x.at));
+    const all = mine.map((x) => Snag.pick(x, P(), p)).filter((x) => Date.now() - x.at < S.when * 86_400_000).sort(S.sort === 'best' ? Snag.bestFirst : (x, y) => y.at - x.at || (x.values.age ?? 1e9) - (y.values.age ?? 1e9)), of = (k) => all.filter((x) => x.call === k);
+    const last = Math.max(...mine.map((x) => x.at)), none = !of('apply').length && !of('maybe').length;
     const item = (x) => {
-      const [k, word] = CALLS[x.call], w = D.work[x.id], done = [w?.job && 'Opened', w?.audit?.for === p.id && 'Audited', w?.letters && 'Letter written'].filter(Boolean).slice(-2), { m } = Snag.jobLabel(x.job);
-      return `<li data-k="${esc(x.id)}"><button type="button" class="jl-m is-${Snag.level(x.values.score)}" title="Open on Upwork" ${a('openJob', x.job.url)}>${K.mini(x.values.score / 10, x.values.score)}
-        <span class="jl-t"><b class="cut" title="${esc(x.job.title)}">${esc(x.job.title)}</b><span class="cut">${done.map((t) => `<em>${t}</em>`).join('')}${esc([m, x.values.from].filter(Boolean).join(' · ') || 'Job')}</span></span>
-        <span class="jl-w">${badge(k, word)}${!Snag.byFilter(x) ? `<span class="jl-y">${esc(x.ai.why)}</span>` : `<span class="jl-c" title="${esc(x.m.map(Snag.plain).join(', '))}">${x.m.map((y) => `<i>${esc(Snag.plain(y))}</i>`).join('')}</span>`}</span>
-        <span class="jl-d"><time title="When Snag checked it">${since(x.at)}</time></span></button>
+      const w = D.work[x.id], v = x.values, done = [w?.job && 'Opened', w?.audit?.for === p.id && 'Audited', w?.letters && 'Letter written'].filter(Boolean).slice(-2), { pay } = Snag.jobLabel(x.job);
+      const facts = [v.label && `${v.label} proposals`, v.age !== null && `${Snag.hours(v.age + (Date.now() - x.at) / 3_600_000)} ago`, v.from].filter(Boolean), outside = x.ai.verdict === 'skip' ? [] : x.m;
+      return `<li data-k="${esc(x.id)}"><button type="button" class="jb is-${GROUPS[x.call][0]}" title="Open on Upwork" ${a('openJob', x.job.url)}>${K.mini(v.score / 10, v.score)}
+        <span class="jb-t"><b class="cut" title="${esc(x.job.title)}">${esc(x.job.title)}</b><span class="cut">${done.map((t) => `<em>${t}</em>`).join('')}${pay ? `<strong>${esc(pay)}</strong>${facts.length ? ' · ' : ''}` : ''}${esc(facts.join(' · '))}</span></span>
+        <span class="jb-w ${outside.length ? 'two' : ''}"><span title="${esc(x.ai.why)}">${esc(x.ai.why)}</span>${outside.length ? `<span class="jb-c" title="Outside your filters: ${esc(outside.map(Snag.plain).join(', '))}">${outside.map((y) => `<i>${esc(Snag.plain(y))}</i>`).join('')}</span>` : ''}</span>
+        <span class="jb-o">${icon('out')}</span></button>
         <button type="button" class="jl-x" aria-label="Take ${esc(x.job.title)} off this list" title="Take off this list" ${a('gone', x.id)}>${icon('x', 2.4)}</button></li>`;
     };
+    /** One answer and its jobs. What to skip stays folded, unless there is nothing better. */
+    const group = (k) => {
+      const list = of(k), [mood, name, about] = GROUPS[k]; if (!list.length) return '';
+      const fold = k === 'skip' && S.call === 'all' && !none, open = !fold || S.skips, most = none && S.call === 'all' && S.shown === 10 ? 5 : S.shown, head = `<i></i><b>${name}</b><em>${list.length}</em><span class="cut">${k === 'skip' && none ? 'The closest ones first' : about}</span>`;
+      return `<section class="card jg is-${mood}" data-k="group-${k}" aria-label="${name}">${fold ? `<button type="button" class="jg-h" aria-expanded="${!!open}" ${a('skips')}>${head}${icon('down1', 2.4)}</button>` : `<h2 class="jg-h">${head}</h2>`}${open ? `<ul>${list.slice(0, most).map(item).join('')}</ul>${list.length > most ? `<button type="button" class="tl jl-all" ${a('moreJobs')}>Show ${Math.min(20, list.length - most)} more</button>` : ''}` : ''}</section>`;
+    };
+    // Which filter turned away the most jobs the AI liked: the one thing worth changing.
+    const lost = all.filter((x) => x.call === 'skip' && x.ai.verdict !== 'skip'), by = {};
+    for (const x of lost) for (const y of x.m) (by[y[0]] ??= [0, y[2]])[0]++;
+    const [top, [times, limit] = []] = Object.entries(by).sort((x, y) => y[1][0] - x[1][0])[0] ?? [], jobsOf = (n) => `${n} job${n === 1 ? '' : 's'}`;
+    const empty = none && all.length && S.call === 'all', lead = empty ? '<b>Nothing to apply to here, so you save your Connects.</b> ' : '';
+    const stopped = `Your filters turned down ${jobsOf(lost.length)} the AI found worth a look${lead ? ':' : '.'}`, cause = `${esc(NAMES[top] ?? top)}${limit ? ` (${esc(limit)})` : ''} stopped ${times === lost.length ? (times === 1 ? 'it' : 'all of them') : `${times} of them`}.`;
+    const tip = lost.length || empty ? `<div class="card tip"><span class="tile">${icon(lost.length ? 'bell' : 'search')}</span><p class="grow">${lead}${!lost.length ? 'Try the next page, or search for the work you want.' : lead ? `${stopped} ${cause}` : `<b>${stopped}</b> ${cause}`}</p>${lost.length ? `<button type="button" class="btn g s" ${a('go', 'alerts')}>Change filters</button>` : ''}</div>` : '';
+    const shown = S.call === 'all' ? ['apply', 'maybe', 'skip'] : [S.call], lists = shown.map(group).join('');
     return page(...head, `<section class="card tool" aria-label="Which jobs to show"><h2>Jobs<span>${all.length}</span></h2>
-        ${seg('call', [['all', 'All'], ['apply', `Apply ${of('apply')}`], ['maybe', `Maybe ${of('maybe')}`], ['skip', `Skip ${of('skip')}`]], S.call, 'Which answer')}
+        ${seg('call', [['all', 'All'], ...Object.entries(GROUPS).map(([k, g]) => [k, `${g[1]} ${of(k).length}`])], S.call, 'Which answer')}
         <div class="near"><span>From</span>${seg('when', [['1', 'Today'], ['7', '7 days'], ['30', '30 days']], S.when, 'How far back')}</div><div class="near"><span>Sort</span>${seg('sort', [['best', 'Best'], ['new', 'Newest']], S.sort, 'Sort by')}</div>
         <p>Last check ${since(last)}</p></section>
-      <section class="card jl" aria-label="Jobs for you">${rows.length ? `<ul>${rows.slice(0, S.shown).map(item).join('')}</ul>${rows.length > S.shown ? `<button type="button" class="tl jl-all" ${a('moreJobs')}>Show ${Math.min(20, rows.length - S.shown)} more</button>` : ''}` : `<ul><li class="none">${S.call === 'apply' ? 'Nothing to apply to here yet. Check a new page, or loosen a filter in Alerts.' : 'No jobs here. Try another answer or a longer time.'}</li></ul>`}</section>
-      <footer class="end"><p>The AI judges the work. Your filters in <button type="button" class="tl" ${a('go', 'alerts')}>Alerts</button> have the last word. Jobs stay here for 30 days, only in this browser.</p></footer>`, go);
+      <div class="jobs">${tip}${lists || `<div class="card jg"><p class="jg-0">${S.call === 'apply' ? 'Nothing to apply to yet. Check a new page, or change a filter in Alerts.' : 'No jobs here. Try another answer or a longer time.'}</p></div>`}</div>
+      <footer class="end"><p>The AI reads each post, then your filters in <button type="button" class="tl" ${a('go', 'alerts')}>Alerts</button> decide. The Match limit is not used here. Jobs stay for 30 days, only in this browser.</p></footer>`, go);
   };
 
   V.alerts = () => {
@@ -327,7 +343,7 @@
     region: (g) => { const all = Snag.REGIONS[g], left = P().away.filter((c) => !all.includes(c)); P().away = all.every((c) => P().away.includes(c)) ? left : [...left, ...all]; keep(); },
     not: (id, k) => { const no = P().not[k], next = no.includes(id) ? no.filter((x) => x !== id) : [...no, id]; if (next.length === Snag.CHOICES.find((c) => c[0] === k)[2].length) return toast('Keep at least one.'); P().not[k] = next; keep(); },
     slack: (n) => { P().slack = +n; keep(); },
-    feedOpen: () => { window.open('https://www.upwork.com/nx/find-work/', '_blank'); }, openJob: (url) => { window.open(url, '_blank'); }, call: (k) => { S.call = k; S.shown = 10; }, when: (d) => { S.when = d; S.shown = 10; }, sort: (k) => { S.sort = k; }, moreJobs: () => { S.shown += 20; },
+    feedOpen: () => { window.open('https://www.upwork.com/nx/find-work/', '_blank'); }, openJob: (url) => { window.open(url, '_blank'); }, call: (k) => { S.call = k; S.shown = 10; }, when: (d) => { S.when = d; S.shown = 10; }, sort: (k) => { S.sort = k; }, moreJobs: () => { S.shown += 20; }, skips: () => { S.skips = !S.skips; },
     gone: async (id) => { for (const x of D.found) if (x.id === id && x.for === profile().id) x.gone = true; await Snag.save('found'); },
     see: (id) => { window.open(D.work[id]?.job?.url ?? `https://www.upwork.com/jobs/${id}`, '_blank'); }, jobs: () => { window.open('https://www.upwork.com/nx/find-work/', '_blank'); }, unword: (w, k) => { P()[k] = P()[k].filter((x) => x !== w); keep(); },
     section: (id) => { S.section = id; }, done: async (id) => { const { done } = saved(); done[id] = !done[id]; S.section = id; await Snag.save('audits'); }, pdf: () => window.print(),

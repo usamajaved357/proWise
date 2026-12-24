@@ -87,7 +87,7 @@
       <div class="pf nt-f"><button type="button" class="tl" ${a('rules')}>Read the rules${icon('out')}</button><span class="grow"></span><button type="button" class="quiet" ${a('close')}>Not now</button><button type="button" class="btn p" ${a('agree')}>I understand</button></div>`;
 
   const CALLS = { apply: ['ok', 'Apply'], maybe: ['warn', 'Maybe'], skip: ['bad', 'Skip'] };
-  const picks = () => { const p = Snag.profile(), ids = new Set(S.feed.jobs.map((j) => j.id)); return D.found.filter((x) => ids.has(x.id) && x.for === p?.id).map((x) => Snag.pick(x, D.prefs, p)).sort((x, y) => y.values.score - x.values.score); };
+  const picks = () => { const p = Snag.profile(), ids = new Set(S.feed.jobs.map((j) => j.id)); return D.found.filter((x) => ids.has(x.id) && x.for === p?.id).map((x) => Snag.pick(x, D.prefs, p)).sort(Snag.bestFirst); };
   /** The jobs on the page that is open: how many are new, and the answers. */
   function feedStep() {
     const { jobs, fresh } = S.feed, seen = picks(), n = Math.min(fresh.length, 30), good = seen.filter((x) => x.call === 'apply').length;
