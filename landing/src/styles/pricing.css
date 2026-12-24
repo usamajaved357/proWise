@@ -26,6 +26,11 @@
 .bx .plan .btn { align-self: stretch; height: 46px; margin: 20px 24px 22px; font-size: 15.5px; }
 .bx .plan.pro .btn { margin-bottom: 36px; }
 .bx .plans-note { text-align: center; margin-top: 27px; font-size: 14.5px; font-weight: 500; color: var(--ink3); }
+.bx .plans-note b { font-weight: 600; color: var(--ink); }
+.bx .plans-msg { width: fit-content; max-width: 100%; margin: 18px auto 0; }
+.bx .plan .plans-msg { width: auto; margin: -10px 24px 22px; text-align: center; }
+.bx .who-card .plans-msg { width: auto; margin: 0 24px 22px; }
+.bx .plan .btn:disabled { opacity: .6; cursor: progress; }
 /* the allowance bars fill once, the first time they are seen (home.js) */
 .bx .plans.wait .meter i { transform: translateX(-101%); }
 .bx .plans.play .meter i { animation: vcFill calc(0.8 * var(--T)) var(--ease) backwards; }

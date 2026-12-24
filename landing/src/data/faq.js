@@ -18,10 +18,10 @@ export const FAQ = [
   },
   {
     q: "Can I cancel anytime?",
-    a: "Yes, all plans are month-to-month with no contract. Cancel from your billing page whenever you like and you'll keep access until the end of your current cycle."
+    a: "Yes, all plans are month-to-month with no contract. Cancel from your account page whenever you like and you'll keep access until the end of your current cycle."
   },
   {
-    q: "Do unused cover letters roll over?",
-    a: "No, each plan's monthly allowance resets on your billing date. Upgrade anytime if you're consistently running out before the cycle ends."
+    q: "How do credits work?",
+    a: "A cover letter or a job audit uses 1 credit, and a profile audit uses 10. Your plan's credits refill every month and don't roll over. Extra credits you buy never expire."
   },
 ];

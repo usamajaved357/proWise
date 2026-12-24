@@ -2,7 +2,10 @@
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { secureHeaders } from 'hono/secure-headers';
-import { getAuth, googleReady, type Auth } from './auth';
+import { COSTS } from '../../landing/src/data/plans.js';
+import { getAuth, googleReady, trustedOrigins, type Auth } from './auth';
+import { PaymentsOff, billingOf, catchUp, checkoutUrl, handleWebhook, isItem, paymentsReady, portalUrl, sync } from './billing';
+import { balance, history } from './credits';
 import type { Env } from './env';
 
 type Session = NonNullable<Awaited<ReturnType<Auth['api']['getSession']>>>;
@@ -13,6 +16,18 @@ export const signedIn = createMiddleware<App>(async (c, next) => {
   const session = await getAuth(c.env).api.getSession({ headers: c.req.raw.headers });
   if (!session) return c.json({ error: 'Please sign in.', code: 'SIGN_IN' }, 401);
   c.set('user', session.user);
+  await next();
+});
+
+/** Anything that changes something must come from our own site or extension, not from a page somebody else made. */
+const fromUs = createMiddleware<App>(async (c, next) => {
+  if (!trustedOrigins(c.env).includes(c.req.header('origin') ?? '')) return c.json({ error: 'Not allowed.' }, 403);
+  await next();
+});
+
+const notTooOften = createMiddleware<App>(async (c, next) => {
+  const { success } = await c.env.BILLING_LIMIT.limit({ key: c.get('user').id });
+  if (!success) return c.json({ error: 'Too many tries.' }, 429);
   await next();
 });
 
@@ -32,8 +47,32 @@ app.get('/api/me', signedIn, (c) => {
   return c.json({ user: { id, name, email, emailVerified, image, createdAt } });
 });
 
+// Plan and credits
+app.get('/api/billing', signedIn, async (c) => {
+  const user = c.get('user');
+  const [credits, billing, entries] = [await balance(c.env, user), await billingOf(c.env, user.id), await history(c.env, user.id)];
+  const { plan = null, status = null, periodEnd = null, endsAt = null, nextPlan = null } = billing ?? {};
+  return c.json({ ready: paymentsReady(c.env), plan, status, periodEnd, endsAt, nextPlan, credits, history: entries, costs: COSTS });
+});
+app.post('/api/billing/checkout', signedIn, fromUs, notTooOften, async (c) => {
+  const { item } = await c.req.json<{ item?: unknown }>().catch(() => ({ item: undefined }));
+  if (!isItem(item)) return c.json({ error: 'Unknown plan.' }, 400);
+  return c.json({ url: await checkoutUrl(c.env, c.get('user'), item) });
+});
+app.post('/api/billing/portal', signedIn, fromUs, notTooOften, async (c) => c.json({ url: await portalUrl(c.env, c.get('user')) }));
+// Back from Stripe: read the result now instead of waiting for its message.
+app.post('/api/billing/refresh', signedIn, fromUs, notTooOften, async (c) => {
+  await sync(c.env, c.get('user').id);
+  return c.json({ ok: true });
+});
+app.post('/api/stripe/webhook', async (c) => {
+  const result = await handleWebhook(c.env, await c.req.text(), c.req.header('stripe-signature'));
+  return result === 'ok' ? c.json({ ok: true }) : c.json({ error: 'Bad signature.' }, 400);
+});
+
 app.notFound((c) => c.json({ error: 'Not found.' }, 404));
 app.onError((error, c) => {
+  if (error instanceof PaymentsOff) return c.json({ error: "Payments aren't set up yet.", code: 'PAYMENTS_OFF' }, 503);
   console.error(error);
   return c.json({ error: 'Something went wrong. Please try again.' }, 500);
 });
@@ -50,5 +89,8 @@ export async function cleanUp(db: D1Database, now = new Date()): Promise<void> {
 
 export default {
   fetch: app.fetch,
-  scheduled: (_event, env) => cleanUp(env.DB)
+  scheduled: async (_event, env) => {
+    await cleanUp(env.DB);
+    await catchUp(env);
+  }
 } satisfies ExportedHandler<Env>;

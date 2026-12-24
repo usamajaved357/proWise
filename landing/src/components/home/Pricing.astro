@@ -1,6 +1,6 @@
 ---
 // The three plans. Names, prices and features come from data/plans.js.
-import { PLANS, MAX_LETTERS } from '../../data/plans.js';
+import { COSTS, MAX_CREDITS, PACK, PLANS } from '../../data/plans.js';
 ---
 <section class="pricing" id="pricing" aria-labelledby="pricing-h">
   <div class="wrap">
@@ -16,18 +16,19 @@ import { PLANS, MAX_LETTERS } from '../../data/plans.js';
             <div class="price">${plan.price}<small> /mo</small></div>
           </div>
           <div class="pl-quota">
-            <p><b data-count={plan.letters}>{plan.letters}</b> AI-written cover letters / month</p>
-            <div class="meter" aria-hidden="true"><i style={`width: ${+((plan.letters / MAX_LETTERS) * 100).toFixed(2)}%`}></i></div>
-            <span>1 free revision each</span>
+            <p><b data-count={plan.credits}>{plan.credits.toLocaleString('en')}</b> credits / month</p>
+            <div class="meter" aria-hidden="true"><i style={`width: ${+((plan.credits / MAX_CREDITS) * 100).toFixed(2)}%`}></i></div>
+            <span>{plan.uses}</span>
           </div>
           <ul>
             {plan.features.map((text) => <li><svg aria-hidden="true"><use href="#i-s-ok"></use></svg>{text}</li>)}
             {plan.missing.map((text) => <li class="no"><svg aria-hidden="true"><use href="#i-x"></use></svg><span><span class="sr-only">Not included: </span>{text}</span></li>)}
           </ul>
-          <button class={`btn ${plan.popular ? 'btn-primary' : 'btn-ghost'}`} data-checkout={plan.id}>Get {plan.name}</button>
+          <button class={`btn ${plan.popular ? 'btn-primary' : 'btn-ghost'}`} data-buy={plan.id}>Get {plan.name}</button>
         </div>
       ))}
     </div>
-    <p class="plans-note">Cancel anytime · Instant activation</p>
+    <p class="plans-note"><b>{COSTS.letter} credit</b> writes a letter or audits a job. A profile audit uses {COSTS.profile}. Need more? Add {PACK.credits} for ${PACK.price}, they never expire.</p>
+    <p class="au-msg plans-msg" id="plans-msg" role="alert" hidden></p>
   </div>
 </section>

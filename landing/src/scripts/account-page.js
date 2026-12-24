@@ -1,5 +1,7 @@
 // The account page.
+import { showBilling } from './account-billing.js';
 import { api, onSubmit, say } from './api.js';
+import { signedIn } from './signed-in.js';
 
 const $ = (id) => document.getElementById(id);
 const notice = $('ap-notice');
@@ -77,28 +79,37 @@ onSubmit('set-password', async (_, form, box) => {
 
 onSubmit('delete', async ({ confirm }) => {
   await api('/auth/delete-user', confirm ? { password: confirm } : {});
+  signedIn(false);
   location.replace('/sign-in.html?done=deleted');
 });
 const deleting = document.querySelector('[data-form="delete"]');
 $('delete-start').addEventListener('click', () => { deleting.hidden = false; $('delete-start').hidden = true; deleting.querySelector('input, button').focus(); });
 $('delete-cancel').addEventListener('click', () => { deleting.reset(); deleting.hidden = true; $('delete-start').hidden = false; $('delete-start').focus(); });
 
-$('sign-out').addEventListener('click', () => attempt(async () => { await api('/auth/sign-out', {}); location.assign('/sign-in.html'); }));
+$('sign-out').addEventListener('click', () => attempt(async () => { await api('/auth/sign-out', {}); signedIn(false); location.assign('/sign-in.html'); }));
 $('sign-out-others').addEventListener('click', () => attempt(async () => { await api('/auth/revoke-other-sessions', {}); await showSessions(); say(notice, 'Signed out everywhere else.', 'ok'); }));
 
 (async () => {
   try {
     ({ user } = await api('/me'));
   } catch (error) {
-    if (error.status === 401) return location.replace(query.has('error') ? '/sign-in.html?error=link' : '/sign-in.html');
+    if (error.status === 401) {
+      signedIn(false);
+      const next = new URLSearchParams();
+      if (query.has('error')) next.set('error', 'link');
+      if (query.has('buy')) next.set('buy', query.get('buy'));
+      return location.replace(`/sign-in.html${next.size ? `?${next}` : ''}`);
+    }
     $('ap-email').textContent = '';
     return say(notice, error.message);
   }
   show();
+  signedIn(true);
   $('ap-body').hidden = false;
   $('account').ariaBusy = 'false';
   if (query.has('error')) say(notice, 'That link has expired or was already used.');
   if (location.search) history.replaceState(null, '', location.pathname);
+  attempt(() => showBilling(query));
   await attempt(async () => {
     const ways = await api('/auth/list-accounts');
     const hasPassword = ways.some((w) => w.providerId === 'credential');

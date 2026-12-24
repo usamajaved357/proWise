@@ -5,6 +5,7 @@ import Account from '../layouts/Account.astro';
 ---
 <Account title="Sign in" heading="Welcome back">
   <p class="au-sub">New here? <a href="/sign-up.html">Create an account</a></p>
+  <p class="au-chosen" data-chosen hidden><svg aria-hidden="true"><use href="#i-s-ok"></use></svg><span><b></b><small>You pay on the next step. Cancel anytime.</small></span></p>
   <GoogleButton />
   <form data-form="sign-in">
     <p class="au-msg" role="alert" hidden></p>

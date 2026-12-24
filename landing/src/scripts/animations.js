@@ -42,6 +42,7 @@ function startAnimations() {
     function number(p) {
       each(counts, function (b) {
         var goal = b.getAttribute('data-count'), text = (parseFloat(goal) * p).toFixed((goal.split('.')[1] || '').length);
+        if (parseFloat(goal) >= 1000) text = Number(text).toLocaleString('en'); // 1,500
         if (b.textContent !== text) b.textContent = text;
       });
     }

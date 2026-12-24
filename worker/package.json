@@ -8,13 +8,15 @@
   "scripts": {
     "dev": "node -e \"const f=require('fs');f.existsSync('.dev.vars')||f.copyFileSync('.dev.vars.example','.dev.vars')\" && npm run db && wrangler dev",
     "db": "wrangler d1 migrations apply DB --local",
+    "stripe": "node --env-file=.dev.vars scripts/stripe-setup.mjs",
     "check": "tsc --noEmit",
     "test": "vitest run",
     "types": "wrangler types"
   },
   "dependencies": {
     "better-auth": "^1.7.32",
-    "hono": "^5.0.5"
+    "hono": "^5.0.5",
+    "stripe": "^23.4.0"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",

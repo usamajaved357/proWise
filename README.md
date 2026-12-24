@@ -4,8 +4,9 @@ One repo, three parts:
 
 ```
 propwise/
-├── worker/          ← NEW server on Cloudflare: accounts now, credits and AI later (replaces server/)
-│   ├── src/         ← index.ts (addresses), auth.ts (accounts), email.ts
+├── worker/          ← NEW server on Cloudflare: accounts, credits and payments; AI later (replaces server/)
+│   ├── src/         ← index.ts (addresses), auth.ts (accounts), billing.ts (Stripe), credits.ts, email.ts
+│   ├── scripts/     ← stripe-setup.mjs: creates the plans in Stripe
 │   ├── migrations/  ← Database tables
 │   └── test/        ← npm test
 ├── server/          ← Node.js backend (deploy to Render)
@@ -31,7 +32,7 @@ propwise/
 ## Deploy
 
 **Server** → Render.com (connect this repo, root dir: `server`)
-**Landing** → Netlify (builds `landing/` with `npm run build`; the PADDLE_* variables are set in Netlify)
+**Landing** → Netlify (builds `landing/` with `npm run build`). The pricing and account pages need `worker/`, so keep this off `main` until it is live on Cloudflare
 **Extension** → Load unpacked from `extension/` folder in Chrome
 
 ## Run the website on this computer
@@ -50,6 +51,14 @@ cd worker
 npm install      # first time only
 npm run dev      # http://localhost:8787
 ```
+
+### Payments (Stripe)
+
+Prices and credits are set in `landing/src/data/plans.js`, for the site and the server.
+
+1. In a Stripe **test** account, copy the secret key into `worker/.dev.vars` (`STRIPE_SECRET_KEY=`).
+2. `cd worker && npm run stripe` creates the plans, the extra credits and the billing page in Stripe. Run it again after changing a price.
+3. Pay with card `4242 4242 4242 4242`, any future date and any code.
 
 ## Environment variables (Render)
 

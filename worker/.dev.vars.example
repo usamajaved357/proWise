@@ -5,3 +5,10 @@ EMAIL_MODE=log
 BETTER_AUTH_SECRET=only-for-this-computer-change-me-0123456789
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+# Stripe, TEST keys only on this computer: https://dashboard.stripe.com/test/apikeys
+# Add the key, then run "npm run stripe" once to create the plans in Stripe.
+STRIPE_SECRET_KEY=
+# Only needed to receive Stripe's messages here: stripe listen --forward-to localhost:8787/api/stripe/webhook
+STRIPE_WEBHOOK_SECRET=
+# "on" once Managed Payments is active: https://dashboard.stripe.com/test/settings/managed-payments
+STRIPE_MANAGED_PAYMENTS=off

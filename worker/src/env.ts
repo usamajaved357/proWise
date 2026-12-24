@@ -11,4 +11,10 @@ export interface Env {
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET?: string;
   BETTER_AUTH_SECRET: string;
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  /** "on": Stripe is the seller and handles sales tax. Needs switching on in Stripe first. */
+  STRIPE_MANAGED_PAYMENTS: string;
+  /** Slows down anyone hammering the payment buttons. */
+  BILLING_LIMIT: RateLimit;
 }
