@@ -82,9 +82,9 @@
   /** Shown once, before anything is read. Plain words, so nobody is surprised later. */
   const notice = () => `<div class="pb"><div class="nt"><div class="h3">Before Snag reads a page</div><ul>
       <li><span class="tile">${icon('bolt')}</span><div><b>It works when you press it</b>It never searches, refreshes or applies alone.</div></li>
-      <li><span class="tile">${icon('pen')}</span><div><b>You stay in charge</b>You read every letter and send it yourself.</div></li></ul>
-      <div class="nt-w">${ic('warn')}<div><b>Upwork is strict about extensions</b>Its rules cover any tool that reads its pages, and it has restricted some accounts. Using Snag is your choice. <button type="button" ${a('rules')}>Read the rules${icon('out')}</button></div></div></div></div>
-      <div class="pf"><button type="button" class="btn p" ${a('agree')}>I understand</button><button type="button" class="btn g" ${a('close')}>Not now</button></div>`;
+      <li><span class="tile">${icon('pen')}</span><div><b>You stay in charge</b>You read every letter and send it yourself.</div></li>
+      <li><span class="tile care">${icon('shield')}</span><div><b>Upwork is strict about extensions</b>Its rules cover any tool that reads its pages, and it has restricted some accounts. Using Snag is your choice.</div></li></ul></div></div>
+      <div class="pf nt-f"><button type="button" class="tl" ${a('rules')}>Read the rules${icon('out')}</button><span class="grow"></span><button type="button" class="quiet" ${a('close')}>Not now</button><button type="button" class="btn p" ${a('agree')}>I understand</button></div>`;
 
   const CALLS = { apply: ['ok', 'Apply'], maybe: ['warn', 'Maybe'], skip: ['bad', 'Skip'] };
   const picks = () => { const p = Snag.profile(), ids = new Set(S.feed.jobs.map((j) => j.id)); return D.found.filter((x) => ids.has(x.id) && x.for === p?.id).map((x) => Snag.pick(x, D.prefs, p)).sort((x, y) => y.values.score - x.values.score); };
@@ -113,13 +113,15 @@
       <div data-k="${S.ask ? 'ask' : p ? (S.problem ? 'problem' : long ? S.busy : feed ? 'feed' : S.step) : 'start'}" style="display:contents">${body}</div></div>`;
   }
 
-  /** The small button in the corner: shaped like the credits badge, with a light that runs around its edge. */
-  const fab = (text, mark, busy) => `<button type="button" class="sn ${dark()} fab ${D.prefs.side === 'Left' ? 'left' : ''} ${busy ? 'go' : ''}" ${a('open')}>${logo(24)}<span>${text}</span><i>${icon(mark, 2.4)}</i></button>`;
-  const button = () => (S.reading ? fab('Reading...', 'sync', true) : S.kind === 'feed' ? fab('Check these jobs', 'spark') : S.kind === 'job' && !S.job ? fab('Check this job', 'spark') : S.job && !S.unknown && Snag.profile() ? fab(`<b>${score()}%</b> match`, 'arrow') : fab('Snag AI', 'arrow'));
+  /** Our logo as a round coin, like the one in the credits badge. */
+  const orb = '<svg class="orb" viewBox="0 0 64 64" aria-hidden="true"><path d="M36.480 14.950A18.720 18.720 0 1 0 49.050 27.520A9.570 9.570 0 0 1 43.400 28.130A10.300 10.300 0 1 1 35.870 20.600A9.570 9.570 0 0 1 36.480 14.950Z"/><circle cx="45.260" cy="18.740" r="6.340"/></svg>';
+  /** The small button in the corner: the credits badge, with our logo as its coin. */
+  const fab = (text, busy) => `<button type="button" class="sn ${dark()} fab ${D.prefs.side === 'Left' ? 'left' : ''} ${busy ? 'go' : ''}" ${a('open')}>${orb}<span>${text}</span></button>`;
+  const button = () => (S.reading ? fab('Reading...', true) : S.kind === 'feed' ? fab('Check jobs') : S.kind === 'job' && !S.job ? fab('Check job') : S.job && !S.unknown && Snag.profile() ? fab(`<b>${score()}%</b> match`) : fab('Snag AI'));
 
   function profileCard() {
     const s = S.saving, side = D.prefs.side === 'Left' ? 'left:24px' : 'right:24px', p = s?.profile, missing = p?.pieces.filter((x) => !x.url) ?? [];
-    if (S.closed) return S.saved ? fab('Sync my profile', 'sync') : fab('Save my profile', 'down');
+    if (S.closed) return S.saved ? fab('Sync my profile') : fab('Save my profile');
     const body = S.busy ? working() : s?.failed ? `<div class="sec"><div class="h3" style="font-size:19px">We couldn't read this page.</div><p class="mut" style="margin:4px 0 16px">Wait until your whole profile is showing, then try again. What you saved before is still there.</p><button type="button" class="btn p" style="width:100%" ${a('saveProfile')}>${icon('redo')}Try again</button></div>`
       : p ? `<div class="sec"><div class="h3" style="font-size:19px;margin-bottom:8px">${s.again ? 'Profile synced.' : 'Profile saved.'}</div><ul class="why"><li>${ic('ok')}${esc([p.raw.title || p.raw.summary ? 'Title' : '', Snag.rateOf(p.raw) ? 'rate' : '', `${(p.raw.skillsArr ?? p.raw.skills ?? []).length} skills`].filter(Boolean).join(', '))}</li><li>${ic(p.pieces.length ? 'ok' : 'warn')}${p.total > p.pieces.length ? `${p.pieces.length} of your ${p.total}` : p.pieces.length} portfolio project${p.pieces.length === 1 && !(p.total > 1) ? '' : 's'}</li>${p.total > p.pieces.length ? `<li>${ic('warn')}<div>To add the rest, open the next page of your portfolio on Upwork, then press Add more.</div></li>` : ''}${missing.length ? `<li>${ic('warn')}${missing.length} without a link</li>` : ''}</ul>${p.total > p.pieces.length ? `<button type="button" class="btn p" style="width:100%;margin-top:12px" ${a('saveProfile')}>${icon('plus')}Add more</button>` : ''}<div class="row" style="margin-top:${p.total > p.pieces.length ? 8 : 12}px"><button type="button" class="btn ${p.total > p.pieces.length ? 'g' : 'p'} grow" ${a('dash', 'profile')}>${missing.length ? `${icon('link')}Add the links` : 'Open dashboard'}</button><button type="button" class="btn g grow" ${a('dash', 'audits')}>${icon('gauge')}Audit it</button></div></div>`
       : `<div class="sec"><div class="h3" style="font-size:19px">${S.saved ? 'Sync your profile?' : 'Is this your profile?'}</div><p class="mut" style="margin:4px 0 16px">${S.saved ? 'Do this after you change something on Upwork. Your links and choices stay.' : 'Snag AI reads this page once, and only when you press the button. It writes every letter from it.'}</p><button type="button" class="btn p" style="width:100%" ${a('saveProfile')}>${S.saved ? `${icon('sync')}Sync now` : `${icon('down')}Save my profile`}</button></div>`;
