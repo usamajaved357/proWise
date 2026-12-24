@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Snag AI server: accounts today; credits, payments and the AI features follow.
+  "name": "snagai",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "dev": { "port": 8787 },
+  "observability": { "enabled": true },
+  // The database. "wrangler d1 create snagai" gives the real id; local work ignores it.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "snagai", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "send_email": [{ "name": "EMAIL" }],
+  // Public settings. Secrets are never written here: see .dev.vars.example.
+  "vars": {
+    "SITE_URL": "https://snagai.pro",
+    "EMAIL_FROM": "noreply@snagai.pro",
+    "EMAIL_MODE": "send",
+    "EXTENSION_IDS": "ofkoamemnfkojlpbdbpdfpampppgodde",
+    "GOOGLE_CLIENT_ID": ""
+  }
+}

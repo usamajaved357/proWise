@@ -1,0 +1,25 @@
+{
+  "name": "snagai-worker",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "npm run db && wrangler dev",
+    "db": "wrangler d1 migrations apply DB --local",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "types": "wrangler types"
+  },
+  "dependencies": {
+    "better-auth": "^1.7.32",
+    "hono": "^5.0.5"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "typescript": "^7.1.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.177.0"
+  }
+}

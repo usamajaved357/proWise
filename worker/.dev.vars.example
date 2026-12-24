@@ -1,0 +1,7 @@
+# Copy to .dev.vars for work on this computer (npm run dev does it for you).
+# On Cloudflare, set the secrets with: npx wrangler secret put NAME
+SITE_URL=http://localhost:5500
+EMAIL_MODE=log
+BETTER_AUTH_SECRET=only-for-this-computer-change-me-0123456789
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
