@@ -117,6 +117,8 @@ Snag.pageData = {
         isContractToHire:   job.isContractToHire    || false,
         requiredConnects:   (jd.connects?.pricing?.price) || null,
         /** Which job this is, to notice when Upwork still holds the previous one. */
+        title:              job.title                      || null,
+        description:        job.description                || null,
         key:                job.ciphertext || jd.job?.ciphertext || null,
         payMin:             Number(job.extendedBudgetInfo?.hourlyBudgetMin) || null,
         payMax:             Number(job.extendedBudgetInfo?.hourlyBudgetMax) || null,
@@ -126,99 +128,72 @@ Snag.pageData = {
   
   },
 
-  /** The photo of the freelancer whose profile is open. */
-  photo: function () {
-    // 1. Vuex store — profileViewer holds the VIEWED freelancer's data
+  /**
+   * The freelancer whose profile is open: `raw` holds the facts Upwork's page keeps in full
+   * (on screen the overview and long reviews are cut short), `projects` every published
+   * portfolio project, `total` how many there should be, `spare` what the top of the page says. Null when it can't be read.
+   */
+  freelancer: async function () {
+    const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+    // Upwork moved to a newer framework in 2026; the last way in is for the version before that.
+    const find = () => { const el = document.getElementById('__nuxt'); return window.$nuxt?.$store ?? el?.__vue_app__?.config?.globalProperties?.$store ?? el?.__vue__?.$store; };
+    const viewer = () => find()?.state?.profileViewer, wanted = /~\w{6,}/.exec(location.pathname)?.[0];
+    const here = () => { const v = viewer()?.profile; return v?.profile && (!wanted || !v.identity?.ciphertext || v.identity.ciphertext === wanted) ? v : null; };
     try {
-      const store = document.getElementById('__nuxt').__vue__.$store;
-      const pv = store?.state?.profileViewer;
-      const url =
-        pv?.profile?.profilePhoto?.publicUrl ||
-        pv?.profile?.profilePhoto?.url ||
-        pv?.model?.portrait?.publicUrl ||
-        pv?.freelancerProfile?.profilePhoto?.publicUrl ||
-        pv?.profile?.portrait?.publicUrl;
-      if (url && url.startsWith('https://')) return url;
-    } catch(e) {}
+      for (let i = 0; i < 20 && !here(); i++) await nap(300);
+      const v = here();
+      if (!v) return null;
+      const p = v.profile, stats = v.stats ?? {}, state = viewer(), some = (list) => (Array.isArray(list) ? list.filter(Boolean) : []);
 
-    // 2. OG image — Upwork sets this to the viewed profile's photo
-    try {
-      const og = document.querySelector('meta[property="og:image"]');
-      if (og?.content?.startsWith('https://') && !/upwork-logo|placeholder/i.test(og.content)) {
-        return og.content;
-      }
-    } catch(e) {}
+      // ── Projects: Upwork loads them in pages, a second or two each. Drafts are private, so they are left alone.
+      const found = new Map(), shelf = () => viewer()?.portfolioV2 ?? {};
+      const take = () => { for (const x of some(shelf().publishedCurrentPageProjects)) if (x.uid && x.title) found.set(x.uid, x); };
+      const load = async (page) => {
+        try { await find().dispatch('profileViewer/fetchPortfolioV2Items', { page }); } catch { /* what is on the page already still counts */ }
+        for (let i = 0; i < 50 && shelf().isLoading; i++) await nap(120);
+        take();
+      };
+      take();
+      await load(1);
+      const total = () => shelf().publishedTotalProjects || stats.totalPortfolioItems || 0, size = shelf().publishedCurrentPageLimit || 3;
+      let page = 2;
+      for (; found.size < total() && page <= Math.min(40, Math.ceil(total() / size) + 1); page++) await load(page);
+      if (page > 2) await load(1); // leave the page as it was
+      const isLink = (u) => /^https?:\/\//.test(u ?? '');
+      const projects = [...found.values()].map((x) => ({
+        title: x.title.trim(), desc: (x.description ?? '').trim(), role: (x.role ?? '').trim(),
+        urls: [...new Set([x.projectUrl, ...some(x.attachments).map((f) => (isLink(f.originalAttachment) ? f.originalAttachment : f.type === 'embeddedLink' ? f.link : ''))].filter(isLink))],
+        skills: some(x.tags).map((t) => t.ontologySkill?.prefLabel || t.freeText || '').filter(Boolean)
+      }));
 
-    // 3. Target the profile content section specifically — skip nav header
-    try {
-      const sections = [
-        document.querySelector('[data-test="portrait"]'),
-        document.querySelector('[data-test="pib-portrait"]'),
-        document.querySelector('.fe-profile-header'),
-        document.querySelector('.pib-top'),
-        document.querySelector('main'),
-      ].filter(Boolean);
-      for (const section of sections) {
-        const imgs = section.querySelectorAll('img[src]');
-        for (const img of imgs) {
-          if (img.src.startsWith('https://') &&
-              !/placeholder|default|blank|logo|icon/i.test(img.src) &&
-              img.naturalWidth > 40) {
-            return img.src;
-          }
-        }
-      }
-    } catch(e) {}
-    return '';
-  
-  },
-
-  /** Every published portfolio project. Upwork loads them a few at a time. */
-  portfolio: async function () {
-    // Dispatch Vuex action to load all published portfolio projects
-    // page:1 triggers a fresh full fetch — returns all projects in one call
-    try {
-      const store = document.getElementById('__nuxt').__vue__.$store;
-      await store.dispatch('profileViewer/fetchPortfolioV2Items', { page: 1 });
-    } catch(e) {}
-
-    // Also load any additional pages (for profiles with many portfolios)
-    const collected = [];
-    const seen = new Set();
-    let page = 1;
-    const limit = 4;
-    while (true) {
-      try {
-        const store = document.getElementById('__nuxt').__vue__.$store;
-        const pv2   = store.state.profileViewer.portfolioV2;
-        const batch = pv2.publishedCurrentPageProjects || []; // drafts are private, so they are left alone
-        let addedNew = false;
-        batch.forEach(p => {
-          if (p && p.uid && !seen.has(p.uid)) { seen.add(p.uid); collected.push(p); addedNew = true; }
-        });
-        // If this page returned fewer than the limit, we've reached the end
-        if (!addedNew || (pv2.publishedCurrentPageProjects || []).length < limit) break;
-        // Load next page
-        page++;
-        if (page > 20) break; // safety cap
-        await store.dispatch('profileViewer/fetchPortfolioV2Items', { page });
-        await new Promise(r => setTimeout(r, 300));
-      } catch(e) { break; }
-    }
-
-    return collected.filter(p => p && p.title).map(p => {
-      const urls = [];
-      if (p.projectUrl && /^https?:\/\//.test(p.projectUrl)) urls.push(p.projectUrl);
-      (p.attachments || []).forEach(a => {
-        const u = (a.type === 'embeddedLink' && /^https?:\/\//.test(a.link)) ? a.link : null;
-        const o = /^https?:\/\//.test(a.originalAttachment || '') ? a.originalAttachment : null;
-        const url = o || u;
-        if (url && !urls.includes(url)) urls.push(url);
-      });
-      const skills = (p.tags || []).map(t => (t.ontologySkill && t.ontologySkill.prefLabel) || t.freeText || '').filter(Boolean);
-      return { title: p.title.trim(), desc: (p.description || '').trim(), role: (p.role || '').trim(), urls, skills, _autoRead: true };
-    });
-  
+      // ── Facts
+      const year = (d) => String(d ?? '').slice(0, 4), month = (d) => (d ? new Date(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
+      const done = state.workHistory?.assignmentsCompleted ?? {}, jobs = some(v.employmentHistory), certs = some(v.certificates).filter((x) => x.certificate?.name);
+      const reviews = some(done.pageItems).map((x) => x.feedback).filter((f) => f?.comment && f.commentIsPublic !== false).slice(0, 10);
+      const raw = {
+        name: p.shortName || p.name, title: p.title, bio: p.description,
+        country: [p.location?.city, p.location?.country].filter(Boolean).join(', '),
+        hourlyRate: state.isHideHourlyRate ? '' : stats.hourlyRate?.amount ? String(stats.hourlyRate.amount) : '',
+        skillsArr: some(p.skills).map((x) => x.prettyName || x.name).filter(Boolean),
+        completedJobs: done.totalItems, avgRating: stats.totalFeedback ? Number(stats.rating).toFixed(1) : '', reviewCount: stats.totalFeedback,
+        reviewsText: reviews.map((f) => `${Number(f.score).toFixed(1)}★ — "${f.comment.trim()}"`).join('\n'),
+        employmentSummary: jobs.map((x) => `${x.jobTitle} | ${x.companyName} (${month(x.startDate)} - ${month(x.endDate) || 'Present'})\n${x.description ?? ''}`.trim()).join('\n\n'), employmentCount: jobs.length,
+        otherExperience: some(v.otherExperiences).map((x) => `${x.subject}\n${x.description ?? ''}`.trim()).join('\n\n'),
+        certifications: certs.map((x) => `${x.certificate.name} (${x.certificate.provider ?? 'no provider'})`).join('\n'), certificationCount: certs.length,
+        education: some(v.education).map((x) => `${[x.degree, x.areaOfStudy, x.institutionName].filter(Boolean).join(', ')}${x.dateStarted ? ` (${year(x.dateStarted)}-${year(x.dateEnded)})` : ''}`).join(' | '),
+        languages: some(v.languages).map((x) => [x.language?.englishName, x.proficiencyLevel?.proficiencyTitle].filter(Boolean).join(': ')).join(', '),
+        availability: v.availability?.capacity?.name, idVerified: p.idv?.isVerified === true, hasVideoIntro: !!v.video
+      };
+      if (raw.hourlyRate) raw.rate = `$${raw.hourlyRate}/hr`;
+      // Only what is really there: a blank never replaces what was read from the screen.
+      for (const [k, x] of Object.entries(raw)) if (x === '' || x === undefined || x === null || x === false || x === 0 || (Array.isArray(x) && !x.length)) delete raw[k];
+      // Shown at the top of the profile; only needed when Upwork hasn't drawn that part yet.
+      const jss = p.hideJss ? null : stats.nSS100BwScore, badge = String(stats.topRatedPlusStatus ?? '').startsWith('top_rated') || stats.topRatedStatus === 'top_rated_plus' ? 'Top Rated Plus' : stats.topRatedStatus === 'top_rated' ? 'Top Rated' : '';
+      const earned = v.hideEarnings ? 0 : Number(stats.totalEarnings) || 0;
+      const spare = { jss: jss > 0 && jss <= 1 ? `${Math.round(jss * 100)}%` : '', tier: badge, jobs: stats.totalJobsWorked ? String(stats.totalJobsWorked) : '', earnings: earned >= 1000 ? `$${Math.floor(earned / 1000)}K+` : '' };
+      const photo = p.portrait?.portrait || document.querySelector('meta[property="og:image"]')?.content || '';
+      return { raw, spare, projects, total: Math.max(total(), projects.length), photo: isLink(photo) && !/upwork-logo|placeholder/i.test(photo) ? photo : '' };
+    } catch { return null; }
   },
 
   /** An agency: Upwork keeps it all in one place, except the work history. */
@@ -289,20 +264,25 @@ Snag.pageData = {
     // clientFocus comes back as enum strings like "LARGE_BUSINESS"
     const humanize = s => s.split('_').map(w => w[0] + w.slice(1).toLowerCase()).join(' ');
 
-    // Work history is NOT in the Vuex store at all — it's local $data on
-    // the Vue component that renders the "Work history" section, found
-    // via the heading text since there's no other reliable public hook.
+    // Work history is not in the store: the component that draws that section holds it.
     // Only the first page loaded by default (~10 closed + ~10 active) is
     // captured, same "sample of reviews" tradeoff the freelancer flow
     // already makes — closedTotal/activeTotal carry the true scale even
     // though item-level detail is a sample, not the full history.
     function readWorkHistory() {
       try {
-        const headingEl = Array.from(document.querySelectorAll('h1,h2,h3,h4'))
-          .find(el => el.children.length === 0 && /^work history$/i.test((el.textContent || '').trim()));
-        const section = headingEl && headingEl.closest('.air3-card-section');
-        const vm = section && section.__vue__;
-        const d = vm && vm.$data && vm.$data.data;
+        // Walk through the page's components until the one that holds the lists.
+        const app = document.getElementById('__nuxt').__vue_app__, queue = [app._container._vnode];
+        let d = null;
+        for (let i = 0; i < queue.length && i < 60_000 && !d; i++) {
+          const node = queue[i];
+          if (!node || typeof node !== 'object') continue;
+          const held = node.component && node.component.data && node.component.data.data;
+          if (held && held.closed && Array.isArray(held.closed.workHistoryList)) d = held;
+          if (node.component) queue.push(node.component.subTree);
+          if (Array.isArray(node.children)) queue.push(...node.children);
+          if (node.suspense) queue.push(node.suspense.activeBranch);
+        }
         if (!d) return { closedTotal: 0, activeTotal: 0, items: [] };
         const closed = (d.closed || {}).workHistoryList || [];
         const active = (d.active || {}).workHistoryList || [];

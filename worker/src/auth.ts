@@ -2,7 +2,7 @@
 // Better Auth serves everything under /api/auth.
 import { waitUntil } from 'cloudflare:workers';
 import { betterAuth } from 'better-auth';
-import { alreadyRegisteredEmail, changeEmailEmail, resetPasswordEmail, sendEmail, verifyEmail } from './email';
+import { alreadyRegisteredEmail, changeEmailEmail, finishAccountEmail, resetPasswordEmail, sendEmail, verifyEmail } from './email';
 import type { Env } from './env';
 
 const MINUTE = 60;
@@ -13,6 +13,14 @@ const DAY = 24 * HOUR;
 export function trustedOrigins(env: Env): string[] {
   const extensions = env.EXTENSION_IDS.split(',').map((id) => id.trim()).filter(Boolean);
   return [env.SITE_URL, ...extensions.map((id) => `chrome-extension://${id}`)];
+}
+
+/**
+ * Someone signed up before, never confirmed, and signs up again. The password they just typed can't
+ * be trusted yet (anyone can type an email address), so they choose it from a link in their inbox.
+ */
+async function finishAccount(env: Env, email: string): Promise<void> {
+  await getAuth(env).api.requestPasswordReset({ body: { email, redirectTo: '/reset-password.html?new=1' } });
 }
 
 function createAuth(env: Env) {
@@ -37,8 +45,10 @@ function createAuth(env: Env) {
       resetPasswordTokenExpiresIn: HOUR,
       revokeSessionsOnPasswordReset: true,
       // Emails go out after the reply, so its speed never shows whether an account exists.
-      sendResetPassword: async ({ user, url }) => later(sendEmail(env, user.email, resetPasswordEmail(url))),
-      onExistingUserSignUp: async ({ user }) => later(sendEmail(env, user.email, alreadyRegisteredEmail(env.SITE_URL)))
+      sendResetPassword: async ({ user, url }) => later(sendEmail(env, user.email, user.emailVerified ? resetPasswordEmail(url) : finishAccountEmail(url))),
+      onExistingUserSignUp: async ({ user }) => later(user.emailVerified ? sendEmail(env, user.email, alreadyRegisteredEmail(env.SITE_URL)) : finishAccount(env, user.email)),
+      // The link came from their inbox, so the address is theirs: that confirms it too.
+      onPasswordReset: async ({ user }) => { if (!user.emailVerified) await env.DB.prepare('update "user" set "emailVerified" = 1 where id = ?').bind(user.id).run(); }
     },
 
     emailVerification: {

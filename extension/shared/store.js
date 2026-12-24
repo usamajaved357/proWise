@@ -97,19 +97,19 @@
   Snag.jobForServer = ({ title, description, skills, budget, location, clientName, reviewText, jobStats }) => ({ title, description, skills, budget, location, clientName, reviewText, jobStats, timeline: jobStats?.engagementDuration ?? '' });
 
   /** Save what was read from Upwork, keeping the person's own links and choices. */
-  Snag.saveProfile = async ({ id, type, url, raw, projects, photo }) => {
+  Snag.saveProfile = async ({ id, type, url, raw, projects, total = null, photo }) => {
     const old = D.profiles.find((p) => p.id === id), key = (s) => s.trim().toLowerCase();
     const fresh = projects.map(({ title, name = title, url: link, urls = [], desc, description = desc, skills = [], role = '' }) => {
       const before = old?.pieces.find((x) => key(x.name) === key(name));
-      // A design file only proves design work, so a live link goes first.
-      const found = [link, ...urls].filter(Boolean).sort((a, b) => /figma\.com/i.test(a) - /figma\.com/i.test(b))[0] ?? '';
+      // A client wants to see it working: a live link first, then the code, then a design file.
+      const rank = (u) => (/figma\.com/i.test(u) ? 2 : /github\.com/i.test(u) ? 1 : 0), found = [link, ...urls].filter(Boolean).sort((a, b) => rank(a) - rank(b))[0] ?? '';
       return { name: name.trim(), about: (description ?? '').trim(), skills, role, url: before?.mine ? before.url : found || before?.url || '', mine: before?.mine ?? false, use: before?.use ?? 'Auto' };
     });
     const own = (old?.pieces ?? []).filter((x) => x.added && !fresh.some((f) => key(f.name) === key(x.name)));
-    const profile = { id, type, url, savedAt: Date.now(), photo: photo || old?.photo || '', raw, pieces: [...fresh, ...own], facts: old?.facts ?? { rate: true, jss: true, tier: true, earned: false, country: false }, fields: old?.fields ?? [] };
+    const profile = { id, type, url, savedAt: Date.now(), total, photo: photo || old?.photo || '', raw, pieces: [...fresh, ...own], facts: old?.facts ?? { rate: true, jss: true, tier: true, earned: false, country: false }, fields: old?.fields ?? [] };
     D.profiles = [...D.profiles.filter((p) => p.id !== id), profile];
     D.active ??= id;
-    if (D.pending?.id === id) D.pending = null;
+    if (D.pending?.id === id || (type === 'agency' && D.pending?.type === type)) D.pending = null;
     await Snag.save('profiles', 'active', 'pending');
     return profile;
   };

@@ -21,6 +21,14 @@ export const resetPasswordEmail = (url: string): Email => ({
   note: "The link works for 1 hour. If you didn't ask for this, ignore this email and your password stays the same."
 });
 
+export const finishAccountEmail = (url: string): Email => ({
+  subject: 'Finish your Snag AI account',
+  heading: 'One step left',
+  text: 'Choose a password and your Snag AI account is ready.',
+  button: { label: 'Choose a password', url },
+  note: "The link works for 1 hour. If you didn't create an account, you can ignore this email."
+});
+
 export const alreadyRegisteredEmail = (site: string): Email => ({
   subject: 'You already have a Snag AI account',
   heading: 'You already have an account',

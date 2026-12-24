@@ -42,7 +42,9 @@
   /** What the filters and the score look at, taken from the job and the saved profile. */
   Snag.values = (job, profile) => {
     const s = job.jobStats ?? {}, raw = profile?.raw ?? {}, mine = [...(raw.skillsArr ?? raw.skills ?? []), raw.title ?? raw.summary ?? ''].filter(Boolean), rate = rateOf(raw);
-    const wanted = job.skills ?? [], got = mine.length ? wanted.filter((k) => has(mine, k)) : [], avg = number(typeof s.clientAvgRate === 'object' ? s.clientAvgRate?.amount : s.clientAvgRate), hourly = s.jobType === 'hourly' || (!s.jobType && !!s.payMax), top = s.payMax || avg;
+    // Clients often tag a job badly, so a skill of yours that the title names counts too.
+    const listed = job.skills ?? [], named = [...(raw.skillsArr ?? raw.skills ?? [])].filter((k) => norm(job.title ?? '').includes(norm(k)) && !has(listed, k));
+    const wanted = [...listed, ...named], got = mine.length ? wanted.filter((k) => has(mine, k)) : [], avg = number(typeof s.clientAvgRate === 'object' ? s.clientAvgRate?.amount : s.clientAvgRate), hourly = s.jobType === 'hourly' || (!s.jobType && !!s.payMax), top = s.payMax || avg;
     const places = [...(s.reqCountries ?? []), ...(s.reqRegions ?? [])].map((p) => String(p?.name ?? p)), country = raw.country?.split(',').pop().trim() || raw.locations?.[0]?.country || '';
     const missing = [
       s.reqTalentType === 'Agency' && profile?.type !== 'agency' && 'an agency', s.reqTalentType === 'Independent' && profile?.type === 'agency' && 'a freelancer, not an agency',
@@ -51,7 +53,7 @@
       s.reqMinEarnings && number(raw.earnings ?? raw.totalEarnings) !== null && number(raw.earnings ?? raw.totalEarnings) < s.reqMinEarnings && `${money(s.reqMinEarnings)} earned`
     ].filter(Boolean);
     return {
-      label: s.proposalRangeLabel, prop: s.proposalCount ?? null, hire: s.clientHireRate ?? null, age: s.timePostedMinutes === null || s.timePostedMinutes === undefined ? null : s.timePostedMinutes / 60, rate: s.clientRating || null,
+      fresh: !!s.newClient, label: s.proposalRangeLabel, prop: s.proposalCount ?? null, hire: s.clientHireRate ?? null, age: s.timePostedMinutes === null || s.timePostedMinutes === undefined ? null : s.timePostedMinutes / 60, rate: s.clientRating || null,
       int: s.interviewingCount ?? null, spent: s.clientTotalSpent ? s.clientSpentNum : null, inv: s.invitesSent ?? null, skill: wanted.length && mine.length ? Math.round((got.length / wanted.length) * 100) : null,
       wage: hourly ? s.payMax || null : null, fixed: hourly ? null : s.budgetNum || null, gap: hourly && top && rate ? Math.max(0, Math.round((rate / top - 1) * 100)) : null, con: s.requiredConnects ?? null,
       pay: s.paymentVerified ?? null, open: s.hiredCount === null || s.hiredCount === undefined ? null : s.hiredCount < Math.max(1, s.numberOfPositions ?? 1),

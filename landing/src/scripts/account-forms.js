@@ -47,6 +47,10 @@ onSubmit('reset', async ({ password }) => {
 // What brought the visitor here
 const box = document.querySelector('.au-msg');
 const form = document.querySelector('[data-form]')?.dataset.form;
+if (form === 'reset' && query.has('new')) { // finishing an account that was never confirmed
+  document.querySelector('.au-form h1').textContent = 'Choose your password';
+  document.querySelector('.au-form .au-sub').textContent = 'One step left. Then your account is ready.';
+}
 if (form === 'reset' && !query.get('token')) {
   say(box, 'This link has expired or was already used. Ask for a new one.');
   document.querySelector('[data-form="reset"]').querySelectorAll('.au-field, .btn').forEach((el) => el.remove());

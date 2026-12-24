@@ -78,6 +78,34 @@ describe('trying to get into someone else\'s account', () => {
     expect((await new Browser().signIn('known@example.com', 'another password')).status).toBe(401);
   });
 
+  it('signing up again without having confirmed gives a link to finish, never the new password', async () => {
+    const first = await new Browser().signUp('twice@example.com', 'the first password');
+    const b = new Browser();
+    const again = await b.signUp('twice@example.com', 'the second password');
+    expect([again.status, Object.keys(again.data.user).sort()]).toEqual([first.status, Object.keys(first.data.user).sort()]);
+    const landed = await b.go((await email('twice@example.com', /Finish your/)).url);
+    expect(inbox.some((m) => m.to === 'twice@example.com' && /already have/.test(m.subject))).toBe(false);
+    const target = new URL(landed.headers.get('location')!, SITE);
+    expect([target.pathname, target.searchParams.get('new')]).toEqual(['/reset-password.html', '1']);
+    // Until the link is used, neither password opens anything.
+    expect((await b.signIn('twice@example.com', 'the first password')).status).toBe(403);
+    expect((await b.signIn('twice@example.com', 'the second password')).status).toBe(401);
+    expect((await b.go('/api/auth/reset-password', { newPassword: 'chosen from my inbox', token: target.searchParams.get('token') })).status).toBe(200);
+    expect((await b.signIn('twice@example.com', 'the first password')).status).toBe(401);
+    expect((await b.signIn('twice@example.com', 'chosen from my inbox')).status).toBe(200);
+    expect((await b.me()).data.user).toMatchObject({ email: 'twice@example.com', emailVerified: true });
+  });
+
+  it('"forgot password" finishes an account that was never confirmed', async () => {
+    const b = new Browser();
+    await b.signUp('forgot@example.com');
+    await b.go('/api/auth/request-password-reset', { email: 'forgot@example.com', redirectTo: '/reset-password.html' });
+    const landed = await b.go((await email('forgot@example.com', /Finish your/)).url);
+    const token = new URL(landed.headers.get('location')!, SITE).searchParams.get('token');
+    expect((await b.go('/api/auth/reset-password', { newPassword: 'a brand new one', token })).status).toBe(200);
+    expect((await b.signIn('forgot@example.com', 'a brand new one')).status).toBe(200);
+  });
+
   it('wrong password and unknown email look the same', async () => {
     await member('same@example.com');
     const wrong = await new Browser().signIn('same@example.com', 'not the password');

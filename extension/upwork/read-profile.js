@@ -3,7 +3,8 @@ Snag.readProfile = (() => {
   // ── Name ─────────────────────────────────────────────────────────────────────
   function readName() {
     const m = document.title.match(/^(.+?)\s*\|\s*Upwork/i);
-    if (m && m[1].trim().length > 1 && m[1].trim().length < 80) return m[1].trim();
+    const name = m?.[1].split(/\s+[-–|]\s+/)[0].trim(); // "Ann L. - Her title | Upwork"
+    if (name?.length > 1 && name.length < 80) return name;
     for (const sel of ['[data-test="pib-name"]','[data-test="freelancer-name"]','h2[class*="name"]']) {
       try { const el = document.querySelector(sel); if (el) { const t = el.innerText.trim().split('\n')[0]; if (t.length > 1 && t.length < 80) return t; } } catch(e) {}
     }
@@ -291,11 +292,11 @@ Snag.readProfile = (() => {
         }
         return readBio(pt);
     })();
-    const projects = await chrome.runtime.sendMessage({ type: 'page', what: 'portfolio' }) || [];
-    const photo = await chrome.runtime.sendMessage({ type: 'page', what: 'photo' }) || '';
+    // What Upwork's own page data has is complete, so it goes over what was read from the screen.
+    const more = await chrome.runtime.sendMessage({ type: 'page', what: 'freelancer' });
     const skillsArr = readSkills();
-    return {
-      projects, photo,
+    const read = {
+      projects: more?.projects ?? [], total: more?.total ?? null, photo: more?.photo ?? '',
       raw: {
         name: readName(), title: readTitle(pt, rateM), bio: fullBio || readBio(pt),
         country: locM ? locM[1].trim().split('\n').pop().trim() : '',
@@ -309,8 +310,11 @@ Snag.readProfile = (() => {
         certifications: certs.join('\n'), certificationCount: certs.length,
         employmentSummary: empSummary || readEmployment(pt).join('\n'), employmentCount: empCount, otherExperience,
         education: education || readEducation(pt).join(' | '), languages, responseTime: respTime, availability,
-        hasVideoIntro, idVerified, githubLinked, stackOverflowLinked: soLinked
+        hasVideoIntro, idVerified, githubLinked, stackOverflowLinked: soLinked,
+        ...more?.raw
       }
     };
+    for (const [k, x] of Object.entries(more?.spare ?? {})) read.raw[k] ||= x;
+    return read;
   };
 })();

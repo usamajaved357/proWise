@@ -18,7 +18,7 @@
 
   /** "5 to 10", "Less than 5" or "50+": the words on the page, and the most it can be. */
   function proposals(text) {
-    const m = /Proposals[:\s]+(less than \d+|\d+\s*(?:to|-)\s*\d+|\d+\+?)/i.exec(text);
+    const m = /Proposals[:\s(]+(less than \d+|\d+\s*(?:to|-)\s*\d+|\d+\+?)/i.exec(text);
     if (!m) return { proposalRangeLabel: null, proposalCount: null };
     const label = m[1].replace(/\s+/g, ' ').replace(/^l/, 'L'), n = label.match(/\d+/g).map(Number);
     return { proposalRangeLabel: label, proposalCount: /less/i.test(label) ? n[0] - 1 : /\+/.test(label) ? n[0] : n.at(-1) };
@@ -50,8 +50,8 @@
 
   function fromPage() {
     const page = document.body.innerText, side = sideText(page), aboutAt = side.search(/About the client/i), activity = aboutAt > -1 ? side.slice(0, aboutAt) : side;
-    const title = first(['h1[data-test="job-title"]', '[data-test="job-title"]', 'h1.m-0', '[class*="JobTitle"]', '[class*="job-title"]', 'h1']) || document.title.replace(/\s*[|–-].*$/, '').trim();
-    const description = first(['[data-test="Description"] .air3-truncation', '[data-test="Description"]', '.job-description', '[class*="description"]']);
+    const title = first(['h1[data-test="job-title"]', '[data-test="job-title"]', 'h1.m-0', '[class*="JobTitle"]', '[class*="job-title"]', 'h1']) || document.title.replace(/\s+[|–-]\s.*$/, '').trim();
+    const description = first(['[data-test="Description"] .air3-truncation', '[data-test="Description"]', '.job-description', '[class*="description"]']).replace(/^Summary\s*\n\s*/, '');
     const skills = [...new Set([...document.querySelectorAll('[data-test="Skill"] span, [data-test="Skill"], .air3-badge span, [data-test="attr-item"] span, .skills-list span, .skills-list .air3-badge, .up-skill-badge')]
       .map((s) => s.innerText.trim()).filter((s) => s.length > 1 && s.length < 60 && !/\n/.test(s)))];
     const asked = page.split(/You will be asked to answer the following questions[^:]*:/)[1]?.split(/\nAbout the client|\nRequired Connects|\nActivity on this job|\nSkills and Expertise/)[0] ?? '';
@@ -66,9 +66,9 @@
       clientName: NAMES.map((n) => n.exec(reviewText)?.[1]).find(Boolean) ?? /(?:I'm|I am|My name is|This is)\s+([A-Z][a-z]{2,})(?:\s|,|\.)/.exec(description)?.[1] ?? '',
       jobStats: {
         ...proposals(side), ...age(page),
-        interviewingCount: int(/Interviewing[:\s]+(\d+)/i.exec(activity)), invitesSent: int(/Invites sent[:\s]+(\d+)/i.exec(activity)), unansweredInvites: int(/Unanswered invites[:\s]+(\d+)/i.exec(activity)),
+        interviewingCount: int(/Interview(?:ing|s)[:\s(]+(\d+)/i.exec(activity)), invitesSent: int(/Invites(?: sent)?[:\s(]+(\d+)/i.exec(activity)), unansweredInvites: int(/Unanswered invites[:\s]+(\d+)/i.exec(activity)),
         // Only from the activity box: "12 hires" beside the client is about all their jobs.
-        hiredCount: int(/Hires?[:\s]+(\d+)/i.exec(activity)),
+        hiredCount: int(/Hires?[:\s(]+(\d+)/i.exec(activity)),
         clientHireRate: int(/(\d+)%\s+hire\s+rate/i.exec(side)), clientTotalSpent: spent ? `$${spent[1]}${spent[2]}` : null, clientSpentNum: spent ? num(spent[1]) * ({ K: 1e3, M: 1e6 }[spent[2].toUpperCase()] ?? 1) : null,
         clientAvgRate: avg ? num(avg[1]) : null, clientRating: num(/Rating is (\d+(?:\.\d+)?) out of 5/i.exec(side)?.[1]), clientTotalHires: int(/([\d,]+)\s+hires?,/i.exec(side)), clientTotalJobs: int(/([\d,]+)\s+jobs? posted/i.exec(side)),
         reqJSS: int(/Job Success Score[:\s]+At least\s*(\d+)%/i.exec(side)), reqTalentType: /Talent Type[:\s]+(Independent|Agency|Any)/i.exec(side)?.[1] ?? null,
@@ -103,11 +103,16 @@
     if (more) {
       // What Upwork writes on the page wins for these; the rest is more exact in its page data.
       const page = { ...job.jobStats };
-      for (const [k, v] of Object.entries(more)) if (v !== null && k !== 'key') job.jobStats[k] = v;
+      const { key, title, description, ...stats } = more;
+      if (title) job.title = title.trim();
+      if (description) job.description = description.trim();
+      for (const [k, v] of Object.entries(stats)) if (v !== null) job.jobStats[k] = v;
       if (page.timePostedMinutes !== null) Object.assign(job.jobStats, { timePosted: page.timePosted, timePostedMinutes: page.timePostedMinutes });
       if (page.clientHireRate !== null) job.jobStats.clientHireRate = page.clientHireRate;
       job.location ||= more.clientLocation ?? '';
     }
+    // Nobody can have hired yet on a first job: "0% hire rate" says nothing about them.
+    if (job.jobStats.clientHireRate === 0 && (job.jobStats.clientTotalJobs ?? 0) <= 1) Object.assign(job.jobStats, { clientHireRate: null, newClient: true });
     if (!job.title && !job.description) return null;
     if (!job.description) job.description = document.body.innerText.slice(0, 3000);
     return { id, url, at: Date.now(), ...job };
