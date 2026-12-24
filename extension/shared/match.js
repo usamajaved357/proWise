@@ -28,7 +28,7 @@
   Snag.CHOICES = [
     ['type', 'Job type', [['hourly', 'Hourly'], ['fixed', 'Fixed price']]],
     ['level', 'Level', [['1', 'Entry'], ['2', 'Intermediate'], ['3', 'Expert']]],
-    ['span', 'Length', [['0', 'Under 1', 'Under 1 month'], ['1', '1-3', '1 to 3 months'], ['3', '3-6', '3 to 6 months'], ['6', '6+ mo', 'More than 6 months']]]
+    ['span', 'Length', [['0', '< 1 mo', 'Under 1 month'], ['1', '1-3 mo', '1 to 3 months'], ['3', '3-6 mo', '3 to 6 months'], ['6', '6+ mo', 'More than 6 months']]]
   ];
   Snag.PRESETS = {
     Conservative: { score: 70, prop: 20, hire: 60, age: 24, rate: 4.5, int: 3, spent: 5000, inv: 5, skill: 50, wage: 25, fixed: 300, gap: 10, con: 16 },
@@ -77,9 +77,9 @@
   Snag.passes = (f, v, prefs) => !fails(f, v, prefs.lim);
   const said = (words, text) => words.filter((w) => text.toLowerCase().includes(w.toLowerCase()));
 
-  // Upwork writes some countries in more than one way.
-  const ALIAS = { usa: 'united states', us: 'united states', 'united states of america': 'united states', uk: 'united kingdom', england: 'united kingdom', 'great britain': 'united kingdom', uae: 'united arab emirates', turkey: 'türkiye' };
-  const land = Snag.land = (s) => { const t = String(s ?? '').trim().toLowerCase(); return ALIAS[t] ?? t; };
+  // The same country, however Upwork, Chrome or a person writes it.
+  const ALIAS = { usa: 'united states', us: 'united states', 'united states of america': 'united states', uk: 'united kingdom', england: 'united kingdom', 'great britain': 'united kingdom', uae: 'united arab emirates', turkiye: 'turkey', 'czech republic': 'czechia', macau: 'macao', 'russian federation': 'russia', 'viet nam': 'vietnam', burma: 'myanmar', macedonia: 'north macedonia', swaziland: 'eswatini', palestine: 'palestinian territories', 'palestinian territory': 'palestinian territories', holland: 'netherlands', 'ivory coast': "cote d'ivoire", 'democratic republic of the congo': 'congo - kinshasa', 'republic of the congo': 'congo - brazzaville', congo: 'congo - brazzaville', 'cabo verde': 'cape verde' };
+  const land = Snag.land = (s) => { const t = String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/’/g, "'").replace(/&/g, 'and').replace(/^saint /, 'st. ').replace(/ \(.*\)$/, '').trim(); return ALIAS[t] ?? t; };
 
   /** The same number the panel shows. `audit` is the AI's view of this job, if there is one. */
   Snag.scoreOf = (v, prefs, audit) => Snag.score(Snag.parts(v, audit?.profileFit), prefs.imp, audit?.verdict);

@@ -2,15 +2,15 @@
 (async () => {
   const { esc, icon, ic, badge, a, seg, sw, set, ring, mini, meter, mark } = Snag.kit, K = Snag.kit, D = await Snag.load();
   const NAV = [['profile', 'Profile', 'person'], ['alerts', 'Alerts', 'bell'], ['letters', 'Letters', 'pen'], ['audits', 'Profile audit', 'gauge'], ['credits', 'Credits', 'coin'], ['settings', 'Settings', 'gear']];
-  const S = { view: '', job: null, allJobs: false, section: null, editing: null, adding: false, more: false, rev: 0, fields: false, group: '', find: '', busy: false, history: [], used: null, problem: '' };
+  const S = { view: '', window: '', job: null, allJobs: false, section: null, editing: null, adding: false, more: false, rev: 0, group: '', find: '', busy: false, history: [], used: null, problem: '' };
   const root = document.getElementById('app'), toast = (t) => K.toast(document.body, t);
   const ago = (t) => { const d = Math.floor((Date.now() - t) / 86_400_000); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
   const since = (t) => { const m = Math.floor((Date.now() - t) / 60_000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 60 * new Date().getHours() + new Date().getMinutes() ? `${Math.floor(m / 60)} hour${m < 120 ? '' : 's'} ago` : ago(t) === 'today' ? 'yesterday' : ago(t); };
   const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
   const profile = () => Snag.profile(), P = () => D.prefs;
 
-  const frame = (inside) => `<div class="sn ${Snag.dark() ? 'dark' : ''} dash"><div class="top" ${S.fields ? 'inert' : ''}><div class="wrap"><div class="brand"><img class="lg" src="../icons/logo.svg" alt="">Snag AI</div><nav class="tabs" aria-label="Pages">${NAV.map((n) => `<button type="button" ${a('go', n[0])} class="${S.view === n[0] ? 'cur' : ''}" ${S.view === n[0] ? 'aria-current="page"' : ''}><span>${icon(n[2])}${n[1]}</span></button>`).join('')}</nav>${D.user ? K.credits('go', 'credits') : `<button type="button" class="btn p s" ${a('site', 'sign-in.html')}>Sign in</button>`}</div></div>
-    <div class="view" tabindex="-1" ${S.fields ? 'inert' : ''}><main class="wrap pg" data-k="${S.view}">${inside}</main>${S.view === 'audits' ? paper() : ''}</div>${S.fields ? picker(profile()) : ''}</div>`;
+  const frame = (inside) => `<div class="sn ${Snag.dark() ? 'dark' : ''} dash"><div class="top" ${S.window ? 'inert' : ''}><div class="wrap"><div class="brand"><img class="lg" src="../icons/logo.svg" alt="">Snag AI</div><nav class="tabs" aria-label="Pages">${NAV.map((n) => `<button type="button" ${a('go', n[0])} class="${S.view === n[0] ? 'cur' : ''}" ${S.view === n[0] ? 'aria-current="page"' : ''}><span>${icon(n[2])}${n[1]}</span></button>`).join('')}</nav>${D.user ? K.credits('go', 'credits') : `<button type="button" class="btn p s" ${a('site', 'sign-in.html')}>Sign in</button>`}</div></div>
+    <div class="view" tabindex="-1" ${S.window ? 'inert' : ''}><main class="wrap pg" data-k="${S.view}">${inside}</main>${S.view === 'audits' ? paper() : ''}</div>${S.window ? picker() : ''}</div>`;
   const page = (t, g, d, body, act = '') => frame(`<div class="pg-h"><div><h1>${t} <span class="grad">${g}</span></h1><p>${d}</p></div>${act}</div>${body}`);
   const empty = (t, d, b) => `<div class="card empty"><div class="h3">${t}</div><p>${d}</p>${b}</div>`;
   const needProfile = () => empty('Save your Upwork profile first.', 'Everything here is built on it. It takes about a minute.', `<button type="button" class="btn p" ${a('go', 'profile')}>Go to Profile</button>`);
@@ -25,18 +25,42 @@
   /** The first line of a small card. */
   const top = (i, name, more) => `<div class="bx-h"><i>${icon(i)}</i><h2>${name}</h2>${more}</div>`;
 
-  // ── Choosing categories: a window over the page, so nothing under it moves ──
-  const groupOf = (name) => Object.keys(Snag.CATEGORIES).find((g) => Snag.CATEGORIES[g].includes(name));
-  const picker = (p) => {
-    const all = Object.entries(Snag.CATEGORIES), q = S.find.trim().toLowerCase(), most = Snag.MOST_CATEGORIES, full = p.fields.length >= most, own = p.raw.categories ?? [];
-    const found = q ? all.map(([g, subs]) => [g, g.toLowerCase().includes(q) ? subs : subs.filter((x) => x.toLowerCase().includes(q))]).filter((x) => x[1].length) : all.filter(([g]) => g === S.group);
-    const line = (x) => { const on = p.fields.includes(x); return `<button type="button" class="ct-o" role="checkbox" aria-checked="${on}" ${a('field', x)} ${full && !on ? 'disabled' : ''}><i>${icon('check', 3)}</i>${esc(x)}</button>`; };
-    return `<div class="ct"><button type="button" class="ct-x" tabindex="-1" aria-hidden="true" ${a('fields')}></button><section class="ct-b" role="dialog" aria-modal="true" aria-labelledby="ct-t">
-      <div class="ct-h"><div class="grow"><h2 id="ct-t">Your categories</h2><p>${p.picked && own.length ? `Your own choice. <button type="button" class="tl" ${a('fieldsBack')}>Use the ${own.length} from Upwork</button>` : own.length ? 'Read from your Upwork profile. Changes here stay in Snag AI.' : 'The same list as on Upwork. Letters use them to pick the right words.'}</p></div><button type="button" class="xb" aria-label="Close" ${a('fields')}>${icon('x')}</button></div>
-      <label class="ct-s">${icon('search')}<input data-i="find" value="${esc(S.find)}" placeholder="Search, for example design" aria-label="Search categories" autocomplete="off"></label>
-      <div class="ct-m"><div class="ct-l" role="group" aria-label="Main categories">${all.map(([g, subs]) => { const n = subs.filter((x) => p.fields.includes(x)).length; return `<button type="button" ${a('group', g)} aria-pressed="${!q && g === S.group}"><span>${esc(g)}</span>${n ? `<em>${n}</em>` : ''}</button>`; }).join('')}</div>
-        <div class="ct-r" data-k="${esc(q ? 'find' : S.group)}">${found.map(([g, subs]) => `<h3>${esc(g)}</h3>${subs.map(line).join('')}`).join('') || '<p>No category has that name. Try a wider word, like web or writing.</p>'}</div></div>
-      <div class="ct-f"><div class="grow"><b>${p.fields.length ? `${p.fields.length} of ${most} chosen` : `Choose up to ${most}`}</b>${full ? '<span>Remove one to add another.</span>' : ''}<div class="chips">${p.fields.map((x) => `<span class="chip">${esc(x)}<button type="button" aria-label="Remove ${esc(x)}" ${a('field', x)}>${icon('x', 2.6)}</button></span>`).join('')}</div></div><button type="button" class="btn p s" ${a('fields')}>Done</button></div></section></div>`;
+  // ── Choosing from a long list: a window over the page, so nothing under it moves ──
+  /** What each window shows. `item` is the action that adds or takes one, `from` the button it was opened with. */
+  const WINDOWS = {
+    fields: () => {
+      const p = profile(), own = p.raw.categories ?? [], most = Snag.MOST_CATEGORIES, n = p.fields.length;
+      return {
+        title: 'Your categories', groups: Snag.CATEGORIES, chosen: p.fields, item: 'field', most, usual: 'Web, Mobile & Software Dev', from: '.field .tl', hint: 'Search, for example design',
+        note: p.picked && own.length ? `Your own choice. <button type="button" class="tl" ${a('fieldsBack')}>Use the ${own.length} from Upwork</button>` : own.length ? 'Read from your Upwork profile. Changes here stay in Snag AI.' : 'The same list as on Upwork. Letters use them to pick the right words.',
+        count: n ? `${n} of ${most} chosen` : `Choose up to ${most}`, none: 'No category has that name. Try a wider word, like web or writing.'
+      };
+    },
+    lands: () => {
+      const { away } = P(), n = away.length;
+      return {
+        title: 'Skip clients from', groups: Snag.REGIONS, chosen: away, item: 'land', whole: true, usual: 'Africa', from: '.lands .tl', hint: 'Search, for example India or UK',
+        note: 'A job fails your filters when its client is in a country you tick.', count: n ? `${n} countr${n === 1 ? 'y' : 'ies'} skipped` : 'No country skipped', none: 'No country has that name.'
+      };
+    }
+  };
+  const openWindow = (name) => {
+    const w = WINDOWS[S.window || name]();
+    S.window = S.window ? '' : name; S.find = '';
+    if (S.window) S.group = Object.keys(w.groups).find((g) => w.groups[g].includes(w.chosen[0])) ?? w.usual;
+    setTimeout(() => { root.querySelector('.ct-l [aria-pressed=true]')?.scrollIntoView({ block: 'nearest' }); root.querySelector(S.window ? '.ct-s input' : w.from)?.focus({ preventScroll: true }); }, 30);
+  };
+  const picker = () => {
+    const w = WINDOWS[S.window](), close = a(S.window), all = Object.entries(w.groups), q = S.find.trim().toLowerCase(), full = w.chosen.length >= (w.most ?? Infinity), hits = (x) => x.toLowerCase().includes(q) || (w.whole && Snag.land(x).includes(Snag.land(q)));
+    const found = q ? all.map(([g, items]) => [g, g.toLowerCase().includes(q) ? items : items.filter(hits)]).filter((x) => x[1].length) : all.filter(([g]) => g === S.group);
+    const line = (x) => { const on = w.chosen.includes(x); return `<button type="button" class="ct-o" role="checkbox" aria-checked="${on}" ${a(w.item, x)} ${full && !on ? 'disabled' : ''}><i>${icon('check', 3)}</i>${esc(x)}</button>`; };
+    const every = (g) => { const on = w.groups[g].every((x) => w.chosen.includes(x)); return `<button type="button" class="tl" ${a('region', g)}>${on ? 'Clear all' : `Tick all ${w.groups[g].length}`}</button>`; };
+    return `<div class="ct"><button type="button" class="ct-x" tabindex="-1" aria-hidden="true" ${close}></button><section class="ct-b" role="dialog" aria-modal="true" aria-labelledby="ct-t">
+      <div class="ct-h"><div class="grow"><h2 id="ct-t">${w.title}</h2><p>${w.note}</p></div><button type="button" class="xb" aria-label="Close" ${close}>${icon('x')}</button></div>
+      <label class="ct-s">${icon('search')}<input data-i="find" value="${esc(S.find)}" placeholder="${w.hint}" aria-label="Search" autocomplete="off"></label>
+      <div class="ct-m"><div class="ct-l" role="group" aria-label="Groups">${all.map(([g, items]) => { const n = items.filter((x) => w.chosen.includes(x)).length; return `<button type="button" ${a('group', g)} aria-pressed="${!q && g === S.group}"><span>${esc(g)}</span>${n ? `<em>${n}</em>` : ''}</button>`; }).join('')}</div>
+        <div class="ct-r ${w.whole ? 'two' : ''}" data-k="${esc(q ? 'find' : S.group)}">${found.map(([g, items]) => `<h3>${esc(g)}${w.whole && !q ? every(g) : ''}</h3>${items.map(line).join('')}`).join('') || `<p>${w.none}</p>`}</div></div>
+      <div class="ct-f"><div class="grow"><b>${w.count}</b>${full ? '<span>Remove one to add another.</span>' : ''}<div class="chips">${w.chosen.map((x) => `<span class="chip">${esc(x)}<button type="button" aria-label="Remove ${esc(x)}" ${a(w.item, x)}>${icon('x', 2.6)}</button></span>`).join('')}</div></div><button type="button" class="btn p s" ${close}>Done</button></div></section></div>`;
   };
 
   // ── Profile ────────────────────────────────────────────────────────────
@@ -116,7 +140,6 @@
   };
 
   // ── Alerts ─────────────────────────────────────────────────────────────
-  const COUNTRIES = (() => { const names = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' }), A = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], out = new Set(); for (const x of A) for (const y of A) if (!['EU', 'EZ', 'UN', 'QO', 'ZZ', 'XA', 'XB'].includes(x + y)) out.add(names.of(x + y)); out.delete(undefined); return [...out].sort(); })();
   /** The jobs opened last, judged with today's filters and the profile in use. */
   const opened = () => D.jobs.map((x) => {
     const job = D.work[x.id]?.job, p = profile(), audit = D.work[x.id]?.audit?.for === p?.id ? D.work[x.id].audit : null, v = job ? Snag.values(job, p) : x.values;
@@ -136,7 +159,13 @@
     }).join('');
     const ABOUT = { pay: 'Only clients Upwork can charge', open: 'Skip jobs that are already filled', tier: 'Job success, earnings and talent type', place: 'Skip jobs limited to other countries' };
     const check = (k) => { const [, name, no] = Snag.CHECKS.find((c) => c[0] === k), x = v?.[k]; return row(prefs.off[k] ? 'off' : x === true ? 'ok' : x === false ? 'bad' : '', name, `<p>${ABOUT[k]}</p>`, null, x === true ? 'Yes' : x === false ? no : '', sw('off', !prefs.off[k], name, k)); };
-    const choice = ([k, name, all]) => { const no = prefs.not[k], x = v && all.find((o) => o[0] === v[k]); return row(!x ? '' : no.includes(x[0]) ? 'bad' : 'ok', name, `<div class="tags" role="group" aria-label="${name}">${all.map(([id, t, full = t]) => `<button type="button" title="${full}" ${a(`not:${k}`, id)} aria-pressed="${!no.includes(id)}">${t}</button>`).join('')}</div>`, null, x ? x[1] : ''); };
+    const choice = ([k, name, all]) => { const no = prefs.not[k], x = v && all.find((o) => o[0] === v[k]); return row(!x ? '' : no.includes(x[0]) ? 'bad' : 'ok', name, `<div class="opts" role="group" aria-label="${name}">${all.map(([id, t, full = t]) => `<button type="button" role="checkbox" title="${full}" ${a(`not:${k}`, id)} aria-checked="${!no.includes(id)}"><i>${icon('check', 3.2)}</i>${esc(t)}</button>`).join('')}</div>`, null, x ? esc(x[1]) : ''); };
+    /** The skipped countries that fit on the line, and the way to the rest. */
+    const lands = () => {
+      let room = 215, fit = 0;
+      for (const c of prefs.away) { room -= c.length * 6.6 + 34; if (room < 0 && fit) break; fit++; }
+      return `<div class="lands">${prefs.away.length ? `${prefs.away.slice(0, fit).map((c) => `<span class="chip r"><span class="cut">${esc(c)}</span><button type="button" aria-label="Stop skipping ${esc(c)}" ${a('land', c)}>${icon('x', 2.6)}</button></span>`).join('')}${prefs.away.length > fit ? `<button type="button" class="rest" aria-label="All ${prefs.away.length} countries" ${a('lands')}>+${prefs.away.length - fit}</button>` : ''}` : '<p>None, every country is fine</p>'}<button type="button" class="tl" aria-haspopup="dialog" ${a('lands')}>${prefs.away.length ? 'Change' : 'Choose'}</button></div>`;
+    };
     const group = (i, name, ...rows) => `<section class="card bx"><div class="bx-h"><i>${icon(i)}</i><h2>${name}</h2><span class="fr-l">You accept</span><span class="fr-v">${j ? 'This job' : ''}</span></div>${rows.join('')}</section>`;
     /** Words in a box: each one can go, and typing adds the next. */
     const words = (k, hint, label, tone = '', list = '') => `<label class="tok">${prefs[k].map((w) => `<span class="chip ${tone}">${esc(w)}<button type="button" aria-label="Remove ${esc(w)}" ${a(`unword:${k}`, w)}>${icon('x', 2.6)}</button></span>`).join('')}<input data-i="${k}" maxlength="60" placeholder="${hint}" aria-label="${label}" ${list ? `list="${list}"` : ''} autocomplete="off"></label>`;
@@ -148,9 +177,9 @@
         <div class="near" title="A job still passes when only this many sliders miss. Checks, kinds of job, countries and words always count."><span>Near misses</span>${seg('slack', [[0, 'None'], [1, '1'], [2, '2']], prefs.slack, 'Near misses allowed')}</div>
         ${j ? `<button type="button" class="tool-j" title="${esc(j.t)}. The small arrows show this job. Click to see all jobs you opened." ${a('toJobs')}><i></i><span class="cut">${esc(j.t)}</span><em class="${pass ? 'ok' : 'bad'}">${pass} of ${jobs.length} pass</em>${icon('down1')}</button>` : '<p>Open a job on Upwork to try these on it.</p>'}</section>
       <div class="quad">${group('work', 'The job', slider('age', 'wage', 'fixed'), ...Snag.CHOICES.map(choice))}
-        ${group('person', 'The client', slider('hire', 'rate', 'spent'), check('pay'), row(v?.from ? (j.m.some((x) => x[0] === 'Client is in') ? 'bad' : 'ok') : '', 'Skip clients from', words('away', 'Add a country', 'Skip clients from', 'r', 'lands'), null, esc(v?.from ?? '')))}
+        ${group('person', 'The client', slider('hire', 'rate', 'spent'), check('pay'), row(j?.m.some((x) => x[0] === 'Client is in') ? 'bad' : '', 'Skip clients from', lands(), null, esc(v?.from ?? '')))}
         ${group('bars', 'Competition', slider('prop', 'int', 'inv', 'con'), check('open'))}
-        ${group('target', 'Your fit', slider('score', 'skill', 'gap'), check('tier'), check('place'))}<datalist id="lands">${COUNTRIES.map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>
+        ${group('target', 'Your fit', slider('score', 'skill', 'gap'), check('tier'), check('place'))}</div>
       <div class="also n3"><section class="card bx">${top('chat', 'Words in the post', '')}<div class="fl kinds"><div class="fl-top"><span>Warn me when it says</span></div>${words('bad', 'Add words, press Enter', 'Words to avoid', 'r')}</div><div class="fl kinds"><div class="fl-top"><span>Point it out when it says</span></div>${words('want', 'Add words, press Enter', 'Words you want')}</div></section>
         <section class="card bx">${top('gauge', 'What matters most to you', Object.values(prefs.imp).some((x) => x !== 'Normal') ? `<button type="button" class="tl" ${a('imp0')}>Reset</button>` : '<span>Moves the match</span>')}<ul class="imp">${Snag.PARTS.map(([k, name]) => `<li><span>${name}</span>${parts ? `<i title="${esc(parts[k][2])}">${meter(parts[k][0], Snag.level(parts[k][0]))}</i>` : '<i></i>'}${seg(`imp:${k}`, ['Low', 'Normal', 'High'], prefs.imp[k] ?? 'Normal', `How much ${name.toLowerCase()} matters`)}</li>`).join('')}</ul></section>
         <section class="card bx">${top('bell', 'When you open a job', '')}${set('Check it for me', 'Free. Your filters, not the AI', sw('on', prefs.on.check, 'Check every job I open', 'check'))}${set('Play a sound when it passes', '', sw('sound', prefs.on.sound, 'Play a sound when a job passes'))}<div class="set" style="display:block"><b>Open the panel</b><div style="margin-top:7px">${seg('ping', [['Every job', 'Always'], ['Only matches', 'If it passes'], ['Only problems', 'If it fails'], ['Never', 'Never']], prefs.ping, 'When to open the panel')}</div></div></section></div>${list}`);
@@ -246,11 +275,7 @@
       if (p.pieces.some((x) => x.name.toLowerCase() === name.toLowerCase())) return toast('You already have a project with that name.');
       p.pieces = [{ name, url, about, skills: [], role: '', mine: true, added: true, use: 'Auto' }, ...p.pieces]; S.adding = false; await Snag.save('profiles');
     },
-    fields: () => {
-      S.fields = !S.fields; S.find = '';
-      if (S.fields) S.group = groupOf(profile().fields[0]) ?? 'Web, Mobile & Software Dev';
-      setTimeout(() => { root.querySelector('.ct-l [aria-pressed=true]')?.scrollIntoView({ block: 'nearest' }); root.querySelector(S.fields ? '.ct-s input' : '.field .tl')?.focus({ preventScroll: true }); }, 30);
-    },
+    fields: () => openWindow('fields'), lands: () => openWindow('lands'),
     group: (g) => { S.group = g; S.find = root.querySelector('.ct-s input').value = ''; },
     field: async (f) => {
       const p = profile(), has = p.fields.includes(f);
@@ -264,7 +289,8 @@
     job: (id) => { S.job = id; root.querySelector('.view').scrollTo({ top: 0, behavior: 'smooth' }); }, allJobs: () => { S.allJobs = !S.allJobs; }, toJobs: () => { root.querySelector('#jobs').scrollIntoView({ behavior: 'smooth' }); },
     unjob: async (id) => { D.jobs = D.jobs.filter((x) => x.id !== id); await Snag.save('jobs'); }, // its audit and letters stay
     ping: (v) => { P().ping = v; keep(); }, bad: word('bad'), want: word('want'),
-    away: () => { const box = field('away'), typed = Snag.land(box.value), c = COUNTRIES.find((x) => x.toLowerCase() === typed) ?? COUNTRIES.filter((x) => x.toLowerCase().startsWith(typed)).find((_, i, l) => l.length === 1); if (!typed) return; if (!c) { box.select(); return toast('Pick a country from the list.'); } if (!P().away.includes(c)) P().away = [...P().away, c]; box.value = ''; keep(); },
+    land: (c) => { P().away = P().away.includes(c) ? P().away.filter((x) => x !== c) : [...P().away, c]; keep(); },
+    region: (g) => { const all = Snag.REGIONS[g], left = P().away.filter((c) => !all.includes(c)); P().away = all.every((c) => P().away.includes(c)) ? left : [...left, ...all]; keep(); },
     not: (id, k) => { const no = P().not[k], next = no.includes(id) ? no.filter((x) => x !== id) : [...no, id]; if (next.length === Snag.CHOICES.find((c) => c[0] === k)[2].length) return toast('Keep at least one.'); P().not[k] = next; keep(); },
     slack: (n) => { P().slack = +n; keep(); }, sound: () => { P().on.sound = !P().on.sound; if (P().on.sound) K.ping(); keep(); },
     see: (id) => { window.open(D.work[id]?.job?.url ?? `https://www.upwork.com/jobs/${id}`, '_blank'); }, jobs: () => { window.open('https://www.upwork.com/nx/find-work/', '_blank'); }, unword: (w, k) => { P()[k] = P()[k].filter((x) => x !== w); keep(); },
@@ -280,10 +306,10 @@
     on: (k) => { P().on[k] = !P().on[k]; keep(); }, side: (v) => { P().side = v; keep(); }, stay: (v) => { P().stay = v; keep(); },
     forget: async () => { if (!confirm('Forget every job you opened, with its audit and letters?')) return; D.jobs = []; D.work = {}; await Snag.save('jobs', 'work'); toast('Forgotten.'); }
   };
-  const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; S.fields = false; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
+  const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; S.window = ''; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
   route();
   const draw = K.mount(root, () => V[S.view](), actions, (key, value) => { if (key === 'find') S.find = value; else K.typed(key, value); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.fields) { actions.fields(); draw(); } });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.window) { openWindow(); draw(); } });
   // A new page starts at the top, and the arrow keys scroll it, unless someone is moving through the tabs by keyboard.
   const begin = () => { const view = root.querySelector('.view'); view.scrollTop = 0; if (!document.activeElement?.matches(':focus-visible')) view.focus({ preventScroll: true }); };
   begin();
