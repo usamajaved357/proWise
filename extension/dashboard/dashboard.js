@@ -2,16 +2,15 @@
 (async () => {
   const { esc, icon, ic, badge, a, seg, sw, set, ring, mini, meter, mark } = Snag.kit, K = Snag.kit, D = await Snag.load();
   const NAV = [['profile', 'Profile', 'person'], ['alerts', 'Alerts', 'bell'], ['letters', 'Letters', 'pen'], ['audits', 'Profile audit', 'gauge'], ['credits', 'Credits', 'coin'], ['settings', 'Settings', 'gear']];
-  const FIELDS = ['Web development', 'Mobile development', 'AI and machine learning', 'Data analysis', 'Design', 'Video and animation', 'Writing and copywriting', 'Translation', 'Marketing', 'Virtual assistance', 'Customer service', 'Project management'];
-  const S = { view: '', job: null, section: null, editing: null, adding: false, more: false, rev: 0, fields: false, busy: false, history: [], used: null, problem: '' };
+  const S = { view: '', job: null, section: null, editing: null, adding: false, more: false, rev: 0, fields: false, group: '', find: '', busy: false, history: [], used: null, problem: '' };
   const root = document.getElementById('app'), toast = (t) => K.toast(document.body, t);
   const ago = (t) => { const d = Math.floor((Date.now() - t) / 86_400_000); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
   const since = (t) => { const m = Math.floor((Date.now() - t) / 60_000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 60 * new Date().getHours() + new Date().getMinutes() ? `${Math.floor(m / 60)} hour${m < 120 ? '' : 's'} ago` : ago(t) === 'today' ? 'yesterday' : ago(t); };
   const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
   const profile = () => Snag.profile(), P = () => D.prefs;
 
-  const frame = (inside) => `<div class="sn ${Snag.dark() ? 'dark' : ''} dash"><div class="top"><div class="wrap"><div class="brand"><img class="lg" src="../icons/logo.svg" alt="">Snag AI</div><nav class="tabs" aria-label="Pages">${NAV.map((n) => `<button type="button" ${a('go', n[0])} class="${S.view === n[0] ? 'cur' : ''}" ${S.view === n[0] ? 'aria-current="page"' : ''}><span>${icon(n[2])}${n[1]}</span></button>`).join('')}</nav>${D.user ? K.credits('go', 'credits') : `<button type="button" class="btn p s" ${a('site', 'sign-in.html')}>Sign in</button>`}</div></div>
-    <div class="view" tabindex="-1"><main class="wrap pg" data-k="${S.view}">${inside}</main>${S.view === 'audits' ? paper() : ''}</div></div>`;
+  const frame = (inside) => `<div class="sn ${Snag.dark() ? 'dark' : ''} dash"><div class="top" ${S.fields ? 'inert' : ''}><div class="wrap"><div class="brand"><img class="lg" src="../icons/logo.svg" alt="">Snag AI</div><nav class="tabs" aria-label="Pages">${NAV.map((n) => `<button type="button" ${a('go', n[0])} class="${S.view === n[0] ? 'cur' : ''}" ${S.view === n[0] ? 'aria-current="page"' : ''}><span>${icon(n[2])}${n[1]}</span></button>`).join('')}</nav>${D.user ? K.credits('go', 'credits') : `<button type="button" class="btn p s" ${a('site', 'sign-in.html')}>Sign in</button>`}</div></div>
+    <div class="view" tabindex="-1" ${S.fields ? 'inert' : ''}><main class="wrap pg" data-k="${S.view}">${inside}</main>${S.view === 'audits' ? paper() : ''}</div>${S.fields ? picker(profile()) : ''}</div>`;
   const page = (t, g, d, body, act = '') => frame(`<div class="pg-h"><div><h1>${t} <span class="grad">${g}</span></h1><p>${d}</p></div>${act}</div>${body}`);
   const empty = (t, d, b) => `<div class="card empty"><div class="h3">${t}</div><p>${d}</p>${b}</div>`;
   const needProfile = () => empty('Save your Upwork profile first.', 'Everything here is built on it. It takes about a minute.', `<button type="button" class="btn p" ${a('go', 'profile')}>Go to Profile</button>`);
@@ -23,6 +22,20 @@
     return shown.get(data);
   };
   const V = {};
+
+  // ── Choosing categories: a window over the page, so nothing under it moves ──
+  const groupOf = (name) => Object.keys(Snag.CATEGORIES).find((g) => Snag.CATEGORIES[g].includes(name));
+  const picker = (p) => {
+    const all = Object.entries(Snag.CATEGORIES), q = S.find.trim().toLowerCase(), most = Snag.MOST_CATEGORIES, full = p.fields.length >= most, own = p.raw.categories ?? [];
+    const found = q ? all.map(([g, subs]) => [g, g.toLowerCase().includes(q) ? subs : subs.filter((x) => x.toLowerCase().includes(q))]).filter((x) => x[1].length) : all.filter(([g]) => g === S.group);
+    const line = (x) => { const on = p.fields.includes(x); return `<button type="button" class="ct-o" role="checkbox" aria-checked="${on}" ${a('field', x)} ${full && !on ? 'disabled' : ''}><i>${icon('check', 3)}</i>${esc(x)}</button>`; };
+    return `<div class="ct"><button type="button" class="ct-x" tabindex="-1" aria-hidden="true" ${a('fields')}></button><section class="ct-b" role="dialog" aria-modal="true" aria-labelledby="ct-t">
+      <div class="ct-h"><div class="grow"><h2 id="ct-t">Your categories</h2><p>${p.picked && own.length ? `Your own choice. <button type="button" class="tl" ${a('fieldsBack')}>Use the ${own.length} from Upwork</button>` : own.length ? 'Read from your Upwork profile. Changes here stay in Snag AI.' : 'The same list as on Upwork. Letters use them to pick the right words.'}</p></div><button type="button" class="xb" aria-label="Close" ${a('fields')}>${icon('x')}</button></div>
+      <label class="ct-s">${icon('search')}<input data-i="find" value="${esc(S.find)}" placeholder="Search, for example design" aria-label="Search categories" autocomplete="off"></label>
+      <div class="ct-m"><div class="ct-l" role="group" aria-label="Main categories">${all.map(([g, subs]) => { const n = subs.filter((x) => p.fields.includes(x)).length; return `<button type="button" ${a('group', g)} aria-pressed="${!q && g === S.group}"><span>${esc(g)}</span>${n ? `<em>${n}</em>` : ''}</button>`; }).join('')}</div>
+        <div class="ct-r" data-k="${esc(q ? 'find' : S.group)}">${found.map(([g, subs]) => `<h3>${esc(g)}</h3>${subs.map(line).join('')}`).join('') || '<p>No category has that name. Try a wider word, like web or writing.</p>'}</div></div>
+      <div class="ct-f"><div class="grow"><b>${p.fields.length ? `${p.fields.length} of ${most} chosen` : `Choose up to ${most}`}</b>${full ? '<span>Remove one to add another.</span>' : ''}<div class="chips">${p.fields.map((x) => `<span class="chip">${esc(x)}<button type="button" aria-label="Remove ${esc(x)}" ${a('field', x)}>${icon('x', 2.6)}</button></span>`).join('')}</div></div><button type="button" class="btn p s" ${a('fields')}>Done</button></div></section></div>`;
+  };
 
   // ── Profile ────────────────────────────────────────────────────────────
   const urlForm = (label) => `<div class="row" style="gap:8px;max-width:620px;margin:0 auto"><input class="inp" data-i="openUrl" placeholder="https://www.upwork.com/freelancers/~..." aria-label="Your Upwork profile link"><button type="button" class="btn p" ${a('openUrl')}>${label}</button></div>`;
@@ -44,7 +57,7 @@
       ...p.pieces.filter((x) => x.url && x.use !== 'Never' && inside(x.url)).map((x) => [`in:${x.url}`, `${short(x)} opens ${inside(x.url)}`, 'Change it', a('fix', x.name)]),
       ...p.pieces.filter((x) => x.url && x.use === 'Never').map((x) => [`off:${x.name}`, `${short(x)} is never used`, 'Use it', a(`use:${esc(x.name)}`, 'Auto')]),
       !p.pieces.length && ['none', 'No projects to show as proof', 'Add one', a('adding')],
-      !p.fields.length && ['field', 'Field not set', 'Choose', a('fields')],
+      !p.fields.length && ['field', 'No categories set', 'Choose', a('fields')],
       Date.now() - p.savedAt > 14 * 86_400_000 && [`old:${p.savedAt}`, `Last synced ${ago(p.savedAt)}`, 'Sync', a('sync')]
     ].filter((x) => x && !(p.skip ?? []).includes(x[0]));
   };
@@ -78,9 +91,11 @@
     /** Whether letters may use this review or job. */
     const say = (key, name, words) => { const on = Snag.inLetters(p, key); return `<button type="button" class="say ${words ? 'w' : ''}" ${a('say', key)} aria-pressed="${on}" aria-label="Use in letters: ${name}" title="${on ? 'Letters may use this. Click to keep it out.' : 'Kept out of letters. Click to allow it.'}">${icon(on ? 'mail' : 'ban')}${words ? `<span>${on ? 'In letters' : 'Not in letters'}</span>` : ''}</button>`; };
     const n = reviews.length, rev = reviews[((S.rev % n) + n) % n];
+    let room = 410, fit = 0; // how many categories the row holds without cutting a name short
+    for (const f of p.fields) { room -= f.length * 6.9 + 25; if (room < 0 && fit) break; fit++; }
     const facets = [
       `<section class="card bx">${top('tools', 'Skills', `<span>${skills.length}</span>`)}<div class="tags">${skills.map((x) => `<span>${esc(x)}</span>`).join('') || '<p>None on your profile.</p>'}</div>
-        <div class="field"><b>Your field</b><div class="tags">${(S.fields ? FIELDS : p.fields).map((f) => (S.fields ? `<button type="button" ${a('field', f)} aria-pressed="${p.fields.includes(f)}">${f}</button>` : `<span class="hi">${esc(f)}</span>`)).join('') || '<p>Choose up to 3, so letters use the right words.</p>'}</div><button type="button" class="tl" ${a('fields')}>${S.fields ? 'Done' : p.fields.length ? 'Change' : 'Choose'}</button></div></section>`,
+        <div class="field"><div class="fd-h"><b>Categories</b>${p.fields.length ? `<span>${p.fields.length}${p.raw.categories?.length && !p.picked ? ' from Upwork' : ''}</span>` : ''}<button type="button" class="tl" aria-haspopup="dialog" ${a('fields')}>${p.fields.length ? 'Change' : 'Choose'}</button></div>${p.fields.length ? `<div class="tags" title="${esc(p.fields.join(', '))}">${p.fields.slice(0, fit).map((f) => `<span class="hi">${esc(f)}</span>`).join('')}${p.fields.length > fit ? `<button type="button" aria-label="All ${p.fields.length} categories" ${a('fields')}>+${p.fields.length - fit}</button>` : ''}</div>` : '<p>Letters use them to pick the right words.</p>'}</div></section>`,
       work.length && `<section class="card bx">${top('work', 'Experience', `<span>${work.filter((x) => Snag.inLetters(p, Snag.jobKey(x))).length} of ${work.length} in letters</span>`)}<ol class="path">${work.slice(0, 6).map((x) => `<li class="${/Present$/.test(x.when) ? 'here' : ''}"><div class="grow"><b class="cut" title="${esc(x.title)}">${esc(x.title)}</b><span class="cut">${esc(x.at.trim())}</span></div><time title="${esc(x.when)}">${esc(years(x.when))}</time>${say(Snag.jobKey(x), esc(x.title))}</li>`).join('')}</ol></section>`,
       n && `<section class="card bx rv">${top('chat', 'Reviews', `<span class="stars" aria-label="${esc(r.avgRating ?? '')} out of 5"><i>★</i>${esc(r.avgRating ?? rev.stars.toFixed(1))}<small>${esc(r.reviewCount ?? n)} review${(r.reviewCount ?? n) === 1 ? '' : 's'}</small></span>`)}<blockquote data-k="r${S.rev}"><p>${esc(rev.text.replace(/^["“]|["”]$/g, ''))}</p>${rev.job ? `<cite class="cut">${esc(rev.job)}</cite>` : ''}</blockquote><div class="rv-n">${Snag.goodReview(rev) ? say(Snag.reviewKey(rev), 'this review', true) : '<span class="mut">Under 4.5 stars, so never used</span>'}<div class="dots" aria-hidden="true">${n > 1 ? reviews.map((x) => `<i class="${x === rev ? 'on' : ''}"></i>`).join('') : ''}</div>${n > 1 ? `<button type="button" class="ar" aria-label="Review before" ${a('rev', -1)}>${icon('left')}</button><button type="button" class="ar" aria-label="Next review" ${a('rev', 1)}>${icon('right')}</button>` : ''}</div></section>`,
       !work.length && !n && (r.description || r.bio) && `<section class="card bx">${top('person', 'Overview', '')}<p class="ov">${esc(r.description || r.bio)}</p></section>`
@@ -200,7 +215,20 @@
       if (p.pieces.some((x) => x.name.toLowerCase() === name.toLowerCase())) return toast('You already have a project with that name.');
       p.pieces = [{ name, url, about, skills: [], role: '', mine: true, added: true, use: 'Auto' }, ...p.pieces]; S.adding = false; await Snag.save('profiles');
     },
-    fields: () => { S.fields = !S.fields; }, field: async (f) => { const p = profile(); p.fields = p.fields.includes(f) ? p.fields.filter((x) => x !== f) : [...p.fields, f].slice(-3); await Snag.save('profiles'); },
+    fields: () => {
+      S.fields = !S.fields; S.find = '';
+      if (S.fields) S.group = groupOf(profile().fields[0]) ?? 'Web, Mobile & Software Dev';
+      setTimeout(() => { root.querySelector('.ct-l [aria-pressed=true]')?.scrollIntoView({ block: 'nearest' }); root.querySelector(S.fields ? '.ct-s input' : '.field .tl')?.focus({ preventScroll: true }); }, 30);
+    },
+    group: (g) => { S.group = g; S.find = root.querySelector('.ct-s input').value = ''; },
+    field: async (f) => {
+      const p = profile(), has = p.fields.includes(f);
+      if (!has && p.fields.length >= Snag.MOST_CATEGORIES) return;
+      p.fields = has ? p.fields.filter((x) => x !== f) : [...p.fields, f];
+      p.picked = [...p.fields].sort().join('|') !== [...(p.raw.categories ?? [])].sort().join('|'); // a sync leaves someone's own choice alone
+      await Snag.save('profiles');
+    },
+    fieldsBack: async () => { const p = profile(); p.fields = [...p.raw.categories]; p.picked = false; await Snag.save('profiles'); },
     remove: async () => { const p = profile(); if (!confirm(`Remove ${p.raw.name} from Snag AI? Nothing changes on Upwork.`)) return; D.profiles = D.profiles.filter((x) => x.id !== p.id); delete D.audits[p.id]; delete D.covers[p.id]; D.active = D.profiles[0]?.id ?? null; await Snag.save('profiles', 'audits', 'covers', 'active'); },
     job: (id) => { S.job = id; }, ping: (v) => { P().ping = v; keep(); }, bad: word('bad'), want: word('want'), unword: (w, k) => { P()[k] = P()[k].filter((x) => x !== w); keep(); },
     section: (id) => { S.section = id; }, done: async (id) => { const { done } = saved(); done[id] = !done[id]; S.section = id; await Snag.save('audits'); }, pdf: () => window.print(),
@@ -215,9 +243,10 @@
     on: (k) => { P().on[k] = !P().on[k]; keep(); }, side: (v) => { P().side = v; keep(); }, stay: (v) => { P().stay = v; keep(); },
     forget: async () => { if (!confirm('Forget every job you opened, with its audit and letters?')) return; D.jobs = []; D.work = {}; await Snag.save('jobs', 'work'); toast('Forgotten.'); }
   };
-  const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
+  const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; S.fields = false; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
   route();
-  const draw = K.mount(root, () => V[S.view](), actions, K.typed);
+  const draw = K.mount(root, () => V[S.view](), actions, (key, value) => { if (key === 'find') S.find = value; else K.typed(key, value); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.fields) { actions.fields(); draw(); } });
   // A new page starts at the top, and the arrow keys scroll it, unless someone is moving through the tabs by keyboard.
   const begin = () => { const view = root.querySelector('.view'); view.scrollTop = 0; if (!document.activeElement?.matches(':focus-visible')) view.focus({ preventScroll: true }); };
   begin();

@@ -20,9 +20,12 @@
   const fill = (saved, usual) => (isObject(usual) && isObject(saved) ? { ...usual, ...Object.fromEntries(Object.entries(saved).map(([k, v]) => [k, k in usual ? fill(v, usual[k]) : v])) } : saved ?? usual);
 
   const D = Snag.data = structuredClone(DEFAULTS);
+  /** Sub-categories spelled the way Upwork spells them. */
+  const named = (list) => list.map((x) => Object.values(Snag.CATEGORIES).flat().find((c) => c.toLowerCase() === x.toLowerCase()) ?? x).slice(0, Snag.MOST_CATEGORIES);
   Snag.load = async () => {
     const saved = await chrome.storage.local.get(Object.keys(DEFAULTS));
     for (const k of Object.keys(DEFAULTS)) D[k] = fill(saved[k], structuredClone(DEFAULTS[k]));
+    for (const p of D.profiles) p.fields = named(p.fields ?? []);
     return D;
   };
   /** The same text for the same content: Chrome gives saved objects back with their keys in another order. */
@@ -93,7 +96,7 @@
   Snag.goodReview = (x) => x.stars >= 4.5;
   /** The profile for a letter or an audit. For letters, facts that are switched off never leave this browser. */
   Snag.who = (p, { picks = [], facts = false, all = false } = {}) => {
-    const { show, ...raw } = p.raw, first = (x) => (picks.includes(x.name) ? 2 : x.use === 'Always' ? 1 : 0);
+    const { show, categories, ...raw } = p.raw, first = (x) => (picks.includes(x.name) ? 2 : x.use === 'Always' ? 1 : 0);
     const chosen = all ? p.pieces : p.pieces.filter((x) => x.use !== 'Never').sort((a, b) => first(b) - first(a) || !!b.url - !!a.url);
     if (facts) {
       raw.quotes = (show?.reviews ?? []).filter((x) => Snag.goodReview(x) && Snag.inLetters(p, Snag.reviewKey(x))).map(({ text, job = '' }) => ({ text, job }));
@@ -118,7 +121,7 @@
       return { name: name.trim(), about: (description ?? '').trim(), skills, role, url: before?.mine ? before.url : found || before?.url || '', mine: before?.mine ?? false, use: before?.use ?? 'Auto' };
     });
     const own = (old?.pieces ?? []).filter((x) => x.added && !fresh.some((f) => key(f.name) === key(x.name)));
-    const profile = { id, type, url, savedAt: Date.now(), total, photo: photo || old?.photo || '', raw, pieces: [...fresh, ...own], facts: old?.facts ?? { rate: true, jss: true, tier: true, earned: false, country: false }, fields: old?.fields ?? [], hide: old?.hide ?? [], skip: old?.skip ?? [] };
+    const profile = { id, type, url, savedAt: Date.now(), total, photo: photo || old?.photo || '', raw, pieces: [...fresh, ...own], facts: old?.facts ?? { rate: true, jss: true, tier: true, earned: false, country: false }, fields: raw.categories?.length && !old?.picked ? named(raw.categories) : old?.fields ?? [], picked: old?.picked ?? false, hide: old?.hide ?? [], skip: old?.skip ?? [] };
     D.profiles = [...D.profiles.filter((p) => p.id !== id), profile];
     D.active ??= id;
     if (D.pending?.id === id || (type === 'agency' && D.pending?.type === type)) D.pending = null;

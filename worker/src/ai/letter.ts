@@ -47,7 +47,7 @@ const TONES: Record<string, string> = {
 const FIELDS: [RegExp, string][] = [
   [/development|devops|software|database|\bai\b|machine learning|data (analysis|extraction|mining)|qa testing|scripts|blockchain|security|network|scrum/i,
     'Tech stack in body: reference the REQUIRED SKILLS from THIS specific job, not the profile stack. If the job needs Laravel + PHP, say that. Never write Node.js when the job asks for PHP/Laravel.'],
-  [/design|illustration|video|animation|photo|audio|3d|architecture|art\b/i,
+  [/design|illustration|video|animation|photo|audio|3d|architecture|\barts?\b/i,
     'Reference design-specific deliverables: file formats, tools (Figma, Illustrator, etc.), and the specific design type the client asked for. Match their visual language.'],
   [/writing|copywriting|editing|translation|language/i,
     'Reference the specific content type, tone, and audience from the job brief. Mention relevant niches or industries if shown in portfolio.'],

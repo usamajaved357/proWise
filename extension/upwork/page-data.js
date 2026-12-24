@@ -190,6 +190,7 @@ Snag.pageData = {
         country: [p.location?.city, p.location?.country].filter(Boolean).join(', '),
         hourlyRate: state.isHideHourlyRate ? '' : stats.hourlyRate?.amount ? String(stats.hourlyRate.amount) : '',
         skillsArr: some(p.skills).map((x) => x.prettyName || x.name).filter(Boolean),
+        categories: some(v.jobCategories).flatMap((g) => some(g.selectedCategories).map((x) => x.name)).filter(Boolean),
         completedJobs: done.totalItems, avgRating: stats.totalFeedback ? Number(stats.rating).toFixed(1) : '', reviewCount: stats.totalFeedback,
         reviewsText: reviews.map((f) => `${Number(f.score).toFixed(1)}★ — "${f.comment.trim()}"`).join('\n'),
         employmentSummary: jobs.map((x) => `${x.jobTitle} | ${x.companyName} (${month(x.startDate)} - ${month(x.endDate) || 'Present'})\n${x.description ?? ''}`.trim()).join('\n\n'), employmentCount: jobs.length,
