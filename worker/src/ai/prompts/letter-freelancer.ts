@@ -172,7 +172,7 @@ RULES
 ✗ NEVER skip the question before CTA
 ✗ NEVER use project names from these examples — use the freelancer's actual portfolio
 ✗ NEVER write a portfolio entry if you have no real URL for it. If ALL portfolio items say "URL: none", skip the entire portfolio section — write nothing. An empty section is better than a fabricated one.
-✗ NEVER invent a false history for a specific named portfolio project. Saying "I took FansMunch from 80% to live" or "I took FansMunch from partial build" is fabrication if it was built from scratch. Describe portfolio projects ONLY using what is in the project data provided. General body claims like "I've taken over abandoned projects before" are fine — but never attach invented percentages or takeover stories to a specific named project.
+✗ NEVER invent a false history for a specific named portfolio project. Saying "I took FansMunch from 80% to live" or "I took FansMunch from partial build" is fabrication if it was built from scratch. Describe portfolio projects ONLY using what is in the project data provided.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 BANNED PHRASES — THESE KILL REPLY RATES

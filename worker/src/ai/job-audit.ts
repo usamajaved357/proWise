@@ -56,7 +56,7 @@ export function competition(f: Facts): JobAudit['competitionPressure'] {
   const step = (n: number, limits: number[]) => limits.filter((limit) => n >= limit).length;
   const signals = [
     f.proposals === null ? null : step(f.proposals, [5, 20, 50]),
-    f.interviewing === null ? null : f.long ? 1 + step(f.interviewing, [10, 21]) : step(f.interviewing, [1, 5, 10])
+    f.interviewing === null ? null : step(f.interviewing, f.long ? [1, 10, 21] : [1, 5, 10])
   ].filter((n) => n !== null);
   // "Nobody is being interviewed yet" says little without the number of proposals.
   if (f.proposals === null && !f.interviewing) return 'Unknown';
@@ -154,6 +154,7 @@ export function correct(raw: JobAudit, job: JobPost, f: Facts): JobAudit {
 /** Clients see about 160 characters before opening a proposal. */
 export function trimHook(raw: string): string {
   const hook = raw.replace(/^Hook\s*\d+\s*(?:\([^)]*\)\s*)?[—–:-]\s*/i, '').trim();
+  if (/^(not applicable|n\/a)\b/i.test(hook)) return ''; // a note to us, not a line to send
   if (hook.length <= 160) return hook;
   const start = hook.slice(0, 160), stop = Math.max(...['.', '!', '?'].map((c) => start.lastIndexOf(c)));
   return stop > 80 ? start.slice(0, stop + 1) : start.slice(0, start.lastIndexOf(' ')).replace(/[,;:]$/, '');

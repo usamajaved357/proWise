@@ -54,7 +54,7 @@ Short task < 1 month:
   0 = Low | 1-4 = Moderate | 5-9 = High | 10+ = EXTREME
   10+ interviewing on a short task means client has already spoken to 10+ specialists and is in final selection. Odds are very low regardless of skill match.
 Long project 3+ months:
-  0-9 = Moderate | 10-20 = High | 20+ = Extreme
+  0 = Low | 1-9 = Moderate | 10-20 = High | 20+ = Extreme
 
 competitionPressure = whichever signal is WORSE (A or B). No averaging. No judgment call. The worse one wins.
 Examples:
@@ -202,6 +202,5 @@ WRITING RULES:
 → If skill gap: "No shipped X yet — [transferable strength] transfers directly."
 → Output format: "Hook [N] — [the actual opening line under 160 chars]"
 
-When verdict = "Skip this." (filled): write "Not applicable — job is already filled."
-When verdict = "Skip this." (mismatch): one honest sentence from freelancer's perspective.
+When verdict = "Skip this.": one honest sentence from freelancer's perspective.
 NEVER write as advice to the client. Always the freelancer's words.`;

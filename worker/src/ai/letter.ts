@@ -86,8 +86,19 @@ function badge(who: Applicant): string {
   return [who.jss && `**${who.jss}% JSS**`, who.tier && `**${who.tier}**`, who.location].filter(Boolean).join(' · ');
 }
 
+/** The person sends this under their own name, so nothing in it may be made up. Goes last, so it wins. */
+const HONEST = `
+${RULE}
+ONLY TRUE CLAIMS — THIS BEATS EVERY RULE ABOVE
+${RULE}
+A real client will hold the sender to every word, in the letter and in the answers.
+- Past work, skills, daily tools, numbers and results: only what the profile and portfolio above say. If it isn't written there, it didn't happen.
+- Never add a problem, a cause or a technique to a past project that its description doesn't mention. Say what you WOULD do for this job instead: "I'd use...", never "I used...".
+- If the job needs something the profile doesn't show, don't claim it. Connect the closest real work, and put the gap in TIP1 so the sender can decide.
+- Never promise the full scope when the budget or the deadline clearly can't cover it. Say what fits.`;
+
 const system = (who: Applicant, style: LetterStyle) =>
-  (who.agency ? LETTER_AGENCY : LETTER_FREELANCER).replace('WORD_LIMIT_PLACEHOLDER', WORDS[style.length] ?? '120-155');
+  (who.agency ? LETTER_AGENCY : LETTER_FREELANCER).replace('WORD_LIMIT_PLACEHOLDER', WORDS[style.length] ?? '120-155') + HONEST;
 
 function describe(job: JobPost, who: Applicant): string {
   const asked = ASKS.flatMap(([type, pattern]) => { const m = pattern.exec(job.description); return m ? [`- [${type}] "${m[0]}"`] : []; });

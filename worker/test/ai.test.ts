@@ -71,6 +71,7 @@ describe('cover letters', () => {
     expect(data.letter).not.toContain('{{');
     expect(data.balance).toBe(1);
     expect(claude.asked.at(-1)!.user).toContain('[1] Have you used Bluetooth?');
+    expect(claude.asked.at(-1)!.system).toContain('ONLY TRUE CLAIMS');
   });
 
   it('charges a double click once', async () => {
@@ -185,6 +186,9 @@ describe('job audits', () => {
     expect(level({ proposalRangeLabel: '20-50', proposalCount: 50, interviewingCount: 0 })).toBe('High');
     expect(level({ proposalRangeLabel: '50+', proposalCount: 50 })).toBe('Extreme');
     expect(level({ proposalRangeLabel: '5-10', interviewingCount: 12 })).toBe('Extreme');
+    expect(level({ proposalRangeLabel: 'Less than 5', interviewingCount: 0, engagementDuration: 'More than 6 months' })).toBe('Low');
+    expect(level({ proposalRangeLabel: 'Less than 5', interviewingCount: 3, engagementDuration: 'More than 6 months' })).toBe('Moderate');
+    expect(level({ proposalRangeLabel: 'Less than 5', interviewingCount: 21, engagementDuration: 'More than 6 months' })).toBe('Extreme');
     expect(level({})).toBe('Unknown');
   });
 
@@ -268,6 +272,7 @@ describe('tidying what the AI wrote', () => {
   it('puts every answer in its own box', () => {
     expect(readAnswers('[2] Two\nstill two\n[1] One\n[9] Extra', 3)).toEqual(['One', 'Two\nstill two', '']);
     expect(trimHook(`Hook 3 — ${'word '.repeat(60)}`).length).toBeLessThanOrEqual(160);
+    expect(trimHook('Not applicable — this is not your specialty.')).toBe('');
   });
 
   it('knows Java from JavaScript', () => {
