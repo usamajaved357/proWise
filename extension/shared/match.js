@@ -23,7 +23,7 @@
     ['con', 'Connects needed', 'max', 2, 40, 1, same, same]
   ];
   /** Yes or no: key, name, what to say when it fails */
-  Snag.CHECKS = [['pay', 'Payment verified', 'Not verified'], ['open', 'Nobody hired yet', 'Already hired'], ['place', 'Open to your country', 'Limited to other places'], ['tier', 'Requirements met', 'Asks for more']];
+  Snag.CHECKS = [['pay', 'Payment verified', 'Not verified'], ['past', 'Has hired before', 'Never hired'], ['open', 'Nobody hired yet', 'Already hired'], ['place', 'Open to your country', 'Limited to other places'], ['tier', 'Requirements met', 'Asks for more']];
   /** Kinds of job: key, name, what there is (saved as, short, in full). Switched-off ones are kept in `prefs.not`. */
   Snag.CHOICES = [
     ['type', 'Job type', [['hourly', 'Hourly'], ['fixed', 'Fixed price']]],
@@ -66,7 +66,7 @@
       fresh: !!s.newClient, label: s.proposalRangeLabel, prop: s.proposalCount ?? null, hire: s.clientHireRate ?? null, age: s.timePostedMinutes === null || s.timePostedMinutes === undefined ? null : s.timePostedMinutes / 60, rate: s.clientRating || null,
       int: s.interviewingCount ?? null, spent: s.clientTotalSpent ? s.clientSpentNum : null, inv: s.invitesSent ?? null, skill: wanted.length && mine.length ? Math.round((got.length / wanted.length) * 100) : null,
       wage: hourly ? s.payMax || null : null, fixed: hourly ? null : s.budgetNum || null, gap: hourly && top && rate ? Math.max(0, Math.round((rate / top - 1) * 100)) : null, con: s.requiredConnects ?? null,
-      pay: s.paymentVerified ?? null, open: s.hiredCount === null || s.hiredCount === undefined ? null : s.hiredCount < Math.max(1, s.numberOfPositions ?? 1),
+      past: s.clientTotalHires > 0 || s.clientSpentNum > 0 || s.clientHireRate > 0 ? true : s.newClient || s.clientTotalHires === 0 ? false : null, pay: s.paymentVerified ?? null, open: s.hiredCount === null || s.hiredCount === undefined ? null : s.hiredCount < Math.max(1, s.numberOfPositions ?? 1),
       place: !s.hasLocationFilter ? true : !places.length || !country ? null : places.some((p) => p.toLowerCase().includes(country.toLowerCase())), tier: !missing.length,
       // for the words, not for the filters
       missing, places, wanted, got, mine: mine.length > 0, hourly, my: rate, low: s.payMin || null, top, avg, hires: s.clientTotalHires ?? null, positions: s.hiredCount ?? null

@@ -9,7 +9,7 @@
 {
   const DEFAULTS = {
     prefs: {
-      preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, own: null, off: {}, not: { type: [], level: [], span: [] }, away: [], slack: 0, bad: ['unlimited revisions'], want: [], imp: {}, ping: 'Every job',
+      preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, own: null, off: { past: true }, not: { type: [], level: [], span: [] }, away: [], slack: 0, bad: ['unlimited revisions'], want: [], imp: {}, ping: 'Every job',
       letter: { open: '', tone: 'Friendly', words: 120, price: 'rate', priceText: '', ask: true, call: true, badge: true, weekly: false },
       aim: { field: '', rate: 0 }, low: 10, look: 'light', on: { check: true, skip: true, sound: false }, side: 'Right', stay: 'Until I close it'
     },
