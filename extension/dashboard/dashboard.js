@@ -147,14 +147,14 @@
     return { ...x, m2: typeof x.m === 'string' ? x.m : '', audit, values, ...Snag.judge(values, x.text, P()) };
   });
   // ── Jobs for you ───────────────────────────────────────────────────────
-  const GROUPS = { apply: ['ok', 'Apply', 'Your kind of work, and inside your filters'], maybe: ['warn', 'Maybe', 'Worth a look: one thing is unclear or just outside your filters'], skip: ['bad', 'Skip', 'Other work, or outside your filters'] };
+  const GROUPS = { apply: ['ok', 'Apply', 'Your kind of work, and inside your filters'], maybe: ['warn', 'Maybe', 'Worth a look: one thing is unclear or just outside your filters'], skip: ['bad', 'Skip', 'Other work, or outside your filters'], lost: ['warn', 'Stopped by your filters', 'The AI found these worth a look'] };
   const NAMES = { 'Client is in': 'Countries you skip', 'The post says': 'Words you skip' };
   V.jobs = () => {
     const p = profile(), head = ['Jobs for you,', 'best first.', 'Open your feed or a search on Upwork and press Snag. It reads the jobs on that page and tells you where to apply.'];
     if (!p) return page(...head, needProfile());
     const go = `<button type="button" class="btn p s" ${a('feedOpen')}>${icon('out')}Open my Upwork feed</button>`, mine = D.found.filter((x) => x.for === p.id && !x.gone);
     if (!mine.length) return page(...head, `<div class="card go3"><div class="go3-t"><div class="grow"><div class="h3">Let Snag read your feed with you</div><p>1 credit covers up to 30 jobs. Free when nothing is new.</p></div>${go}</div><ol>${[['Open your feed', 'Or search for the work you want.'], ['Press "Check jobs"', 'The small button in the corner.'], ['See where to apply', 'Every answer is kept here for 30 days.']].map((x, i) => `<li class="${i ? '' : 'c'}"><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')}</ol></div>`);
-    const all = mine.map((x) => Snag.pick(x, P(), p)).filter((x) => Date.now() - x.at < S.when * 86_400_000).sort(S.sort === 'best' ? Snag.bestFirst : (x, y) => y.at - x.at || (x.values.age ?? 1e9) - (y.values.age ?? 1e9)), of = (k) => all.filter((x) => x.call === k);
+    const all = mine.map((x) => Snag.pick(x, P(), p)).filter((x) => Date.now() - x.at < S.when * 86_400_000).sort(S.sort === 'best' ? Snag.bestFirst : (x, y) => y.at - x.at || (x.values.age ?? 1e9) - (y.values.age ?? 1e9)), of = (k) => all.filter((x) => (k === 'lost' ? x.call === 'skip' && x.ai.verdict !== 'skip' : x.call === k));
     const last = Math.max(...mine.map((x) => x.at)), none = !of('apply').length && !of('maybe').length;
     const item = (x) => {
       const w = D.work[x.id], v = x.values, done = [w?.job && 'Opened', w?.audit?.for === p.id && 'Audited', w?.letters && 'Letter written'].filter(Boolean).slice(-2), { pay } = Snag.jobLabel(x.job);
@@ -172,18 +172,20 @@
       return `<section class="card jg is-${mood}" data-k="group-${k}" aria-label="${name}">${fold ? `<button type="button" class="jg-h" aria-expanded="${!!open}" ${a('skips')}>${head}${icon('down1', 2.4)}</button>` : `<h2 class="jg-h">${head}</h2>`}${open ? `<ul>${list.slice(0, most).map(item).join('')}</ul>${list.length > most ? `<button type="button" class="tl jl-all" ${a('moreJobs')}>Show ${Math.min(20, list.length - most)} more</button>` : ''}` : ''}</section>`;
     };
     // Which filter turned away the most jobs the AI liked: the one thing worth changing.
-    const lost = all.filter((x) => x.call === 'skip' && x.ai.verdict !== 'skip'), by = {};
+    const lost = of('lost'), by = {};
     for (const x of lost) for (const y of x.m) (by[y[0]] ??= [0, y[2]])[0]++;
     const [top, [times, limit] = []] = Object.entries(by).sort((x, y) => y[1][0] - x[1][0])[0] ?? [], jobsOf = (n) => `${n} job${n === 1 ? '' : 's'}`;
     const empty = none && all.length && S.call === 'all', lead = empty ? '<b>Nothing to apply to here, so you save your Connects.</b> ' : '';
     const stopped = `Your filters turned down ${jobsOf(lost.length)} the AI found worth a look${lead ? ':' : '.'}`, cause = `${esc(NAMES[top] ?? top)}${limit ? ` (${esc(limit)})` : ''} stopped ${times === lost.length ? (times === 1 ? 'it' : 'all of them') : `${times} of them`}.`;
-    const tip = lost.length || empty ? `<div class="card tip"><span class="tile">${icon(lost.length ? 'bell' : 'search')}</span><p class="grow">${lead}${!lost.length ? 'Try the next page, or search for the work you want.' : lead ? `${stopped} ${cause}` : `<b>${stopped}</b> ${cause}`}</p>${lost.length ? `<button type="button" class="btn g s" ${a('go', 'alerts')}>Change filters</button>` : ''}</div>` : '';
+    const tip = lost.length || empty ? `<div class="tip"><span class="tile">${icon(lost.length ? 'bell' : 'search')}</span><p class="grow">${lead}${!lost.length ? 'Try the next page, or search for the work you want.' : lead ? `${stopped} ${cause}` : `<b>${stopped}</b> ${cause}`}</p>${lost.length ? `<button type="button" class="btn p s" ${a('call', S.call === 'lost' ? 'all' : 'lost')}>${S.call === 'lost' ? 'Back to all' : lost.length === 1 ? 'Show it' : 'Show them'}</button><button type="button" class="btn g s" ${a('go', 'alerts')}>Change filters</button>` : ''}</div>` : '';
     const shown = S.call === 'all' ? ['apply', 'maybe', 'skip'] : [S.call], lists = shown.map(group).join('');
-    return page(...head, `<section class="card tool" aria-label="Which jobs to show"><h2>Jobs<span>${all.length}</span></h2>
-        ${seg('call', [['all', 'All'], ...Object.entries(GROUPS).map(([k, g]) => [k, `${g[1]} ${of(k).length}`])], S.call, 'Which answer')}
-        <div class="near"><span>From</span>${seg('when', [['1', 'Today'], ['7', '7 days'], ['30', '30 days']], S.when, 'How far back')}</div><div class="near"><span>Sort</span>${seg('sort', [['best', 'Best'], ['new', 'Newest']], S.sort, 'Sort by')}</div>
-        <p>Last check ${since(last)}</p></section>
-      <div class="jobs">${tip}${lists || `<div class="card jg"><p class="jg-0">${S.call === 'apply' ? 'Nothing to apply to yet. Check a new page, or change a filter in Alerts.' : 'No jobs here. Try another answer or a longer time.'}</p></div>`}</div>
+    /** One number that is also a filter. */
+    const stat = (k, name, n, note, mood = '') => `<button type="button" class="${mood ? `is-${mood}` : ''}" aria-pressed="${S.call === k}" ${a('call', k)}><span>${mood ? '<i></i>' : ''}${name}</span><b>${n}</b><small>${note}</small></button>`, n = (k) => of(k).length;
+    return page(...head, `<section class="card sum" aria-label="Which jobs to show"><div class="sum-t"><div class="sum-n" role="group" aria-label="Which answer">
+        ${stat('all', 'All jobs', all.length, `Checked ${since(last)}`)}${stat('apply', 'Apply', n('apply'), 'Fits you', 'ok')}${stat('maybe', 'Maybe', n('maybe'), 'Worth a look', 'warn')}${stat('skip', 'Skip', n('skip'), 'Not for you', 'bad')}</div>
+        <div class="sum-s"><div><span>From</span>${seg('when', [['1', 'Today'], ['7', '7 days'], ['30', '30 days']], S.when, 'How far back')}</div><div><span>Sort</span>${seg('sort', [['best', 'Best'], ['new', 'Newest']], S.sort, 'Sort by')}</div></div></div>
+        <div class="sum-b" aria-hidden="true">${['apply', 'maybe', 'skip'].filter(n).map((k) => `<i class="is-${GROUPS[k][0]}" style="flex-grow:${n(k)}"></i>`).join('')}</div>${tip}</section>
+      <div class="jobs">${lists || `<div class="card jg"><p class="jg-0">${S.call === 'apply' ? 'Nothing to apply to yet. Check a new page, or change a filter in Alerts.' : 'No jobs here. Try another answer or a longer time.'}</p></div>`}</div>
       <footer class="end"><p>The AI reads each post, then your filters in <button type="button" class="tl" ${a('go', 'alerts')}>Alerts</button> decide. The Match limit is not used here. Jobs stay for 30 days, only in this browser.</p></footer>`, go);
   };
 
