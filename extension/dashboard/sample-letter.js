@@ -2,7 +2,7 @@
 // projects and facts. Real letters are written by the AI for one job at a time.
 Snag.sampleLetter = (p, l) => {
   const we = p?.type === 'agency', own = (s) => (we ? s.replace(/\bI've\b/g, "We've").replace(/\bI'd\b/g, "We'd").replace(/\bI'll\b/g, "We'll").replace(/\bI\b/g, 'We').replace(/\bmy\b/g, 'our').replace(/\bMy\b/g, 'Our') : s);
-  const pieces = p ? Snag.linked(p).sort((a, b) => (b.use === 'Always') - (a.use === 'Always')).slice(0, 2) : [], short = (x) => x.name.split(/\s+\|\s+/)[0], best = pieces[0] ? short(pieces[0]) : 'your best project', raw = p?.raw ?? {}, rate = Snag.rateOf(raw), jss = String(raw.jss ?? raw.jobSuccessScore ?? '').replace('%', '');
+  const pieces = p ? Snag.linked(p).sort((a, b) => (b.use === 'Always') - (a.use === 'Always')).slice(0, 2) : [], short = (x) => Snag.shortName(x.name), best = pieces[0] ? short(pieces[0]) : 'your best project', raw = p?.raw ?? {}, rate = Snag.rateOf(raw), jss = String(raw.jss ?? raw.jobSuccessScore ?? '').replace('%', '');
   const open = {
     proof: `I built [${best}], and your project needs the same kind of work.`, client: 'The hard part of your project is [getting the first version right]. That is what I would solve first.',
     numbers: `[${jss || 98}% job success]${raw.jobs || raw.totalJobs ? ` over [${raw.jobs || raw.totalJobs} jobs]` : ''}. Yours is work I know well.`, experience: "Taking over a project like yours is [work I've done before], so I know where it usually goes wrong.",

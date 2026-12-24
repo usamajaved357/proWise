@@ -44,7 +44,7 @@
   function plan() {
     const l = D.prefs.letter, p = Snag.profile(), usable = p.pieces.filter((x) => x.use !== 'Never'), first = [...usable].sort((x, y) => !!y.url - !!x.url), facts = [p.facts.jss && (p.raw.jss || (p.raw.jobSuccessScore && `${p.raw.jobSuccessScore}%`)) && `${String(p.raw.jss ?? p.raw.jobSuccessScore).replace('%', '')}% job success`, p.facts.tier && p.raw.tier].filter(Boolean).join(' · ');
     return `<div class="pb">${low()}<div class="sec"><div class="lbl">How to open</div>${K.openings(l.open)}</div>
-      <div class="sec"><div class="lbl">Proof to use <span class="soft">· ${S.picks.length ? `${S.picks.length} of 2 picked` : 'picked for you'}</span></div>${first.length ? `<div class="apps ${first.length > 6 ? 'many' : ''}">${first.map((x) => `<button type="button" class="app" title="${esc(x.name)}" ${a('pick', x.name)} aria-pressed="${S.picks.includes(x.name)}" ${x.url ? '' : 'disabled'}>${K.tile(x, p.pieces.indexOf(x))}<b>${esc(x.name)}</b><span>${x.url ? esc(x.skills[0] ?? 'Project') : 'Needs a link'}</span><i class="t">${mark('ok')}</i></button>`).join('')}</div>` : `<p class="mut" style="font-size:13.5px">Your profile has no projects yet. Letters are stronger with one.</p>`}</div>
+      <div class="sec"><div class="lbl">Proof to use <span class="soft">· ${S.picks.length ? `${S.picks.length} of 2 picked` : 'picked for you'}</span></div>${first.length ? `<div class="apps ${first.length > 6 ? 'many' : ''}">${first.map((x) => `<button type="button" class="app" title="${esc(x.name)}" ${a('pick', x.name)} aria-pressed="${S.picks.includes(x.name)}" ${x.url ? '' : 'disabled'}>${K.tile(x, p.pieces.indexOf(x))}<b>${esc(Snag.shortName(x.name))}</b><span>${x.url ? esc(x.skills[0] ?? 'Project') : 'Needs a link'}</span><i class="t">${mark('ok')}</i></button>`).join('')}</div>` : `<p class="mut" style="font-size:13.5px">Your profile has no projects yet. Letters are stronger with one.</p>`}</div>
       <div class="sec"><div class="lbl">Tone</div>${seg('tone', K.TONES, l.tone, 'Tone')}${K.length(l.words)}<div class="lbl" style="margin:8px 0 6px">Price</div>${K.price(l)}</div>
       <div class="sec f">${set('Ask a question', 'One short question about their job', sw('part', l.ask, 'Ask a question', 'ask'))}${set('Suggest a call', '', sw('part', l.call, 'Suggest a call', 'call'))}${set('Promise weekly updates', 'Only if you will send them', sw('part', l.weekly, 'Promise weekly updates', 'weekly'))}${set('Badge line', facts || 'Nothing to show yet', sw('part', l.badge, 'Badge line', 'badge'))}<input class="inp" style="margin-top:8px" data-i="note" value="${esc(S.note)}" maxlength="300" placeholder="Anything it must say?" aria-label="Anything it must say"></div></div>
       <div class="pf"><button type="button" class="btn p" ${a('write')}>${icon('pen')}Write it · 1 credit</button>${letters() && S.kind === 'apply' ? `<button type="button" class="btn g" ${a('back')}>Back</button>` : ''}</div>`;
@@ -65,7 +65,7 @@
   }
 
   const WORK = { audit: ['Checking this job', 'About 5 seconds', ['Reading the job', 'Checking the client', 'Comparing with your profile']], letter: ['Writing your letter', 'About 20 seconds', ['Reading the job', 'Picking your best proof', 'Writing in your tone', 'Checking every claim']], profile: ['Saving your profile', 'A few seconds', ['Reading your profile', 'Collecting your projects']] };
-  const working = () => { const [title, time, steps] = WORK[S.busy]; return `<div class="pb"><div class="hero">${ring(((S.at + 1) / steps.length) * 92, 112, logo(44), '')}<strong>${title}</strong><p>${time}</p></div><div class="sec"><ul class="rail">${steps.map((x, i) => `<li class="${i < S.at ? 'd' : i === S.at ? 'c' : ''}">${x}</li>`).join('')}</ul></div></div>`; };
+  const working = () => { const [name, time, steps] = WORK[S.busy], title = S.busy === 'profile' && S.saved ? 'Syncing your profile' : name; return `<div class="pb"><div class="hero">${ring(((S.at + 1) / steps.length) * 92, 112, logo(44), '')}<strong>${title}</strong><p>${time}</p></div><div class="sec"><ul class="rail">${steps.map((x, i) => `<li class="${i < S.at ? 'd' : i === S.at ? 'c' : ''}">${x}</li>`).join('')}</ul></div></div>`; };
 
   function problem() {
     const { code, error } = S.problem;
@@ -99,10 +99,10 @@
 
   function profileCard() {
     const s = S.saving, side = D.prefs.side === 'Left' ? 'left:24px' : 'right:24px', p = s?.profile, missing = p?.pieces.filter((x) => !x.url) ?? [];
-    if (S.closed) return `<button type="button" class="sn ${dark()} fab" style="${side}" ${a('open')}>${logo(36)}Save my profile</button>`;
+    if (S.closed) return `<button type="button" class="sn ${dark()} fab" style="${side}" ${a('open')}>${logo(36)}${S.saved ? 'Sync my profile' : 'Save my profile'}</button>`;
     const body = S.busy ? working() : s?.failed ? `<div class="sec"><div class="h3" style="font-size:19px">We couldn't read this page.</div><p class="mut" style="margin:4px 0 16px">Wait until your whole profile is showing, then try again. What you saved before is still there.</p><button type="button" class="btn p" style="width:100%" ${a('saveProfile')}>${icon('redo')}Try again</button></div>`
-      : p ? `<div class="sec"><div class="h3" style="font-size:19px;margin-bottom:8px">Profile saved.</div><ul class="why"><li>${ic('ok')}${esc([p.raw.title || p.raw.summary ? 'Title' : '', Snag.rateOf(p.raw) ? 'rate' : '', `${(p.raw.skillsArr ?? p.raw.skills ?? []).length} skills`].filter(Boolean).join(', '))}</li><li>${ic(p.pieces.length ? 'ok' : 'warn')}${p.pieces.length} portfolio project${p.pieces.length === 1 ? '' : 's'}</li>${p.total > p.pieces.length ? `<li>${ic('warn')}Upwork shows ${p.total}. Wait a moment, then save again.</li>` : ''}${missing.length ? `<li>${ic('warn')}${missing.length} without a link</li>` : ''}</ul><div class="row" style="margin-top:12px"><button type="button" class="btn p grow" ${a('dash', 'profile')}>${missing.length ? `${icon('link')}Add the links` : 'Open dashboard'}</button><button type="button" class="btn g grow" ${a('dash', 'audits')}>${icon('gauge')}Audit it</button></div></div>`
-      : `<div class="sec"><div class="h3" style="font-size:19px">${S.saved ? 'Save it again?' : 'Is this your profile?'}</div><p class="mut" style="margin:4px 0 16px">${S.saved ? 'Do this after you change something on Upwork. Your links and choices stay.' : 'Snag AI reads this page once, and only when you press the button. It writes every letter from it.'}</p><button type="button" class="btn p" style="width:100%" ${a('saveProfile')}>${icon('down')}Save my profile</button></div>`;
+      : p ? `<div class="sec"><div class="h3" style="font-size:19px;margin-bottom:8px">${s.again ? 'Profile synced.' : 'Profile saved.'}</div><ul class="why"><li>${ic('ok')}${esc([p.raw.title || p.raw.summary ? 'Title' : '', Snag.rateOf(p.raw) ? 'rate' : '', `${(p.raw.skillsArr ?? p.raw.skills ?? []).length} skills`].filter(Boolean).join(', '))}</li><li>${ic(p.pieces.length ? 'ok' : 'warn')}${p.pieces.length} portfolio project${p.pieces.length === 1 ? '' : 's'}</li>${p.total > p.pieces.length ? `<li>${ic('warn')}Upwork shows ${p.total}. Wait a moment, then sync again.</li>` : ''}${missing.length ? `<li>${ic('warn')}${missing.length} without a link</li>` : ''}</ul><div class="row" style="margin-top:12px"><button type="button" class="btn p grow" ${a('dash', 'profile')}>${missing.length ? `${icon('link')}Add the links` : 'Open dashboard'}</button><button type="button" class="btn g grow" ${a('dash', 'audits')}>${icon('gauge')}Audit it</button></div></div>`
+      : `<div class="sec"><div class="h3" style="font-size:19px">${S.saved ? 'Sync your profile?' : 'Is this your profile?'}</div><p class="mut" style="margin:4px 0 16px">${S.saved ? 'Do this after you change something on Upwork. Your links and choices stay.' : 'Snag AI reads this page once, and only when you press the button. It writes every letter from it.'}</p><button type="button" class="btn p" style="width:100%" ${a('saveProfile')}>${S.saved ? `${icon('sync')}Sync now` : `${icon('down')}Save my profile`}</button></div>`;
     return `<div class="sn ${dark()} fc" style="position:absolute;bottom:24px;${side}" data-k="card"><div class="ph" style="border-bottom:1px solid var(--ln2)">${logo()}<b class="grow">Snag AI</b><button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>${body}</div>`;
   }
 
@@ -198,7 +198,7 @@
     const r = answer?.raw;
     // A half-loaded page must never replace a good profile with blanks.
     if (!r?.name || !(r.title || r.bio || r.summary || r.description || r.skillsArr?.length)) { S.saving = { failed: true }; return; }
-    S.saving = { profile: await Snag.saveProfile({ ...page, ...answer }) };
+    S.saving = { profile: await Snag.saveProfile({ ...page, ...answer }), again: S.saved };
     S.saved = true;
   }
 
@@ -264,6 +264,8 @@
     if (!saved && !asked && !own) return; // somebody else's profile
     Object.assign(S, { kind: 'profile', saved, closed: saved && !asked });
     draw();
+    // Came from the Sync button in the dashboard, so read it straight away.
+    if (saved && asked && Date.now() - (D.pending.go ?? 0) < 45_000) saveProfile().then(draw);
   };
   Snag.clearPanel = () => { run++; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, fresh()); draw(); };
 

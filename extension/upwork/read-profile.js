@@ -179,6 +179,8 @@ Snag.readProfile = (() => {
 
   /** Everything the letters and the profile audit need, read in one go. */
   return async function readProfile() {
+    // Upwork draws the page in pieces; the facts at the top come early, the rest with the work history.
+    for (let i = 0; i < 14 && !/Work history|Total (?:jobs|hours|earnings)/i.test(document.body.innerText); i++) await new Promise((r) => setTimeout(r, 300));
     const pt = document.body.innerText;
     const jssM = pt.match(/(\d+)%\s*Job Success/i);
     const rateM = pt.match(/\$(\d+(?:\.\d+)?)\s*\/\s*hr/i);

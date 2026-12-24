@@ -4,6 +4,7 @@
 //   jobs      the last jobs opened, for the Alerts page
 //   work      per job: its audit and its letters
 //   audits    per profile: the last profile audit
+//   covers    per profile: small copies of the project pictures, by project name
 //   user, credits   the signed-in person, as the server last said
 {
   const DEFAULTS = {
@@ -12,7 +13,7 @@
       letter: { open: '', tone: 'Friendly', words: 120, price: 'rate', priceText: '', ask: true, call: true, badge: true, weekly: false },
       aim: { field: '', rate: 0 }, low: 10, look: 'light', on: { check: true, panel: true, skip: true, sound: false }, side: 'Right', stay: 'Until I close it'
     },
-    profiles: [], active: null, jobs: [], work: {}, audits: {}, user: null, credits: null, pending: null
+    profiles: [], active: null, jobs: [], work: {}, audits: {}, covers: {}, user: null, credits: null, pending: null
   };
   const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
   /** Settings added in a later version get their usual value. */
@@ -81,10 +82,12 @@
   };
 
   // ── What the server gets ───────────────────────────────────────────────
+  /** "Canzey | Prize-draw shopping app" is called Canzey where there is little room. */
+  Snag.shortName = (name) => name.split(/\s+\|\s+/)[0] || name;
   Snag.linked = (p) => p.pieces.filter((x) => x.url && x.use !== 'Never');
   /** The profile for a letter or an audit. For letters, facts that are switched off never leave this browser. */
   Snag.who = (p, { picks = [], facts = false, all = false } = {}) => {
-    const raw = { ...p.raw }, first = (x) => (picks.includes(x.name) ? 2 : x.use === 'Always' ? 1 : 0);
+    const { show, ...raw } = p.raw, first = (x) => (picks.includes(x.name) ? 2 : x.use === 'Always' ? 1 : 0);
     const chosen = all ? p.pieces : p.pieces.filter((x) => x.use !== 'Never').sort((a, b) => first(b) - first(a) || !!b.url - !!a.url);
     if (facts) {
       const hide = { rate: ['hourlyRate', 'rate', 'minRate', 'maxRate'], jss: ['jss', 'jobSuccessScore'], tier: ['tier', 'topRatedStatus', 'topRatedPlusStatus'], earned: ['earnings', 'totalEarnings'], country: ['country', 'locations'] };
@@ -111,6 +114,9 @@
     D.active ??= id;
     if (D.pending?.id === id || (type === 'agency' && D.pending?.type === type)) D.pending = null;
     await Snag.save('profiles', 'active', 'pending');
+    const had = D.covers[id] ?? {}, now = Object.fromEntries(projects.map((x) => [(x.title ?? x.name).trim(), x.cover]));
+    D.covers = { ...D.covers, [id]: Object.fromEntries(profile.pieces.map((x) => [x.name, now[x.name] || had[x.name]]).filter((x) => x[1])) };
+    await Snag.save('covers').catch(() => {}); // a full browser store must not lose the profile itself
     return profile;
   };
   /** upwork.com/freelancers/~012 or /agencies/123: the same page always gives the same id. */

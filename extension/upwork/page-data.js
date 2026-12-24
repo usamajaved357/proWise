@@ -160,7 +160,22 @@ Snag.pageData = {
       for (; found.size < total() && page <= Math.min(40, Math.ceil(total() / size) + 1); page++) await load(page);
       if (page > 2) await load(1); // leave the page as it was
       const isLink = (u) => /^https?:\/\//.test(u ?? '');
-      const projects = [...found.values()].map((x) => ({
+      /** A small copy of a picture on Upwork, cut to fit. It stays in this browser. */
+      const shrink = async (src, w, h) => {
+        try {
+          const at = new URL(src, location.origin);
+          if (!src || at.origin !== location.origin) return '';
+          const pic = await createImageBitmap(await (await fetch(at, { signal: AbortSignal.timeout(9000) })).blob()), k = Math.max(w / pic.width, h / pic.height), c = document.createElement('canvas');
+          Object.assign(c, { width: w, height: h });
+          const ink = c.getContext('2d');
+          ink.fillStyle = '#fff'; ink.fillRect(0, 0, w, h); ink.imageSmoothingQuality = 'high';
+          ink.drawImage(pic, (w - pic.width * k) / 2, (h - pic.height * k) / 2, pic.width * k, pic.height * k);
+          return c.toDataURL('image/webp', 0.84);
+        } catch { return ''; }
+      };
+      const covers = await Promise.all([...found.values()].map((x, i) => (i < 30 ? shrink(x.thumbnail || x.thumbnailOriginal, 576, 360) : '')));
+      const projects = [...found.values()].map((x, i) => ({
+        cover: covers[i],
         title: x.title.trim(), desc: (x.description ?? '').trim(), role: (x.role ?? '').trim(),
         urls: [...new Set([x.projectUrl, ...some(x.attachments).map((f) => (isLink(f.originalAttachment) ? f.originalAttachment : f.type === 'embeddedLink' ? f.link : ''))].filter(isLink))],
         skills: some(x.tags).map((t) => t.ontologySkill?.prefLabel || t.freeText || '').filter(Boolean)
@@ -178,6 +193,8 @@ Snag.pageData = {
         completedJobs: done.totalItems, avgRating: stats.totalFeedback ? Number(stats.rating).toFixed(1) : '', reviewCount: stats.totalFeedback,
         reviewsText: reviews.map((f) => `${Number(f.score).toFixed(1)}★ — "${f.comment.trim()}"`).join('\n'),
         employmentSummary: jobs.map((x) => `${x.jobTitle} | ${x.companyName} (${month(x.startDate)} - ${month(x.endDate) || 'Present'})\n${x.description ?? ''}`.trim()).join('\n\n'), employmentCount: jobs.length,
+        // for the Profile page only
+        show: { work: jobs.map((x) => ({ title: x.jobTitle ?? '', at: x.companyName ?? '', when: `${month(x.startDate)} - ${month(x.endDate) || 'Present'}` })), reviews: reviews.map((f) => ({ stars: Number(f.score) || 0, text: f.comment.trim().slice(0, 400) })) },
         otherExperience: some(v.otherExperiences).map((x) => `${x.subject}\n${x.description ?? ''}`.trim()).join('\n\n'),
         certifications: certs.map((x) => `${x.certificate.name} (${x.certificate.provider ?? 'no provider'})`).join('\n'), certificationCount: certs.length,
         education: some(v.education).map((x) => `${[x.degree, x.areaOfStudy, x.institutionName].filter(Boolean).join(', ')}${x.dateStarted ? ` (${year(x.dateStarted)}-${year(x.dateEnded)})` : ''}`).join(' | '),
@@ -192,7 +209,7 @@ Snag.pageData = {
       const earned = v.hideEarnings ? 0 : Number(stats.totalEarnings) || 0;
       const spare = { jss: jss > 0 && jss <= 1 ? `${Math.round(jss * 100)}%` : '', tier: badge, jobs: stats.totalJobsWorked ? String(stats.totalJobsWorked) : '', earnings: earned >= 1000 ? `$${Math.floor(earned / 1000)}K+` : '' };
       const photo = p.portrait?.portrait || document.querySelector('meta[property="og:image"]')?.content || '';
-      return { raw, spare, projects, total: Math.max(total(), projects.length), photo: isLink(photo) && !/upwork-logo|placeholder/i.test(photo) ? photo : '' };
+      return { raw, spare, projects, total: Math.max(total(), projects.length), photo: isLink(photo) && !/upwork-logo|placeholder/i.test(photo) ? await shrink(photo, 144, 144) || photo : '' };
     } catch { return null; }
   },
 
