@@ -12,3 +12,6 @@ STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 # "on": Stripe charges and pays the sales tax for us (Managed Payments)
 STRIPE_MANAGED_PAYMENTS=on
+
+# Claude, the AI behind the letters and audits: https://platform.claude.com/settings/keys
+ANTHROPIC_API_KEY=

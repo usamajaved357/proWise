@@ -2,27 +2,13 @@
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { secureHeaders } from 'hono/secure-headers';
-import { getAuth, googleReady, trustedOrigins, type Auth } from './auth';
+import { ai } from './ai/routes';
+import type { App } from './app';
+import { getAuth, googleReady } from './auth';
 import { PaymentsOff, arrived, catchUp, checkoutUrl, handleWebhook, packOf, sync } from './billing';
 import { balance, history } from './credits';
 import type { Env } from './env';
-
-type Session = NonNullable<Awaited<ReturnType<Auth['api']['getSession']>>>;
-type App = { Bindings: Env; Variables: { user: Session['user'] } };
-
-/** Lets a request through only with a valid sign-in. The account always comes from here, never from the request. */
-export const signedIn = createMiddleware<App>(async (c, next) => {
-  const session = await getAuth(c.env).api.getSession({ headers: c.req.raw.headers });
-  if (!session) return c.json({ error: 'Please sign in.', code: 'SIGN_IN' }, 401);
-  c.set('user', session.user);
-  await next();
-});
-
-/** Anything that changes something must come from our own site or extension, not from a page somebody else made. */
-const fromUs = createMiddleware<App>(async (c, next) => {
-  if (!trustedOrigins(c.env).includes(c.req.header('origin') ?? '')) return c.json({ error: 'Not allowed.' }, 403);
-  await next();
-});
+import { fromUs, signedIn } from './guards';
 
 const notTooOften = createMiddleware<App>(async (c, next) => {
   const { success } = await c.env.BILLING_LIMIT.limit({ key: c.get('user').id });
@@ -62,6 +48,8 @@ app.post('/api/credits/refresh', signedIn, fromUs, notTooOften, async (c) => {
   await sync(c.env, id);
   return c.json({ arrived: await arrived(c.env, id, String(body?.checkout ?? '')) });
 });
+app.route('/api/ai', ai);
+
 app.post('/api/stripe/webhook', async (c) => {
   const result = await handleWebhook(c.env, await c.req.text(), c.req.header('stripe-signature'));
   return result === 'ok' ? c.json({ ok: true }) : c.json({ error: 'Bad signature.' }, 400);

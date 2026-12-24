@@ -56,6 +56,28 @@ export async function giveBack(env: Env, userId: string, id: string): Promise<vo
   ).bind(Date.now(), `use:${userId}:${id}`).run();
 }
 
+/**
+ * The first change to a letter is free. "ok" claims it, "used" means it is gone (or this
+ * isn't a letter they paid for), "repeat" means this same click already claimed it.
+ */
+export async function freeChange(env: Env, userId: string, letterId: string, id: string): Promise<'ok' | 'used' | 'repeat'> {
+  const letter = `use:${userId}:${letterId}`, ref = `free:${letter}`;
+  const claimed = await env.DB.prepare(
+    `insert into credit_entry (userId, ref, kind, amount, createdAt)
+     select userId, ?1, ?2, 0, ?3 from credit_entry
+     where ref = ?4 and kind = 'letter' and not exists (select 1 from credit_entry where ref = 'back:' || ?4)
+     on conflict (ref) do nothing returning id`
+  ).bind(ref, `change:${id}`, Date.now(), letter).first();
+  if (claimed) return 'ok';
+  const before = await env.DB.prepare('select kind from credit_entry where ref = ?').bind(ref).first<string>('kind');
+  return before === `change:${id}` ? 'repeat' : 'used';
+}
+
+/** The free change failed, so it is still there to use. */
+export async function undoFreeChange(env: Env, userId: string, letterId: string): Promise<void> {
+  await env.DB.prepare('delete from credit_entry where ref = ? and amount = 0').bind(`free:use:${userId}:${letterId}`).run();
+}
+
 /** Credits somebody paid for. Only called with what Stripe confirmed (see billing.ts). */
 export async function addBought(env: Env, userId: string, checkout: string, credits: number): Promise<void> {
   await env.DB.prepare(

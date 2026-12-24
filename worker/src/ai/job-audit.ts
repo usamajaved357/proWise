@@ -1,0 +1,176 @@
+// Job audits: is this job worth applying to? Claude judges; the rules below keep the facts straight.
+import type { Env } from '../env';
+import { askForJson } from './claude';
+import { list, number, object, text, type Applicant, type JobPost } from './input';
+import { JOB_AGENCY } from './prompts/job-agency';
+import { JOB_FREELANCER } from './prompts/job-freelancer';
+
+export interface Point { title: string; detail: string }
+export interface JobAudit {
+  verdict: 'Apply.' | 'Apply carefully.' | 'Skip this.'; verdictReason: string;
+  competitionPressure: 'Low' | 'Moderate' | 'High' | 'Extreme' | 'Unknown';
+  profileFit: 'Poor' | 'Moderate' | 'Good' | 'Strong' | 'Excellent';
+  concerns: Point[]; strengths: Point[]; hookSuggestion: string;
+}
+
+const points = {
+  type: 'array',
+  items: { type: 'object', properties: { title: { type: 'string', description: '4-6 words' }, detail: { type: 'string', description: 'max 2 sentences, 15-25 words' } }, required: ['title', 'detail'], additionalProperties: false }
+};
+const SCHEMA = {
+  type: 'object',
+  properties: {
+    verdict: { type: 'string', enum: ['Apply.', 'Apply carefully.', 'Skip this.'] },
+    verdictReason: { type: 'string', description: 'one sentence: the single most decisive factor' },
+    competitionPressure: { type: 'string', enum: ['Low', 'Moderate', 'High', 'Extreme'] },
+    profileFit: { type: 'string', enum: ['Poor', 'Moderate', 'Good', 'Strong', 'Excellent'] },
+    concerns: points, strengths: points,
+    hookSuggestion: { type: 'string', description: 'Hook [N] — the complete opening line, under 160 characters, ready to paste' }
+  },
+  required: ['verdict', 'verdictReason', 'competitionPressure', 'profileFit', 'concerns', 'strengths', 'hookSuggestion'],
+  additionalProperties: false
+};
+
+// ── What Upwork shows about the job and the client ───────────────────────
+export function facts(job: JobPost) {
+  const s = job.stats, rate = object(s.clientAvgRate);
+  const spent = number(s.clientSpentNum) ?? number(s.clientTotalSpent) ?? 0, hires = number(s.clientTotalHires) ?? 0;
+  const label = text(s.proposalRangeLabel, 30), count = number(s.proposalCount);
+  return {
+    spent, hires, perHire: hires ? Math.round(spent / hires) : null,
+    /** Where the range on the page starts ("20 to 50" is 20), or null when it couldn't be read. */
+    proposals: /less than/i.test(label) ? 0 : number(label) ?? count,
+    proposalsShown: label || (count === null ? 'unknown' : count < 5 ? 'Less than 5' : count < 10 ? '5 to 10' : count < 20 ? '10 to 20' : count < 50 ? '20 to 50' : '50+'),
+    interviewing: number(s.interviewingCount), hired: number(s.hiredCount) ?? 0, positions: Math.max(1, number(s.numberOfPositions) ?? 1),
+    averageRate: number(s.clientAvgRate) ?? number(rate.amount) ?? number(rate.value) ?? number(rate.price),
+    payment: s.paymentVerified === true, phone: s.phoneVerified === true || s.clientPhoneVerified === true,
+    jobsPosted: number(s.clientTotalJobs) ?? 0,
+    long: s.isContractToHire === true || /3\+\s*month|3 to 6 months|more than (3|6) months|long.?term|ongoing/i.test(`${text(s.engagementDuration)} ${job.timeline} ${job.description}`)
+  };
+}
+type Facts = ReturnType<typeof facts>;
+
+const LEVELS = ['Low', 'Moderate', 'High', 'Extreme'] as const;
+/** Competition comes from the numbers on the page. "Unknown" when Upwork didn't show any, never a guess. */
+export function competition(f: Facts): JobAudit['competitionPressure'] {
+  const step = (n: number, limits: number[]) => limits.filter((limit) => n >= limit).length;
+  const signals = [
+    f.proposals === null ? null : step(f.proposals, [5, 20, 50]),
+    f.interviewing === null ? null : f.long ? 1 + step(f.interviewing, [10, 21]) : step(f.interviewing, [1, 5, 10])
+  ].filter((n) => n !== null);
+  // "Nobody is being interviewed yet" says little without the number of proposals.
+  if (f.proposals === null && !f.interviewing) return 'Unknown';
+  return LEVELS[Math.max(...signals)]!;
+}
+
+const filled = (f: Facts) => f.hired >= f.positions;
+
+function describe(job: JobPost, who: Applicant, f: Facts): string {
+  const s = job.stats, money = (n: number | null) => (n === null ? 'unknown' : `$${Math.round(n * 100) / 100}/hr`);
+  const invites = number(s.invitesSent) ?? 0, unanswered = number(s.unansweredInvites) ?? 0, minutes = number(s.timePostedMinutes);
+  const region = s.hasLocationFilter ? `YES — ${JSON.stringify(s.reqCountries ?? s.reqRegions ?? '').slice(0, 300)}` : 'none';
+  const known = (value: unknown, otherwise = 'unknown') => text(value) || otherwise;
+  return [
+    '━━ JOB ━━',
+    `Title: ${job.title || 'not provided'}`,
+    `Type: ${job.fixed ? 'FIXED PRICE' : 'Hourly'}`,
+    `Project scope type: ${s.isContractToHire ? 'Ongoing / contract-to-hire' : f.long ? 'Long project' : 'One-time project'}`,
+    `Budget/Rate: ${job.budget || 'not stated'}`,
+    `Timeline: ${job.timeline || 'not stated'}`,
+    `Required skills: ${job.skills || 'not listed'}`,
+    `\nFull description:\n${job.description.slice(0, 4000) || 'not provided'}`,
+    '\n━━ COMPETITION ━━',
+    `Posted: ${known(s.timePosted)}${minutes === null ? '' : ` (${minutes} min ago)`}`,
+    `Proposals received: ${f.proposalsShown} (Upwork displayed range)`,
+    `Already interviewing: ${f.interviewing ?? 'unknown'}`,
+    `Invites sent: ${invites}, unanswered: ${unanswered}`,
+    `Already hired on this job: ${f.hired} of ${f.positions} position(s)`,
+    '\n━━ CLIENT ━━',
+    `New or established: ${f.jobsPosted <= 2 ? `NEW (joined ${known(s.clientMemberSince, 'recently')}, ${f.jobsPosted} job(s) posted)` : `Established (${f.jobsPosted} jobs posted)`}`,
+    `Hire rate: ${number(s.clientHireRate) === null ? 'unknown' : `${number(s.clientHireRate)}%`}`,
+    `Total hires: ${f.hires}`,
+    `Total spent: ${known(s.clientTotalSpent, `$${f.spent}`)}`,
+    `Avg spend per hire: ${f.perHire === null ? 'unknown' : `$${f.perHire}`}`,
+    `Client avg hourly paid: ${money(f.averageRate)}`,
+    `Client rating: ${number(s.clientRating) === null ? 'no reviews yet' : `${number(s.clientRating)}/5.0`}`,
+    `Payment verified: ${f.payment ? 'YES' : 'NO'}`,
+    `Phone verified: ${f.phone ? 'YES' : 'NO — do not call unverified if you are unsure, just omit'}`,
+    `Client location: ${job.location || 'unknown'}`,
+    `Region required: ${region}`,
+    '\n━━ BUDGET ANALYSIS ━━',
+    `${who.agency ? 'Agency rate range' : 'Freelancer rate'}: ${who.rateText || 'not set'}`,
+    job.fixed && job.budgetAmount && who.rate
+      ? `Fixed price math: $${job.budgetAmount} / $${who.rate}/hr${who.agency ? ' (agency midpoint)' : ''} = ${Math.floor(job.budgetAmount / who.rate)} hrs max. Estimate if scope needs more.`
+      : 'Hourly: compare the stated rate range and what the client usually pays with the rate above.',
+    `\n━━ ${who.agency ? 'AGENCY' : 'FREELANCER'} ━━`,
+    `Name: ${who.name}`,
+    `Location: ${who.location || 'unknown'}`,
+    `JSS: ${who.jss ? `${who.jss}%` : 'unknown'}`,
+    `${who.agency ? 'Badge tier' : 'Tier'}: ${who.tier || 'none shown'}`,
+    `${who.agency ? 'Summary/tagline' : 'Title'}: ${who.headline || 'unknown'}`,
+    `Earnings: ${who.earnings || 'unknown'}`,
+    ...(who.agency ? [`Description: ${who.about.slice(0, 400) || 'unknown'}`, `Number of employees (claimed): ${known(who.raw.numberOfEmployees)}`, `Visible team roster: ${who.team || 'none shown'}`] : []),
+    `Skills: ${who.skills.join(', ') || 'unknown'}`,
+    '\n━━ PORTFOLIO (all projects) ━━',
+    who.projects.map((p, i) => `${i + 1}. ${p.name || 'Untitled'}: ${p.description.slice(0, 160)}${p.skills ? ` [${p.skills}]` : ''}`).join('\n') || 'No portfolio data'
+  ].join('\n');
+}
+
+const about = (p: Point) => `${p.title} ${p.detail}`.toLowerCase();
+const UNPROVEN = ['hire history', 'prior hires', 'new account', 'feedback signal', 'zero hires', 'no track record', 'new client risk', 'no hiring history', 'first-time buyer', 'no completed contracts', 'zero spend', 'spend history', 'unproven client', 'no reviews', 'no prior'];
+
+/** What the page says always wins over what the AI wrote. */
+export function correct(raw: JobAudit, job: JobPost, f: Facts): JobAudit {
+  const audit = { ...raw, concerns: [...raw.concerns], strengths: [...raw.strengths] };
+
+  // An unverified client on a fixed price is never a clear yes.
+  if (job.fixed && !f.payment && audit.verdict === 'Apply.') {
+    audit.verdict = 'Apply carefully.';
+    if (!audit.concerns.some((c) => /payment|verif/.test(about(c)))) {
+      audit.concerns.unshift({ title: 'Payment not verified', detail: "This client hasn't verified a payment method on a fixed-price job, so the risk of not being paid is higher." });
+    }
+  }
+  // Verified payment and phone: being new is not a reason to worry.
+  if (f.payment && f.phone) {
+    const kept = audit.concerns.filter((c) => !UNPROVEN.some((words) => about(c).includes(words)));
+    if (kept.length < audit.concerns.length && !audit.strengths.some((s) => /verif/.test(about(s)))) {
+      audit.strengths.push({ title: 'Verified, organized client', detail: 'Payment and phone verified. Low financial risk and serious intent.' });
+    }
+    audit.concerns = kept;
+  }
+  // A client with a long record doesn't need a verified phone.
+  if (f.spent > 10_000 && f.hires > 5) audit.concerns = audit.concerns.filter((c) => !/phone.*(verif|missing)|(verif|missing).*phone/.test(about(c)));
+  // Paying under $200 a hire is not "pays well".
+  if (f.perHire !== null && f.perHire < 200) audit.strengths = audit.strengths.filter((s) => !(/pay|spend|invest|budget/.test(about(s)) && /fair|well|good|reliable|quality/.test(about(s))));
+
+  audit.competitionPressure = competition(f);
+  if (audit.competitionPressure === 'Extreme' && audit.verdict === 'Apply.') audit.verdict = 'Apply carefully.';
+  audit.concerns = audit.concerns.slice(0, 3);
+  audit.strengths = audit.strengths.slice(0, 3);
+  audit.hookSuggestion = trimHook(audit.hookSuggestion);
+  return audit;
+}
+
+/** Clients see about 160 characters before opening a proposal. */
+export function trimHook(raw: string): string {
+  const hook = raw.replace(/^Hook\s*\d+\s*(?:\([^)]*\)\s*)?[—–:-]\s*/i, '').trim();
+  if (hook.length <= 160) return hook;
+  const start = hook.slice(0, 160), stop = Math.max(...['.', '!', '?'].map((c) => start.lastIndexOf(c)));
+  return stop > 80 ? start.slice(0, stop + 1) : start.slice(0, start.lastIndexOf(' ')).replace(/[,;:]$/, '');
+}
+
+/** Needs no AI, and no credits: somebody was already hired. */
+export function alreadyFilled(job: JobPost): JobAudit | null {
+  const f = facts(job);
+  if (!filled(f)) return null;
+  return {
+    verdict: 'Skip this.', verdictReason: 'This job is already filled.', competitionPressure: competition(f), profileFit: 'Moderate',
+    concerns: [{ title: 'Job is already filled', detail: 'The client has already hired for this job, so a proposal would waste your connects.' }], strengths: [], hookSuggestion: ''
+  };
+}
+
+export async function auditJob(env: Env, job: JobPost, who: Applicant, signal?: AbortSignal): Promise<JobAudit> {
+  const f = facts(job);
+  const answer = await askForJson<JobAudit>({ env, job: 'job', signal, maxTokens: 4000, system: who.agency ? JOB_AGENCY : JOB_FREELANCER, user: describe(job, who, f) }, SCHEMA);
+  return correct({ ...answer, concerns: list(answer.concerns) as Point[], strengths: list(answer.strengths) as Point[] }, job, f);
+}

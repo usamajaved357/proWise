@@ -15,6 +15,9 @@ export interface Env {
   STRIPE_WEBHOOK_SECRET?: string;
   /** "on": Stripe is the seller and handles sales tax. Needs switching on in Stripe too. */
   STRIPE_MANAGED_PAYMENTS: string;
+  ANTHROPIC_API_KEY?: string;
+  /** Slows down anyone hammering the AI features. */
+  AI_LIMIT: RateLimit;
   /** Slows down anyone hammering the payment buttons. */
   BILLING_LIMIT: RateLimit;
 }

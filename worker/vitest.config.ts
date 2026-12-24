@@ -11,6 +11,7 @@ export default defineConfig({
           EMAIL_MODE: 'log',
           BETTER_AUTH_SECRET: 'test-secret-test-secret-test-secret-1234',
           GOOGLE_CLIENT_SECRET: '',
+          ANTHROPIC_API_KEY: 'sk-ant-pretend',
           STRIPE_SECRET_KEY: 'sk_test_pretend',
           STRIPE_WEBHOOK_SECRET: 'whsec_pretend',
           STRIPE_MANAGED_PAYMENTS: 'on',

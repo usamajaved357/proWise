@@ -4,8 +4,9 @@ One repo, three parts:
 
 ```
 propwise/
-├── worker/          ← NEW server on Cloudflare: accounts, credits and payments; AI later (replaces server/)
+├── worker/          ← NEW server on Cloudflare: accounts, credits, payments and the AI features (replaces server/)
 │   ├── src/         ← index.ts (addresses), auth.ts (accounts), billing.ts (Stripe), credits.ts, email.ts
+│   │   └── ai/      ← letter.ts, job-audit.ts, profile-audit.ts; which AI model each uses is in claude.ts
 │   ├── scripts/     ← stripe-setup.mjs: creates the credit packs in Stripe
 │   ├── migrations/  ← Database tables
 │   └── test/        ← npm test
@@ -59,6 +60,11 @@ There are no plans: people buy credits once. Packs, prices and what each feature
 1. In the "Snag AI" sandbox in Stripe, copy the secret key into `worker/.dev.vars` (`STRIPE_SECRET_KEY=`).
 2. `cd worker && npm run stripe` creates the credit packs in Stripe. Run it again after changing a price.
 3. Pay with card `4242 4242 4242 4242`, any future date and any code.
+
+### AI features
+
+Put a Claude API key in `worker/.dev.vars` (`ANTHROPIC_API_KEY=`), from https://platform.claude.com/settings/keys, then restart the server.
+Until the extension is rebuilt, it still uses `server/`.
 
 ## Environment variables (Render)
 

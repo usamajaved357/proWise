@@ -1,0 +1,285 @@
+import { env as testEnv } from 'cloudflare:workers';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { bold, polish, quote, readAnswers } from '../src/ai/letter';
+import { mentions, readApplicant, readJob } from '../src/ai/input';
+import { alreadyFilled, competition, correct, facts, trimHook, type JobAudit } from '../src/ai/job-audit';
+import { WEIGHTS, score, type ProfileAudit } from '../src/ai/profile-audit';
+import { addBought } from '../src/credits';
+import type { Env } from '../src/env';
+import app from '../src/index';
+import { Browser, SITE, member } from './helpers';
+
+const env = testEnv as unknown as Env;
+
+// ── A pretend Claude ─────────────────────────────────────────────────────
+const claude = { asked: [] as { model: string; system: string; user: string }[], reply: '' as string | (() => string | Promise<string>), stop: 'end_turn', status: 200 };
+const realFetch = globalThis.fetch;
+vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+  if (!String(input instanceof Request ? input.url : input).startsWith('https://api.anthropic.com/')) return realFetch(input, init);
+  const body = JSON.parse(String(init?.body));
+  claude.asked.push({ model: body.model, system: typeof body.system === 'string' ? body.system : body.system[0].text, user: body.messages[0].content });
+  if (claude.status !== 200) return Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'pretend trouble' } }, { status: claude.status, headers: { 'x-should-retry': 'false' } });
+  const text = typeof claude.reply === 'string' ? claude.reply : await claude.reply();
+  return Response.json({ id: 'msg_1', type: 'message', role: 'assistant', model: body.model, content: [{ type: 'text', text }], stop_reason: claude.stop, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } });
+});
+vi.spyOn(console, 'error').mockImplementation(() => {});
+
+const LETTER = `===LETTER===
+Hi Nick,
+I shipped **FitPulse**, a Bluetooth fitness app.
+https://fit.example
+{{PRICE}} fixed, {{TIMELINE}}. Covers pairing and sync.
+===END===
+===ANSWERS===
+[1] Yes, two of them.
+
+Both are live.
+[2] I can start on Monday.
+===END===
+===META===
+HOOK: 1 PROOF
+HOURS: 400-600
+TIP1: Mention pairing.
+===END===`;
+const AUDIT: JobAudit = { verdict: 'Apply.', verdictReason: 'Good match.', competitionPressure: 'Extreme', profileFit: 'Strong', concerns: [], strengths: [], hookSuggestion: 'Hook 1 — I shipped FitPulse.' };
+const profileAnswer = (): ProfileAudit => ({
+  overallScore: 1, status: 'Weak', headline: 'h', topWins: [], topFixes: [], rateInsight: 'r',
+  sections: Object.keys(WEIGHTS.freelancer).map((id) => ({ id, label: id, score: 8, verdict: 'Good', finding: 'f', fix: null }))
+});
+
+const job = { title: 'React Native developer', description: 'We need a Bluetooth fitness app.', skills: 'React Native', budget: '', jobStats: { proposalRangeLabel: '5-10', proposalCount: 10, interviewingCount: 0, paymentVerified: true } };
+const who = { type: 'freelancer', profile: { name: 'Ann Lee', title: 'App developer', hourlyRate: '$45.00/hr', jss: '98%', tier: 'Top Rated', country: 'Pakistan', skillsArr: ['React Native', 'Java'], portfolios: [{ title: 'FitPulse', urls: ['https://fit.example'], desc: 'Fitness', skills: [] }] } };
+
+let count = 0;
+async function person(credits = 0) {
+  const b = await member(`writer${++count}@example.com`);
+  const { user } = (await b.me()).data, balance = async () => (await b.go('/api/credits')).data.balance as number;
+  await balance(); // opens the account with 2 free credits
+  if (credits) await addBought(env, user.id, `test${count}`, credits);
+  return { b, balance, letter: (id: string, more = {}) => b.go('/api/ai/letter', { id, job, who, ...more }) };
+}
+beforeEach(() => Object.assign(claude, { asked: [], reply: LETTER, stop: 'end_turn', status: 200 }));
+
+describe('cover letters', () => {
+  it('writes the letter and answers every question for one credit', async () => {
+    const { letter } = await person();
+    const { status, data } = await letter('letter-0001', { questions: ['1. Have you used Bluetooth?', '2. When can you start?'] });
+    expect(status).toBe(200);
+    expect(data.answers).toEqual(['Yes, two of them.\n\nBoth are live.', 'I can start on Monday.']);
+    expect(data.letter).toContain('\nhttps://fit.example\n');
+    expect(data.letter).toContain('$18,000-$27,000 fixed, 2-4 months.');
+    expect(data.letter).not.toContain('{{');
+    expect(data.balance).toBe(1);
+    expect(claude.asked.at(-1)!.user).toContain('[1] Have you used Bluetooth?');
+  });
+
+  it('charges a double click once', async () => {
+    const { letter, balance } = await person();
+    const both = await Promise.all([letter('letter-same'), letter('letter-same')]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(await balance()).toBe(1);
+  });
+
+  it('gives the credit back whatever goes wrong', async () => {
+    const { letter, balance } = await person();
+    claude.status = 529;
+    expect((await letter('fail-busy')).data).toMatchObject({ code: 'AI_BUSY', balance: 2 });
+    Object.assign(claude, { status: 200, stop: 'max_tokens' });
+    expect((await letter('fail-cut-off')).data).toMatchObject({ code: 'AI_FAILED', balance: 2 });
+    Object.assign(claude, { stop: 'refusal' });
+    expect((await letter('fail-refused')).status).toBe(503);
+    Object.assign(claude, { stop: 'end_turn', reply: 'Sorry, no.' });
+    expect((await letter('fail-no-letter')).status).toBe(503);
+    expect(await balance()).toBe(2);
+  });
+
+  it('gives the credit back when the page is closed before it is ready', async () => {
+    const { b, balance } = await person();
+    const leaving = new AbortController();
+    claude.reply = async () => { leaving.abort(); return LETTER; };
+    const cookie = [...b.cookies].map(([k, v]) => `${k}=${v}`).join('; ');
+    const waits: Promise<unknown>[] = [];
+    await app.fetch(new Request(`${SITE}/api/ai/letter`, { method: 'POST', signal: leaving.signal, headers: { cookie, origin: SITE, 'content-type': 'application/json' }, body: JSON.stringify({ id: 'letter-left', job, who }) }) as never,
+      env, { waitUntil: (p: Promise<unknown>) => waits.push(p), passThroughOnException() {} } as never);
+    await Promise.all(waits);
+    expect(await balance()).toBe(2);
+  });
+
+  it('says clearly when the credits have run out, without asking the AI', async () => {
+    const { letter } = await person();
+    await letter('letter-one-'); await letter('letter-two-');
+    claude.asked = [];
+    expect(await letter('letter-three')).toMatchObject({ status: 402, data: { code: 'NO_CREDITS', balance: 0, cost: 1 } });
+    expect(claude.asked).toHaveLength(0);
+  });
+
+  it('uses the tone, the field and the agency voice that were chosen', async () => {
+    const { letter } = await person(10);
+    await letter('tone-direct', { settings: { tone: 'direct', length: 'short' }, categories: ['Copywriting'] });
+    expect(claude.asked.at(-1)!.user).toMatch(/Direct: results first/);
+    expect(claude.asked.at(-1)!.user).toMatch(/content type, tone, and audience/);
+    expect(claude.asked.at(-1)!.system).toContain('80-110 words');
+    await letter('tone-none--');
+    expect(claude.asked.at(-1)!.user).not.toMatch(/Tech stack in body/); // not everyone is a developer
+    await letter('agency-one-', { who: { type: 'agency', profile: { name: 'Pixel Co', minRate: 30, maxRate: 50 } } });
+    expect(claude.asked.at(-1)!.system).toContain('on behalf of an AGENCY');
+    expect(claude.asked.at(-1)!.user).toContain('$30-$50/hr');
+  });
+});
+
+describe('changing a letter', () => {
+  const change = (b: Browser, id: string, letterId?: string) => b.go('/api/ai/letter/change', { id, letterId, job, who, letter: 'Hi Nick, old letter', request: 'Shorter' });
+
+  it('is free the first time, then costs one credit', async () => {
+    const { b, letter, balance } = await person(10);
+    await letter('letter-free');
+    expect((await change(b, 'change-0001', 'letter-free')).data).toMatchObject({ free: true, balance: 11 });
+    expect((await change(b, 'change-0001', 'letter-free')).status).toBe(409);
+    expect((await change(b, 'change-0002', 'letter-free')).data).toMatchObject({ free: false, balance: 10 });
+    expect(claude.asked.at(-1)!.user).toContain('USER REQUEST: Shorter');
+    expect(await balance()).toBe(10);
+  });
+
+  it('two clicks at once cannot both be free', async () => {
+    const { b, letter, balance } = await person(10);
+    await letter('letter-race');
+    const both = await Promise.all([change(b, 'change-000a', 'letter-race'), change(b, 'change-000b', 'letter-race')]);
+    expect(both.map((r) => r.data.free).sort()).toEqual([false, true]);
+    expect(await balance()).toBe(10);
+  });
+
+  it('keeps the free one if it failed, and gives none for letters they never paid for', async () => {
+    const { b, letter, balance } = await person(10);
+    await letter('letter-keep');
+    claude.status = 500;
+    await change(b, 'change-fail', 'letter-keep');
+    claude.status = 200;
+    expect((await change(b, 'change-good', 'letter-keep')).data.free).toBe(true);
+    expect((await change(b, 'change-made', 'letter-made-up')).data.free).toBe(false);
+    const other = await person(10);
+    expect((await change(other.b, 'change-steal', 'letter-keep')).data.free).toBe(false);
+    expect(await balance()).toBe(10);
+  });
+});
+
+describe('job audits', () => {
+  it('costs one credit and trusts the page over the AI', async () => {
+    const { b } = await person();
+    claude.reply = JSON.stringify(AUDIT);
+    const { data } = await b.go('/api/ai/job-audit', { id: 'job-audit-1', job, who });
+    expect(data).toMatchObject({ balance: 1, audit: { verdict: 'Apply.', competitionPressure: 'Moderate', hookSuggestion: 'I shipped FitPulse.' } });
+  });
+
+  it('is free, and needs no AI, when the job is already filled', async () => {
+    const { b } = await person();
+    const { data } = await b.go('/api/ai/job-audit', { id: 'job-audit-2', job: { ...job, jobStats: { hiredCount: 1 } }, who });
+    expect(data).toMatchObject({ balance: 2, audit: { verdict: 'Skip this.' } });
+    expect(claude.asked).toHaveLength(0);
+    expect(alreadyFilled(readJob({ ...job, jobStats: { hiredCount: 1, numberOfPositions: 3 } })!)).toBeNull();
+  });
+
+  it('reads the competition from what Upwork shows, and never guesses', () => {
+    const level = (jobStats: object) => competition(facts(readJob({ ...job, jobStats })!));
+    expect(level({ proposalRangeLabel: 'Less than 5', interviewingCount: 0 })).toBe('Low');
+    expect(level({ proposalRangeLabel: '10-20', proposalCount: 20, interviewingCount: 0 })).toBe('Moderate');
+    expect(level({ proposalRangeLabel: '20-50', proposalCount: 50, interviewingCount: 0 })).toBe('High');
+    expect(level({ proposalRangeLabel: '50+', proposalCount: 50 })).toBe('Extreme');
+    expect(level({ proposalRangeLabel: '5-10', interviewingCount: 12 })).toBe('Extreme');
+    expect(level({})).toBe('Unknown');
+  });
+
+  it('corrects what the AI gets wrong about the client', () => {
+    const check = (jobStats: object, audit: Partial<JobAudit>, budget = '') => { const j = readJob({ ...job, budget, jobStats: { proposalRangeLabel: '5-10', ...jobStats } })!; return correct({ ...AUDIT, ...audit }, j, facts(j)); };
+    expect(check({ jobType: 'fixed', paymentVerified: false }, {}, '$500')).toMatchObject({ verdict: 'Apply carefully.', concerns: [{ title: 'Payment not verified' }] });
+    const fresh = check({ paymentVerified: true, phoneVerified: true }, { concerns: [{ title: 'No hiring history', detail: 'x' }, { title: 'Rate gap', detail: 'y' }] });
+    expect(fresh.concerns.map((c) => c.title)).toEqual(['Rate gap']);
+    expect(fresh.strengths[0]!.title).toBe('Verified, organized client');
+    expect(check({ clientTotalSpent: '$52K', clientTotalHires: 20 }, { concerns: [{ title: 'Phone not verified', detail: 'x' }] }).concerns).toEqual([]);
+    expect(check({ clientSpentNum: 1000, clientTotalHires: 20 }, { strengths: [{ title: 'Client pays well', detail: 'x' }] }).strengths).toEqual([]);
+    expect(check({ proposalRangeLabel: '50+' }, {}).verdict).toBe('Apply carefully.');
+  });
+});
+
+describe('profile audits', () => {
+  it('costs ten credits and works out the total itself', async () => {
+    const { b } = await person(20);
+    claude.reply = JSON.stringify(profileAnswer());
+    const { data } = await b.go('/api/ai/profile-audit', { id: 'profile-1', who });
+    expect(data).toMatchObject({ balance: 12, audit: { overallScore: 8, status: 'Strong' } });
+    expect(claude.asked.at(-1)!.user).toContain('AVERAGE RATING: Unknown');
+  });
+
+  it('refuses a profile it could not read, before charging', async () => {
+    const { b, balance } = await person(20);
+    expect((await b.go('/api/ai/profile-audit', { id: 'profile-2', who: { type: 'freelancer', profile: { name: 'Ann' } } })).data.code).toBe('EMPTY_PROFILE');
+    expect(await balance()).toBe(22);
+  });
+
+  it('gives the credits back when sections are missing', async () => {
+    const { b, balance } = await person(20);
+    const half = profileAnswer();
+    claude.reply = JSON.stringify({ ...half, sections: half.sections.slice(0, 5) });
+    expect((await b.go('/api/ai/profile-audit', { id: 'profile-3', who })).status).toBe(503);
+    expect(await balance()).toBe(22);
+  });
+
+  it('counts every section once, and the weights add up', () => {
+    for (const weights of Object.values(WEIGHTS)) expect(Object.values(weights).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+    const twice = profileAnswer();
+    twice.sections.push({ ...twice.sections[0]!, score: 0 });
+    expect(score(twice, WEIGHTS.freelancer).sections).toHaveLength(9);
+  });
+});
+
+describe('misuse', () => {
+  it('needs a sign-in, our own site, a real job and a real profile', async () => {
+    expect((await new Browser().go('/api/ai/letter', { id: 'letter-x-1', job, who })).status).toBe(401);
+    const { b, letter, balance } = await person();
+    for (const more of [{ job: {} }, { who: {} }, { id: 'x' }, { id: null }, { job: 'text', who: [] }]) expect((await letter('letter-bad-', more)).status).toBe(400);
+    b.origin = 'https://evil.example';
+    expect((await letter('letter-evil')).status).toBe(403);
+    b.origin = 'chrome-extension://ofkoamemnfkojlpbdbpdfpampppgodde';
+    expect((await letter('letter-ours')).status).toBe(200);
+    expect(await balance()).toBe(1);
+  });
+
+  it('slows down someone sending far too many', async () => {
+    const { letter } = await person(100);
+    const all = await Promise.all(Array.from({ length: 25 }, (_, i) => letter(`letter-many-${i}`)));
+    expect(all.filter((r) => r.status === 429).length).toBeGreaterThan(5);
+  });
+});
+
+describe('tidying what the AI wrote', () => {
+  it('leaves links alone and removes long dashes', () => {
+    expect(polish('**FitPulse**, same stack.\nhttps://fit.example/a-b', '', 0)).toBe('𝗙𝗶𝘁𝗣𝘂𝗹𝘀𝗲, same stack.\nhttps://fit.example/a-b');
+    expect(polish('Backend — all live. See — https://a.example', '', 0)).toBe('Backend. All live. See. https://a.example');
+    expect(polish('More in my portfolio if useful.\nhttps://a.example\nAnn', '', 0)).toBe('More in my portfolio if useful.\nhttps://a.example\nAnn');
+    expect(bold('**https://a.example**')).toBe('https://a.example');
+  });
+
+  it('never leaves a hole or a $0 where the price should be', () => {
+    expect(quote('8-12', 20)).toEqual({ price: '$160-$240', time: '1-2 days' });
+    expect(quote('40', 20)).toEqual({ price: '$800', time: '1 week' });
+    expect(quote('1,200-1,500 hours', 50)).toEqual({ price: '$60,000-$75,000', time: '6-9 months' });
+    expect(polish('Hello.\n{{PRICE}} fixed, {{TIMELINE}}.\nCall me.', '', 45)).toBe('Hello.\nCall me.');
+  });
+
+  it('puts every answer in its own box', () => {
+    expect(readAnswers('[2] Two\nstill two\n[1] One\n[9] Extra', 3)).toEqual(['One', 'Two\nstill two', '']);
+    expect(trimHook(`Hook 3 — ${'word '.repeat(60)}`).length).toBeLessThanOrEqual(160);
+  });
+
+  it('knows Java from JavaScript', () => {
+    expect(mentions('A JavaScript and Node.js job', 'Java')).toBe(false);
+    expect(mentions('Java, Kotlin', 'Java')).toBe(true);
+    expect(mentions('We use Node.js.', 'Node.js')).toBe(true);
+    expect(mentions('C++ developer', 'C++')).toBe(true);
+    expect(mentions('C++ developer', 'C')).toBe(false);
+  });
+
+  it('puts a real product link before a design file', () => {
+    const read = readApplicant({ profile: { name: 'A', portfolio: [{ title: 'P', urls: ['https://figma.com/x', 'https://live.example'] }, { title: 'Q', url: 'javascript:alert(1)' }] } }, []);
+    expect(read!.projects.map((p) => p.url)).toEqual(['https://live.example', '']);
+  });
+});
