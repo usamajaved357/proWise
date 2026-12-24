@@ -184,7 +184,7 @@ Snag.pageData = {
       // ── Facts
       const year = (d) => String(d ?? '').slice(0, 4), month = (d) => (d ? new Date(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
       const done = state.workHistory?.assignmentsCompleted ?? {}, jobs = some(v.employmentHistory), certs = some(v.certificates).filter((x) => x.certificate?.name);
-      const reviews = some(done.pageItems).map((x) => x.feedback).filter((f) => f?.comment && f.commentIsPublic !== false).slice(0, 10);
+      const reviews = some(done.pageItems).filter(({ feedback: f }) => f?.comment && f.commentIsPublic !== false).slice(0, 10).map((x) => ({ ...x.feedback, job: x.title ?? '' }));
       const raw = {
         name: p.shortName || p.name, title: p.title, bio: p.description,
         country: [p.location?.city, p.location?.country].filter(Boolean).join(', '),
@@ -194,7 +194,7 @@ Snag.pageData = {
         reviewsText: reviews.map((f) => `${Number(f.score).toFixed(1)}★ — "${f.comment.trim()}"`).join('\n'),
         employmentSummary: jobs.map((x) => `${x.jobTitle} | ${x.companyName} (${month(x.startDate)} - ${month(x.endDate) || 'Present'})\n${x.description ?? ''}`.trim()).join('\n\n'), employmentCount: jobs.length,
         // for the Profile page only
-        show: { work: jobs.map((x) => ({ title: x.jobTitle ?? '', at: x.companyName ?? '', when: `${month(x.startDate)} - ${month(x.endDate) || 'Present'}` })), reviews: reviews.map((f) => ({ stars: Number(f.score) || 0, text: f.comment.trim().slice(0, 400) })) },
+        show: { work: jobs.map((x) => ({ title: x.jobTitle ?? '', at: x.companyName ?? '', when: `${month(x.startDate)} - ${month(x.endDate) || 'Present'}` })), reviews: reviews.map((f) => ({ stars: Number(f.score) || 0, text: f.comment.trim().slice(0, 400), job: f.job })) },
         otherExperience: some(v.otherExperiences).map((x) => `${x.subject}\n${x.description ?? ''}`.trim()).join('\n\n'),
         certifications: certs.map((x) => `${x.certificate.name} (${x.certificate.provider ?? 'no provider'})`).join('\n'), certificationCount: certs.length,
         education: some(v.education).map((x) => `${[x.degree, x.areaOfStudy, x.institutionName].filter(Boolean).join(', ')}${x.dateStarted ? ` (${year(x.dateStarted)}-${year(x.dateEnded)})` : ''}`).join(' | '),
