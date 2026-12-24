@@ -15,7 +15,7 @@ export const SUPPORT_TREE = {
     qas: [
       { q: 'How do I verify my account?', a: 'After you sign up, open the link we send to your inbox. If it has expired, sign in and we send you a new one.' },
       { q: 'How do I sync my profile?', a: 'A circular logo button appears bottom-right on your Upwork profile page. Click Sync and it reads your rate, JSS, skills, bio, history and portfolio in a single pass, it glows green when done.' },
-      { q: 'How many profiles can I add?', a: 'In Subscription, paste your Upwork profile URL, standard or custom URLs both work. Pro supports 1 profile, Agency supports 2, covering both your freelancer and agency profiles.' },
+      { q: 'How many profiles can I add?', a: 'In Subscription, paste your Upwork profile URL, standard or custom URLs both work. Every plan covers both your freelancer profile and your agency profile.' },
       { q: 'What happens if I switch Upwork accounts?', a: "Just re-sync from the new profile page, Snag AI overwrites the stored profile data so everything stays accurate to whichever account you're currently using." }
     ]
   },

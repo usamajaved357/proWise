@@ -1,12 +1,20 @@
 ---
-// The three plans. Names, prices and features come from data/plans.js.
+// The plans, what everything uses in credits, and the one-time pack. All from data/plans.js.
 import { COSTS, MAX_CREDITS, PACK, PLANS } from '../../data/plans.js';
+const n = (x) => x.toLocaleString('en');
+const credits = (x) => (x === 1 ? '1 credit' : `${x} credits`);
+const USES = [
+  ['Cover letter', credits(COSTS.letter), 'With 1 free revision'],
+  ['Job audit', credits(COSTS.job), 'Before you spend a connect'],
+  ['Profile audit', credits(COSTS.profile), '9 sections, scored and fixed'],
+  ['Smart alerts', 'Free', 'A ping when a job fits']
+];
 ---
 <section class="pricing" id="pricing" aria-labelledby="pricing-h">
   <div class="wrap">
     <div class="head">
       <div><div class="kicker">Pricing</div><h2 class="h2" id="pricing-h">Simple plans. <span class="grad">Cancel anytime.</span></h2></div>
-      <p>Start with Basic. Upgrade when you're winning more work than you can write for.</p>
+      <p>Every plan does everything. Just pick how many credits you need.</p>
     </div>
     <div class="plans">
       {PLANS.map((plan) => (
@@ -16,19 +24,25 @@ import { COSTS, MAX_CREDITS, PACK, PLANS } from '../../data/plans.js';
             <div class="price">${plan.price}<small> /mo</small></div>
           </div>
           <div class="pl-quota">
-            <p><b data-count={plan.credits}>{plan.credits.toLocaleString('en')}</b> credits / month</p>
+            <p><b data-count={plan.credits}>{n(plan.credits)}</b> credits / month</p>
             <div class="meter" aria-hidden="true"><i style={`width: ${+((plan.credits / MAX_CREDITS) * 100).toFixed(2)}%`}></i></div>
-            <span>{plan.uses}</span>
+            <span>{plan.for}</span>
           </div>
-          <ul>
-            {plan.features.map((text) => <li><svg aria-hidden="true"><use href="#i-s-ok"></use></svg>{text}</li>)}
-            {plan.missing.map((text) => <li class="no"><svg aria-hidden="true"><use href="#i-x"></use></svg><span><span class="sr-only">Not included: </span>{text}</span></li>)}
-          </ul>
           <button class={`btn ${plan.popular ? 'btn-primary' : 'btn-ghost'}`} data-buy={plan.id}>Get {plan.name}</button>
         </div>
       ))}
     </div>
-    <p class="plans-note"><b>{COSTS.letter} credit</b> writes a letter or audits a job. A profile audit uses {COSTS.profile}. Need more? Add {PACK.credits} for ${PACK.price}, they never expire.</p>
+    <div class="pl-more">
+      <div class="pl-uses">
+        <h3>In every plan</h3>
+        <ul>{USES.map(([what, cost, note]) => <li><b>{what}</b><em class={cost === 'Free' ? 'free' : undefined}>{cost}</em><small>{note}</small></li>)}</ul>
+      </div>
+      <div class="pl-pack">
+        <h3>No monthly plan?</h3>
+        <p><b>{n(PACK.credits)} credits for ${PACK.price}</b>Paid once, never expire</p>
+        <button class="btn btn-ghost" data-buy={PACK.id}>Buy credits</button>
+      </div>
+    </div>
     <p class="au-msg plans-msg" id="plans-msg" role="alert" hidden></p>
   </div>
 </section>

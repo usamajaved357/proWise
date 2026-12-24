@@ -1,16 +1,17 @@
 // Sign in, sign up, forgot and reset password.
-import { PLANS } from '../data/plans.js';
+import { PACK, PLANS } from '../data/plans.js';
 import { api, onSubmit, say } from './api.js';
 
 const query = new URLSearchParams(location.search);
 // Someone who came from a "Get Pro" button: keep the plan with them until they can pay.
-const chosen = PLANS.find((plan) => plan.id === query.get('buy'));
+const chosen = [...PLANS, PACK].find((item) => item.id === query.get('buy'));
 const HOME = chosen ? `/account.html?buy=${chosen.id}` : '/account.html';
 if (chosen) {
   document.querySelectorAll('.au-form a[href="/sign-in.html"], .au-form a[href="/sign-up.html"]').forEach((a) => { a.href += `?buy=${chosen.id}`; });
   const note = document.querySelector('[data-chosen]');
   if (note) {
-    note.querySelector('b').textContent = `${chosen.name}, $${chosen.price} a month`;
+    note.querySelector('b').textContent = `${chosen.name}, $${chosen.price} ${chosen === PACK ? 'once' : 'a month'}`;
+    if (chosen === PACK) note.querySelector('small').textContent = 'You pay on the next step. They never expire.';
     note.hidden = false;
   }
 }

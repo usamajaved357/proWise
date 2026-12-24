@@ -2,8 +2,8 @@
 .bx .pricing { padding: 104px 0; }
 .bx .pricing .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; margin-bottom: 42px; }
 .bx .pricing .head .h2 { margin-top: 18px; }
-.bx .pricing .head p { max-width: 380px; font-size: 18px; line-height: 1.55; color: var(--ink3); text-wrap: pretty; }
-.bx .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.bx .pricing .head p { max-width: 330px; font-size: 18px; line-height: 1.55; color: var(--ink3); text-wrap: pretty; }
+.bx .plans, .bx .pl-more { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .bx .plan { display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: #fff; border: 1px solid #DDDFEC; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 18px 34px -24px rgba(30,32,90,.35); }
 /* Pro stands taller; the extra height sits outside so every line matches its neighbours */
 .bx .plan.pro { margin: -14px 0; border-color: var(--pri); box-shadow: 0 0 0 1px var(--pri), 0 30px 50px -26px rgba(50,48,160,.55); }
@@ -13,43 +13,66 @@
 .bx .plan .pop { height: 28px; padding: 0 11px; border-radius: 8px; background: var(--pri); color: #fff; font-size: 13px; font-weight: 600; letter-spacing: -.005em; line-height: 28px; }
 .bx .plan .price { margin-top: 8px; font-size: 50px; font-weight: 600; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
 .bx .plan .price small { font-size: 17px; letter-spacing: -.01em; font-weight: 500; color: var(--ink3); }
-.bx .pl-quota { padding: 18px 24px 0; }
-.bx .pl-quota p { font-size: 15px; line-height: 24px; color: var(--ink2); }
-.bx .pl-quota b { font-size: 19px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--ink); }
-.bx .pl-quota .meter { margin-top: 9px; }
-.bx .pl-quota > span { display: block; margin-top: 8px; font-size: 13.5px; line-height: 18px; color: var(--ink3); }
-.bx .plan ul { flex: 1; display: flex; flex-direction: column; gap: 8px; margin: 15px 24px 0; padding-top: 15px; border-top: 1px solid #ECEDF4; }
-.bx .plan li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; font-weight: 500; line-height: 22px; color: var(--ink2); }
-.bx .plan li svg { width: 17px; height: 17px; flex: 0 0 17px; margin-top: 2.5px; color: var(--pri); }
-.bx .plan li.no { font-weight: 400; color: #6B7280; }
-.bx .plan li.no svg { width: 13px; height: 13px; flex-basis: 13px; margin: 4.5px 2px 0; color: #B4BAC8; }
-.bx .plan .btn { align-self: stretch; height: 46px; margin: 20px 24px 22px; font-size: 15.5px; }
-.bx .plan.pro .btn { margin-bottom: 36px; }
-.bx .plans-note { text-align: center; margin-top: 27px; font-size: 14.5px; font-weight: 500; color: var(--ink3); }
-.bx .plans-note b { font-weight: 600; color: var(--ink); }
+.bx .pl-quota { padding: 20px 24px 0; }
+.bx .pl-quota p { font-size: 15px; line-height: 26px; color: var(--ink2); }
+.bx .pl-quota b { font-size: 22px; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.bx .pl-quota .meter { margin-top: 10px; }
+.bx .pl-quota > span { display: block; margin-top: 11px; font-size: 14px; line-height: 20px; color: var(--ink3); }
+.bx .plan .btn { align-self: stretch; height: 46px; margin: 22px 24px 24px; font-size: 15.5px; }
+.bx .plan.pro .btn { margin-bottom: 38px; }
+
+/* what everything uses, and credits without a plan; lines up with the four cards above */
+.bx .pl-more { margin-top: 30px; }
+.bx .pl-uses, .bx .pl-pack { padding: 22px 24px 24px; border: 1px solid #DDDFEC; border-radius: 16px; background: #fff; }
+.bx .pl-uses { grid-column: span 3; display: flex; flex-direction: column; }
+.bx .pl-more h3 { font-size: 15px; font-weight: 500; line-height: 1.4; letter-spacing: -.01em; color: var(--ink3); }
+.bx .pl-uses ul { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 18px; }
+.bx .pl-uses li { display: flex; flex-direction: column; align-items: flex-start; padding: 0 14px 0 20px; border-left: 1px solid #E6E8F1; }
+.bx .pl-uses li:first-child { padding-left: 0; border-left: 0; }
+.bx .pl-uses b { font-size: 17px; font-weight: 600; line-height: 1.35; letter-spacing: -.02em; color: var(--ink); }
+.bx .pl-uses em { margin: 10px 0; padding: 0 10px; border-radius: 7px; background: var(--priSoft); font-style: normal; font-size: 13.5px; font-weight: 600; line-height: 26px; color: var(--priText); }
+.bx .pl-uses em.free { background: #E8F7F0; color: var(--okText); }
+.bx .pl-uses small { font-size: 13.5px; line-height: 1.45; color: var(--ink3); }
+.bx .pl-pack { border-color: var(--priLine); background: linear-gradient(160deg, #F8F8FF, #EFEEFF); }
+.bx .pl-pack p { margin: 8px 0 16px; font-size: 13.5px; line-height: 1.5; color: var(--ink3); }
+.bx .pl-pack b { display: block; font-size: 19px; font-weight: 600; line-height: 1.4; letter-spacing: -.025em; color: var(--ink); }
+.bx .pl-pack .btn { width: 100%; height: 42px; font-size: 15px; }
+
 .bx .plans-msg { width: fit-content; max-width: 100%; margin: 18px auto 0; }
 .bx .plan .plans-msg { width: auto; margin: -10px 24px 22px; text-align: center; }
+.bx .pl-pack .plans-msg { width: auto; margin: 10px 0 0; text-align: center; }
 .bx .who-card .plans-msg { width: auto; margin: 0 24px 22px; }
-.bx .plan .btn:disabled { opacity: .6; cursor: progress; }
+.bx .pricing .btn:disabled { opacity: .6; cursor: progress; }
+
 /* the allowance bars fill once, the first time they are seen (home.js) */
 .bx .plans.wait .meter i { transform: translateX(-101%); }
 .bx .plans.play .meter i { animation: vcFill calc(0.8 * var(--T)) var(--ease) backwards; }
-.bx .plans.play .plan:nth-child(2) .meter i { animation-delay: calc(0.1 * var(--T)); }
-.bx .plans.play .plan:nth-child(3) .meter i { animation-delay: calc(0.2 * var(--T)); }
-@media (max-width: 760px) {
-  .bx .plans { grid-template-columns: minmax(0, 1fr); }
-  .bx .plan.pro { margin: 0; } .bx .plan.pro .pl-top { padding-top: 20px; } .bx .plan.pro .btn { margin-bottom: 22px; }
-  .bx .pricing .head { flex-direction: column; align-items: flex-start; }
-  .bx .pricing { padding: 90px 0; }
-}
+.bx .plans.play .plan:nth-child(2) .meter i { animation-delay: calc(0.07 * var(--T)); }
+.bx .plans.play .plan:nth-child(3) .meter i { animation-delay: calc(0.14 * var(--T)); }
+.bx .plans.play .plan:nth-child(4) .meter i { animation-delay: calc(0.2 * var(--T)); }
 .bx .plan:not(.pro) { transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s; }
 .bx .plan:not(.pro):hover { transform: translateY(-3px); box-shadow: 0 18px 40px -22px rgba(30,40,90,.35); border-color: var(--priLine); }
 @media (prefers-reduced-motion: reduce) {
   .bx .plan { transition: none; }
   .bx .plan:not(.pro):hover { transform: none; }
 }
-/* plans: one column until there is room for three */
-@media (min-width: 761px) and (max-width: 960px) {
-  .bx .plans { gap: 10px; } .bx .pl-top, .bx .pl-quota { padding-left: 16px; padding-right: 16px; } .bx .plan ul { margin-left: 16px; margin-right: 16px; } .bx .plan .btn { margin-left: 16px; margin-right: 16px; }
-  .bx .plan .price { font-size: 42px; } .bx .plan .pop { padding: 0 8px; font-size: 12px; } .bx .plan li, .bx .pl-quota p { font-size: 14px; }
+
+/* two by two until there is room for four */
+@media (max-width: 1080px) {
+  .bx .plans, .bx .pl-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bx .pl-uses, .bx .pl-pack { grid-column: 1 / -1; }
+  .bx .pl-more { margin-top: 16px; }
+  .bx .plan.pro { margin: 0; }
+  .bx .plan.pro .pl-top { padding-top: 20px; }
+  .bx .plan.pro .btn { margin-bottom: 24px; }
+}
+@media (max-width: 760px) {
+  .bx .pricing { padding: 90px 0; }
+  .bx .pricing .head { flex-direction: column; align-items: flex-start; }
+  .bx .plans { grid-template-columns: minmax(0, 1fr); }
+  .bx .pl-uses ul { grid-template-columns: minmax(0, 1fr); margin-top: 6px; }
+  .bx .pl-uses li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 13px 0; border-left: 0; border-top: 1px solid #ECEDF4; }
+  .bx .pl-uses li:first-child { border-top: 0; }
+  .bx .pl-uses li:last-child { padding-bottom: 0; }
+  .bx .pl-uses em { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
 }

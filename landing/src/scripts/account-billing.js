@@ -37,7 +37,7 @@ function show({ plan, status, periodEnd, endsAt, nextPlan, credits, history }) {
 
   $('bl-name').textContent = mine ? mine.name : 'Free';
   $('bl-price').textContent = mine ? `$${mine.price} a month` : '';
-  $('bl-when').textContent = !mine ? 'Choose a plan to get new credits every month.'
+  $('bl-when').textContent = !mine ? 'Choose a plan for new credits every month, or add credits only when you need them.'
     : status === 'past_due' ? "Your last payment didn't go through. Update your card to keep your plan."
     : endsAt ? `Ends on ${day(endsAt)}. Your extra credits stay.`
     : nextPlan ? `${nameOf(nextPlan)} starts on ${day(periodEnd)}.`

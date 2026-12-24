@@ -36,18 +36,18 @@ describe('free credits', () => {
 
 describe('using credits', () => {
   it('uses monthly credits first, then extra ones', async () => {
-    const { b, user } = await subscriber('starter');
-    for (let i = 0; i < 14; i++) expect(await spend(env, user, 'profile', `a${i}`)).toBe('ok');
-    expect(await spend(env, user, 'profile', 'last')).toBe('ok'); // 150 used
-    expect((await billing(b)).credits).toMatchObject({ monthly: 0, extra: 2, allowance: 150 });
+    const { b, user } = await subscriber('basic');
+    for (let i = 0; i < 49; i++) expect(await spend(env, user, 'profile', `a${i}`)).toBe('ok');
+    expect(await spend(env, user, 'profile', 'last')).toBe('ok'); // 500 used
+    expect((await billing(b)).credits).toMatchObject({ monthly: 0, extra: 2, allowance: 500 });
     expect(await spend(env, user, 'profile', 'too much')).toBe('empty');
     expect(await spend(env, user, 'letter', 'one')).toBe('ok');
     expect((await billing(b)).credits.extra).toBe(1);
   });
 
   it('splits one audit across both kinds, and gives both back if it fails', async () => {
-    const { b, user } = await subscriber('starter');
-    for (let i = 0; i < 14; i++) await spend(env, user, 'profile', `b${i}`);
+    const { b, user } = await subscriber('basic');
+    for (let i = 0; i < 49; i++) await spend(env, user, 'profile', `b${i}`);
     await spend(env, user, 'letter', 'x'); // 9 monthly + 2 extra left
     expect(await spend(env, user, 'profile', 'split')).toBe('ok');
     expect((await billing(b)).credits).toMatchObject({ monthly: 0, extra: 1 });
@@ -86,14 +86,14 @@ describe('buying a plan', () => {
 
     const { sub } = payCheckout();
     await b.go('/api/billing/refresh', {});
-    expect(await billing(b)).toMatchObject({ plan: 'pro', status: 'active', credits: { monthly: 800, extra: 2, allowance: 800 } });
+    expect(await billing(b)).toMatchObject({ plan: 'pro', status: 'active', credits: { monthly: 1200, extra: 2, allowance: 1200 } });
     // Stripe's own messages arrive later, all at once and more than once
     await Promise.all(['customer.subscription.created', 'invoice.paid', 'customer.subscription.updated', 'invoice.paid'].map((type) => webhook(type, sub)));
-    expect((await billing(b)).credits.monthly).toBe(800);
+    expect((await billing(b)).credits.monthly).toBe(1200);
   });
 
   it('never sells a second plan: it opens the billing page instead', async () => {
-    const { b, sub } = await subscriber('starter');
+    const { b, sub } = await subscriber('basic');
     expect((await buy(b, 'pro')).data.url).toBe('https://billing.stripe.test/p');
     expect(stripe.calls.at(-1)!.body).toMatchObject({ configuration: 'bpc_ours', flow_data: { type: 'subscription_update', subscription_update: { subscription: sub.id } } });
   });
@@ -129,25 +129,25 @@ describe('month by month', () => {
   it('replaces the leftovers when the next month is paid', async () => {
     const { b, user, sub } = await subscriber('pro');
     await spend(env, user, 'profile', 'm1');
-    expect((await billing(b)).credits.monthly).toBe(790);
+    expect((await billing(b)).credits.monthly).toBe(1190);
     await webhook('invoice.paid', renew(sub, 'pro'));
-    expect((await billing(b)).credits).toMatchObject({ monthly: 800, allowance: 800 });
+    expect((await billing(b)).credits).toMatchObject({ monthly: 1200, allowance: 1200 });
   });
 
   it('gives nothing new when the payment fails', async () => {
     const { b, user, sub } = await subscriber('pro');
     await spend(env, user, 'profile', 'f1');
     await webhook('invoice.payment_failed', renew(sub, 'pro', false));
-    expect(await billing(b)).toMatchObject({ status: 'past_due', credits: { monthly: 790 } });
+    expect(await billing(b)).toMatchObject({ status: 'past_due', credits: { monthly: 1190 } });
   });
 
   it('adds a fair share of credits for an upgrade halfway through', async () => {
-    const { b, user, sub } = await subscriber('starter', 15);
+    const { b, user, sub } = await subscriber('basic', 15);
     await spend(env, user, 'profile', 'u1');
-    const invoice = upgrade(sub, 'starter', 'pro');
+    const invoice = upgrade(sub, 'basic', 'pro');
     await webhook('invoice.paid', invoice);
     await webhook('customer.subscription.updated', sub);
-    expect(await billing(b)).toMatchObject({ plan: 'pro', credits: { monthly: 140 + 325, allowance: 150 + 325 } });
+    expect(await billing(b)).toMatchObject({ plan: 'pro', credits: { monthly: 490 + 350, allowance: 500 + 350 } });
   });
 
   it('shows a smaller plan that starts next month, without changing this one', async () => {
@@ -157,14 +157,14 @@ describe('month by month', () => {
       { start_date: start, items: [{ price: { product: 'snagai_agency' } }] }, { start_date: end, items: [{ price: { product: 'snagai_starter' } }] }] });
     sub.schedule = 'sched1';
     await webhook('customer.subscription.updated', sub);
-    expect(await billing(b)).toMatchObject({ plan: 'agency', nextPlan: 'starter', credits: { monthly: 1500 } });
+    expect(await billing(b)).toMatchObject({ plan: 'agency', nextPlan: 'starter', credits: { monthly: 2500 } });
   });
 
   it('keeps a cancelled plan until its last day, then stops it but keeps extra credits', async () => {
     const { b, sub } = await subscriber('pro');
     sub.cancel_at_period_end = true;
     await webhook('customer.subscription.updated', sub);
-    expect(await billing(b)).toMatchObject({ plan: 'pro', endsAt: sub.items.data[0].current_period_end, credits: { monthly: 800 } });
+    expect(await billing(b)).toMatchObject({ plan: 'pro', endsAt: sub.items.data[0].current_period_end, credits: { monthly: 1200 } });
     sub.status = 'canceled';
     await webhook('customer.subscription.deleted', sub);
     expect(await billing(b)).toMatchObject({ plan: null, credits: { monthly: 0, extra: 2, allowance: 0 } });
@@ -176,7 +176,7 @@ describe('month by month', () => {
     renew(sub, 'pro');
     await DB.prepare('update billing set periodEnd = ? where userId = ?').bind(now() - DAY, user.id).run();
     await catchUp(env);
-    expect((await billing(b)).credits.monthly).toBe(800);
+    expect((await billing(b)).credits.monthly).toBe(1200);
   });
 });
 
@@ -188,9 +188,9 @@ describe('extra credits and refunds', () => {
     const { session } = payCheckout();
     await webhook('checkout.session.completed', session);
     await webhook('checkout.session.completed', session);
-    expect((await billing(b)).credits.extra).toBe(102);
+    expect((await billing(b)).credits.extra).toBe(202);
     await spend(env, user, 'profile', 'p1');
-    await spend(env, user, 'profile', 'p2'); // 82 left
+    await spend(env, user, 'profile', 'p2'); // 182 left
     const charge = refund(session.payment_intent);
     await webhook('charge.refunded', charge);
     await webhook('charge.refunded', charge);
@@ -231,14 +231,14 @@ describe('misuse', () => {
     const { b, user } = await person();
     for (const item of ['free', '', 5, null, { id: 'pro' }]) expect((await b.go('/api/billing/checkout', { item })).status).toBe(400);
     await b.go('/api/billing/checkout', { item: 'pro', price: 1, credits: 99999, userId: 'someone-else' });
-    expect(stripe.sessions.at(-1)!.metadata).toMatchObject({ userId: user.id, credits: '800' });
+    expect(stripe.sessions.at(-1)!.metadata).toMatchObject({ userId: user.id, credits: '1200' });
   });
 
   it('refuses a forged message from "Stripe"', async () => {
-    const { b, sub } = await subscriber('starter');
+    const { b, sub } = await subscriber('basic');
     expect((await webhook('invoice.paid', sub, 'whsec_guess')).status).toBe(400);
     expect((await new Browser(null).go('/api/stripe/webhook', { type: 'invoice.paid', data: { object: sub } })).status).toBe(400);
-    expect((await billing(b)).credits.monthly).toBe(150);
+    expect((await billing(b)).credits.monthly).toBe(500);
   });
 
   it('ignores the other app in the same Stripe account', async () => {
@@ -252,7 +252,7 @@ describe('misuse', () => {
   });
 
   it('asks Stripe to send the message again if something breaks', async () => {
-    const { sub } = await subscriber('starter');
+    const { sub } = await subscriber('basic');
     stripe.down = true;
     expect((await webhook('invoice.paid', sub)).status).toBe(500);
   });

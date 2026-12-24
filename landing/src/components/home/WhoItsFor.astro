@@ -1,7 +1,7 @@
 ---
 // Freelancers and agencies.
 import { PLANS } from '../../data/plans.js';
-const [basic, , agency] = PLANS;
+const agency = PLANS.find((plan) => plan.id === 'agency');
 ---
 <section class="who" id="who" aria-labelledby="who-h">
   <div class="wrap">
@@ -20,11 +20,11 @@ const [basic, , agency] = PLANS;
           <p>Write faster, skip the wrong jobs and tighten the profile clients read before they hire you.</p>
           <ul class="points">
             <li><span class="ck"><svg aria-hidden="true"><use href="#i-check"></use></svg></span>Cover letters that use your real portfolio and rate</li>
-            <li><span class="ck"><svg aria-hidden="true"><use href="#i-check"></use></svg></span>Job audits before you spend a connect (Pro)</li>
-            <li><span class="ck"><svg aria-hidden="true"><use href="#i-check"></use></svg></span>A monthly profile audit (Pro)</li>
+            <li><span class="ck"><svg aria-hidden="true"><use href="#i-check"></use></svg></span>Job audits before you spend a connect</li>
+            <li><span class="ck"><svg aria-hidden="true"><use href="#i-check"></use></svg></span>Profile audits with fixes you can paste</li>
           </ul>
         </div>
-        <div class="who-foot"><div><span>Basic and Pro, from</span><b>${basic.price}</b><small>/mo</small></div><a href="#pricing" class="btn btn-primary btn-sm">See plans</a></div>
+        <div class="who-foot"><div><span>Plans from</span><b>${PLANS[0].price}</b><small>/mo</small></div><a href="#pricing" class="btn btn-primary btn-sm">See plans</a></div>
       </div>
       <div class="who-card">
         <div class="who-art two" aria-hidden="true">
