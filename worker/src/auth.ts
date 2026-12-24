@@ -2,8 +2,6 @@
 // Better Auth serves everything under /api/auth.
 import { waitUntil } from 'cloudflare:workers';
 import { betterAuth } from 'better-auth';
-import { APIError } from 'better-auth/api';
-import { stopBilling } from './billing';
 import { alreadyRegisteredEmail, changeEmailEmail, resetPasswordEmail, sendEmail, verifyEmail } from './email';
 import type { Env } from './env';
 
@@ -62,18 +60,7 @@ function createAuth(env: Env) {
         // Asks the old address first, then the new one, so a stolen session can't move the account.
         sendChangeEmailConfirmation: async ({ user, newEmail, url }) => later(sendEmail(env, user.email, changeEmailEmail(newEmail, url)))
       },
-      deleteUser: {
-        enabled: true,
-        // If the plan can't be stopped, the account stays, so nobody keeps paying without one.
-        beforeDelete: async (user) => {
-          try {
-            await stopBilling(env, user.id);
-          } catch (error) {
-            console.error('[billing]', error);
-            throw new APIError('SERVICE_UNAVAILABLE', { code: 'PLAN_NOT_STOPPED', message: "The plan couldn't be stopped." });
-          }
-        }
-      }
+      deleteUser: { enabled: true }
     },
 
     session: { expiresIn: 30 * DAY, updateAge: DAY, freshAge: DAY },

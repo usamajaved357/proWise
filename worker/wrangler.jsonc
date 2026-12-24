@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // The Snag AI server: accounts, credits and payments today; the AI features follow.
+  // The Snag AI server: accounts and credits today; the AI features follow.
   "name": "snagai",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",

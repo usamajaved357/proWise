@@ -2,9 +2,8 @@
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { secureHeaders } from 'hono/secure-headers';
-import { COSTS } from '../../landing/src/data/plans.js';
 import { getAuth, googleReady, trustedOrigins, type Auth } from './auth';
-import { PaymentsOff, billingOf, catchUp, checkoutUrl, handleWebhook, isItem, paymentsReady, portalUrl, sync } from './billing';
+import { PaymentsOff, arrived, catchUp, checkoutUrl, handleWebhook, packOf, sync } from './billing';
 import { balance, history } from './credits';
 import type { Env } from './env';
 
@@ -47,23 +46,21 @@ app.get('/api/me', signedIn, (c) => {
   return c.json({ user: { id, name, email, emailVerified, image, createdAt } });
 });
 
-// Plan and credits
-app.get('/api/billing', signedIn, async (c) => {
+// Credits: how many are left, buying more
+app.get('/api/credits', signedIn, async (c) => {
   const user = c.get('user');
-  const [credits, billing, entries] = [await balance(c.env, user), await billingOf(c.env, user.id), await history(c.env, user.id)];
-  const { plan = null, status = null, periodEnd = null, endsAt = null, nextPlan = null } = billing ?? {};
-  return c.json({ ready: paymentsReady(c.env), plan, status, periodEnd, endsAt, nextPlan, credits, history: entries, costs: COSTS });
+  return c.json({ balance: await balance(c.env, user), history: await history(c.env, user.id) });
 });
-app.post('/api/billing/checkout', signedIn, fromUs, notTooOften, async (c) => {
-  const { item } = await c.req.json<{ item?: unknown }>().catch(() => ({ item: undefined }));
-  if (!isItem(item)) return c.json({ error: 'Unknown plan.' }, 400);
-  return c.json({ url: await checkoutUrl(c.env, c.get('user'), item) });
+app.post('/api/credits/buy', signedIn, fromUs, notTooOften, async (c) => {
+  const pack = packOf((await c.req.json<{ pack?: unknown }>().catch(() => null))?.pack);
+  if (!pack) return c.json({ error: 'Unknown pack.' }, 400);
+  return c.json({ url: await checkoutUrl(c.env, c.get('user'), pack) });
 });
-app.post('/api/billing/portal', signedIn, fromUs, notTooOften, async (c) => c.json({ url: await portalUrl(c.env, c.get('user')) }));
 // Back from Stripe: read the result now instead of waiting for its message.
-app.post('/api/billing/refresh', signedIn, fromUs, notTooOften, async (c) => {
-  await sync(c.env, c.get('user').id);
-  return c.json({ ok: true });
+app.post('/api/credits/refresh', signedIn, fromUs, notTooOften, async (c) => {
+  const body = await c.req.json<{ checkout?: unknown }>().catch(() => null), { id } = c.get('user');
+  await sync(c.env, id);
+  return c.json({ arrived: await arrived(c.env, id, String(body?.checkout ?? '')) });
 });
 app.post('/api/stripe/webhook', async (c) => {
   const result = await handleWebhook(c.env, await c.req.text(), c.req.header('stripe-signature'));
