@@ -1,4 +1,4 @@
-// Creates or updates the credit packs in Stripe, to match landing/src/data/credits.js.
+// Sets up Stripe: the credit packs, to match landing/src/data/credits.js, and the ways to pay.
 // Safe to run again after any change:
 //   npm run stripe
 // Uses STRIPE_SECRET_KEY from .dev.vars. For the live account:
@@ -19,7 +19,7 @@ const TAX_CODE = 'txcd_10105004';
 console.log(`Stripe ${key.includes('_live_') ? 'LIVE' : 'test'} account:`);
 for (const pack of PACKS) {
   const id = `${APP}_${pack.id}`, name = `${pack.credits.toLocaleString('en')} Snag AI credits`;
-  const details = { name, description: 'Paid once. Use them on any feature. They never expire.', tax_code: TAX_CODE, metadata: { app: APP } };
+  const details = { name, description: 'Paid once. Use them on any feature. They never expire.', images: ['https://snagai.pro/assets/logo-square.png'], tax_code: TAX_CODE, metadata: { app: APP } };
   const found = await stripe.products.retrieve(id, { expand: ['default_price'] }).catch((error) => {
     if (error.code === 'resource_missing') return null;
     throw error;
@@ -35,5 +35,20 @@ for (const pack of PACKS) {
     if (old?.active) await stripe.prices.update(old.id, { active: false });
   }
   console.log(`  ${name}: $${pack.price}`);
+}
+
+// Only the common ways to pay. This counts when Managed Payments is off; when it is
+// on, Stripe always offers these four and only Stripe Support can remove the others.
+const COMMON = ['card', 'apple_pay', 'google_pay', 'link'];
+const settings = (await stripe.paymentMethodConfigurations.list({ limit: 100 })).data.find((c) => c.is_default && !c.application);
+if (settings) {
+  const change = {};
+  for (const [method, value] of Object.entries(settings)) {
+    if (!value?.display_preference) continue;
+    const preference = COMMON.includes(method) ? 'on' : 'off';
+    if (value.display_preference.value !== preference) change[method] = { display_preference: { preference } };
+  }
+  if (Object.keys(change).length) await stripe.paymentMethodConfigurations.update(settings.id, change);
+  console.log('  Ways to pay: cards, Apple Pay, Google Pay and Link');
 }
 console.log('Done.');
