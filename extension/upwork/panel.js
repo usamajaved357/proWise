@@ -66,7 +66,7 @@
       <div class="pf" style="display:block">${K.ask('ask', S.busy === 'ask' ? 'Changing...' : 'Ask for any change', 'Send')}</div>`;
   }
 
-  const WORK = { audit: ['Checking this job', 'About 5 seconds', ['Reading the job', 'Checking the client', 'Comparing with your profile']], letter: ['Writing your letter', 'About 20 seconds', ['Reading the job', 'Picking your best proof', 'Writing in your tone', 'Checking every claim']], feed: ['Reading these jobs', 'About 10 seconds', ['Comparing each job with your profile', 'Checking pay and warning signs', 'Choosing the best ones']], profile: ['Saving your profile', 'A few seconds', ['Reading your profile', 'Collecting your projects']] };
+  const WORK = { audit: ['Checking this job', 'About 5 seconds', ['Reading the job', 'Checking the client', 'Comparing with your profile']], letter: ['Writing your letter', 'About 20 seconds', ['Reading the job', 'Picking your best proof', 'Writing in your tone', 'Checking every claim']], feed: ['Reading these jobs', 'Up to 20 seconds', ['Comparing each job with your profile', 'Checking pay and warning signs', 'Choosing the best ones']], profile: ['Saving your profile', 'A few seconds', ['Reading your profile', 'Collecting your projects']] };
   const working = () => { const [name, time, steps] = WORK[S.busy], title = S.busy === 'profile' && S.saved ? 'Syncing your profile' : name; return `<div class="pb"><div class="hero">${ring(((S.at + 1) / steps.length) * 92, S.kind === 'job' ? 112 : 84, logo(S.kind === 'job' ? 44 : 34), '')}<strong>${title}</strong><p>${time}</p></div><div class="sec"><ul class="rail">${steps.map((x, i) => `<li class="${i < S.at ? 'd' : i === S.at ? 'c' : ''}">${x}</li>`).join('')}</ul></div></div>`; };
 
   function problem() {
@@ -92,7 +92,7 @@
   const picks = () => { const p = Snag.profile(), ids = new Set(S.feed.jobs.map((j) => j.id)); return D.found.filter((x) => ids.has(x.id) && x.for === p?.id).map((x) => Snag.pick(x, D.prefs, p)).sort(Snag.bestFirst); };
   /** One checked job: its score, what it is, and the one thing that decides. */
   const seenJob = (x) => {
-    const mood = CALLS[x.call][0], tags = x.ai.verdict === 'skip' ? [] : x.m;
+    const mood = CALLS[x.call][0], tags = x.said === 'skip' ? [] : x.m;
     return `<li class="is-${mood}"><button type="button" title="Open on Upwork" ${a('see', x.job.url)}>${K.mini(x.values.score / 10, x.values.score)}<span class="grow"><b class="cut">${esc(x.job.title)}</b>${tags.length ? `<span class="fj-t">${tags.slice(0, 3).map((y) => `<i>${esc(Snag.plain(y))}</i>`).join('')}</span>` : `<span class="fj-y">${esc(x.ai.why)}</span>`}</span></button></li>`;
   };
   /** The jobs on the page that is open: how many are new, and the answers. */
@@ -255,7 +255,7 @@
   }
   async function checkFeed() {
     const p = Snag.profile(), jobs = S.feed.fresh.slice(0, 30);
-    const answer = await long('feed', 3000, () => Snag.api('/ai/feed', { id: crypto.randomUUID(), jobs: jobs.map(Snag.jobForServer), who: Snag.who(p), categories: p.fields }));
+    const answer = await long('feed', 5000, () => Snag.api('/ai/feed', { id: crypto.randomUUID(), jobs: jobs.map(Snag.jobForServer), who: Snag.who(p), categories: p.fields }));
     if (!good(answer, 'feed')) return;
     await Snag.rememberFeed(jobs, answer.picks, p);
     S.feed.fresh = S.feed.fresh.slice(30);

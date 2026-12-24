@@ -233,7 +233,7 @@ describe('changing a letter', () => {
 
 describe('jobs for you', () => {
   const page = [{ ...job, title: 'React Native app' }, { ...job, title: 'Logo design', jobStats: { jobType: 'fixed', budgetNum: 40, paymentVerified: false } }, { ...job, title: 'Bluetooth sensor app' }];
-  const PICKS = JSON.stringify({ jobs: [{ n: 2, verdict: 'skip', why: 'This is design work, and you build apps.' }, { n: 1, verdict: 'apply', why: 'You shipped FitPulse, which is the same kind of app.' }] });
+  const PICKS = JSON.stringify({ jobs: [{ n: 2, fit: 'weak', concern: 'minor', why: 'This is design work, and you build apps.' }, { n: 1, fit: 'strong', concern: 'none', why: 'You shipped FitPulse, which is the same kind of app.' }] });
 
   it('answers every job on the page for one credit', async () => {
     const { b } = await person();
@@ -261,8 +261,10 @@ describe('jobs for you', () => {
 
   it('reads at most 30 jobs, and keeps the facts of the page', () => {
     const jobs = page.map((x) => readJob(x)!), unpaid = readJob({ ...job, jobStats: { jobType: 'fixed', budgetNum: 900, paymentVerified: false } })!;
-    expect(settle({ jobs: [{ n: 1, verdict: 'apply', why: 'Right up your street.' }] }, [unpaid])[0]).toEqual({ verdict: 'maybe', why: 'Right up your street. Their payment is not verified yet.' });
+    expect(settle({ jobs: [{ n: 1, fit: 'strong', concern: 'none', why: 'Right up your street.' }] }, [unpaid])[0]).toEqual({ verdict: 'maybe', fit: 'strong', concern: 'minor', why: 'Right up your street. Their payment is not verified yet.' });
     expect(settle('nonsense', jobs)).toHaveLength(3);
+    const say = (fit: string, concern: string) => settle({ jobs: [{ n: 1, fit, concern, why: 'x' }] }, [jobs[0]!])[0]!.verdict;
+    expect([say('strong', 'none'), say('good', 'none'), say('good', 'minor'), say('strong', 'serious'), say('partial', 'none'), say('good', 'serious'), say('weak', 'none')]).toEqual(['apply', 'apply', 'maybe', 'maybe', 'maybe', 'skip', 'skip']);
     const prompt = feedPrompt(jobs, readApplicant(who, ['Mobile Development'])!);
     expect(prompt).toContain('Categories: Mobile Development');
     expect(prompt).toContain('fixed price $40');

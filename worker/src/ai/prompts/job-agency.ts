@@ -131,6 +131,7 @@ Implicit portfolio matches (look for these — don't require exact keywords):
 Scale beats claim: "FamilyTime 1M+ downloads with StoreKit" beats "we know StoreKit."
 Always name the specific portfolio project — generic claims have no weight.
 
+SKILLS ARE A STACK: compare them by stack, never word by word, because nobody lists every tool they know. Building mobile apps covers iOS and Android; React or Next.js covers its hosting, sign-in, styling and libraries; one AI model, database or payment service covers others of that kind. Don't list these as a gap or a concern and don't lower profileFit for them. A skill is only a gap when it belongs to a different stack, like PHP for a Node.js developer: then name it. The hook still only claims what the profile shows.
 Standard skills are NOT rare: StoreKit, React, Flutter, Node.js, Swift are common iOS/dev skills.
 What IS noteworthy: proof of shipping at production scale with real users and real downloads, AND a visible team roster with individual reputation signals (JSS, Top Rated) backing the agency's own badge.
 

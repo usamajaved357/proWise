@@ -23,6 +23,7 @@
       ],
       "js": [
         "shared/config.js",
+        "shared/stacks.js",
         "shared/match.js",
         "shared/store.js",
         "shared/kit.js",
