@@ -32,7 +32,7 @@
   /** The balance, as one button that leads to more. `act` and `arg` say how this screen gets there. */
   K.credits = (act, arg) => {
     const { user, credits, prefs } = Snag.data, n = credits ?? 0;
-    if (!user) return '<span class="cr out">Not signed in</span>';
+    if (!user) return `<button type="button" class="cr out" ${a('site', 'sign-in.html')}>Sign in</button>`;
     return `<button type="button" class="cr ${n <= prefs.low ? 'low' : ''}" title="Get more credits" ${a(act, arg)}><svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M12 5.800l1.700 4.500 4.500 1.700-4.500 1.700L12 18.200l-1.700-4.500L5.800 12l4.500-1.700z"/></svg><span><b>${n.toLocaleString('en-US')}</b> credit${n === 1 ? '' : 's'}</span><i>${K.icon('plus', 2.6)}</i></button>`;
   };
   K.presets = () => K.seg('preset', ['Conservative', 'Balanced', 'Aggressive', 'Custom'], Snag.data.prefs.preset, 'Filter preset');

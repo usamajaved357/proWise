@@ -39,7 +39,7 @@
   Snag.save = (...keys) => {
     for (const [note, until] of mine) if (until < Date.now()) mine.delete(note);
     for (const k of keys) mine.set(k + plain(D[k]), Date.now() + 2000);
-    return chrome.storage.local.set(Object.fromEntries(keys.map((k) => [k, D[k]])));
+    return Snag.cutOff() ? Promise.resolve() : chrome.storage.local.set(Object.fromEntries(keys.map((k) => [k, D[k]])));
   };
   /** Calls back when another tab, the dashboard or the background part changed something. */
   Snag.watch = (changed) => chrome.storage.onChanged.addListener((changes, area) => {
@@ -85,14 +85,16 @@
       return { code: 'RELOAD', error: 'Snag AI was updated. Reload this page to go on.' };
     }
   };
-  Snag.open = (page, view) => chrome.runtime.sendMessage({ type: 'open', page, view }).catch(() => {});
-  /** Asks the server who is signed in. */
+  Snag.open = async (page, view) => { try { await chrome.runtime.sendMessage({ type: 'open', page, view }); } catch { /* cut off: the page says so */ } };
+  /** Asks the server who is signed in. Only the server can say "nobody": no answer changes nothing. */
   Snag.whoAmI = async () => {
-    const { user } = await Snag.api('/me');
-    if (user) D.credits = (await Snag.api('/credits')).balance ?? D.credits;
-    D.user = user ? { name: user.name, email: user.email } : null;
+    const { user, code } = await Snag.api('/me');
+    if (user) { D.user = { name: user.name, email: user.email }; D.credits = (await Snag.api('/credits')).balance ?? D.credits; }
+    else if (code === 'SIGN_IN') D.user = null;
     return D.user;
   };
+  /** True in a tab that was open while Snag was updated: Chrome has cut it off, and only a reload helps. */
+  Snag.cutOff = () => !chrome.runtime?.id;
 
   // ── What the server gets ───────────────────────────────────────────────
   /** "Canzey | Prize-draw shopping app" is called Canzey where there is little room. */

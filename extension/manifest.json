@@ -51,7 +51,6 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "icons/logo.svg",
         "fonts/Inter-var.woff2",
         "shared/ui.css"
       ],

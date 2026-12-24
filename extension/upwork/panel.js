@@ -1,7 +1,9 @@
 // The panel on Upwork: Match, Audit, Letter, and the small card that saves a profile.
 {
   const { esc, icon, ic, badge, a, seg, sw, set, ring, meter, mark } = Snag.kit, K = Snag.kit, D = Snag.data;
-  const LOGO = chrome.runtime.getURL('icons/logo.svg'), logo = (s = 32) => `<img class="lg" src="${LOGO}" width="${s}" height="${s}" style="width:${s}px;height:${s}px" alt="">`;
+  // Drawn here, not loaded: it also shows in a tab that lost its connection to Snag.
+  const MARK = '<path d="M36.480 14.950A18.720 18.720 0 1 0 49.050 27.520A9.570 9.570 0 0 1 43.400 28.130A10.300 10.300 0 1 1 35.870 20.600A9.570 9.570 0 0 1 36.480 14.950Z"/><circle cx="45.260" cy="18.740" r="6.340"/>';
+  const logo = (s = 32) => `<svg class="lg" viewBox="0 0 64 64" style="width:${s}px;height:${s}px" aria-hidden="true">${MARK}</svg>`;
   /** What the panel is showing right now. Starts again on every page. */
   const fresh = () => ({ kind: null, job: null, values: null, step: 'match', closed: true, busy: null, at: 0, part: 'budget', all: false, picks: [], note: '', problem: null, saving: null, unknown: false, ask: null, reading: false, feed: null });
   const S = Snag.panel = fresh();
@@ -88,14 +90,25 @@
 
   const CALLS = { apply: ['ok', 'Apply'], maybe: ['warn', 'Maybe'], skip: ['bad', 'Skip'] };
   const picks = () => { const p = Snag.profile(), ids = new Set(S.feed.jobs.map((j) => j.id)); return D.found.filter((x) => ids.has(x.id) && x.for === p?.id).map((x) => Snag.pick(x, D.prefs, p)).sort(Snag.bestFirst); };
+  /** One checked job: its score, what it is, and the one thing that decides. */
+  const seenJob = (x) => {
+    const mood = CALLS[x.call][0], tags = x.ai.verdict === 'skip' ? [] : x.m;
+    return `<li class="is-${mood}"><button type="button" title="Open on Upwork" ${a('see', x.job.url)}>${K.mini(x.values.score / 10, x.values.score)}<span class="grow"><b class="cut">${esc(x.job.title)}</b>${tags.length ? `<span class="fj-t">${tags.slice(0, 3).map((y) => `<i>${esc(Snag.plain(y))}</i>`).join('')}</span>` : `<span class="fj-y">${esc(x.ai.why)}</span>`}</span></button></li>`;
+  };
   /** The jobs on the page that is open: how many are new, and the answers. */
   function feedStep() {
-    const { jobs, fresh } = S.feed, seen = picks(), n = Math.min(fresh.length, 30), good = seen.filter((x) => x.call === 'apply').length;
+    const { jobs, fresh } = S.feed, seen = picks(), n = Math.min(fresh.length, 30), of = (k) => seen.filter((x) => x.call === k), good = of('apply').length, maybe = of('maybe').length, some = good + maybe;
     if (!jobs.length) return `<div class="pb"><div class="empty"><div class="h3">No jobs on this page yet.</div><p>Wait until your feed or your search shows some jobs, then try again.</p><button type="button" class="btn p" ${a('look')}>${icon('redo')}Look again</button></div></div>`;
-    return `<div class="pb">${low()}<div class="sec"><div class="h3">${n ? `${n} new job${n > 1 ? 's' : ''} on this page` : good ? `${good} worth applying to` : 'Nothing new here'}</div><p class="mut" style="margin-top:3px;font-size:13.5px">${n ? `${fresh.length > 30 ? 'The first 30 of them. ' : ''}Snag tells you which to apply to, and why.` : `You checked all ${jobs.length}. Turn the page or search on Upwork to find more.`}</p></div>
-      ${seen.length ? `<div class="sec f"><div class="lbl" style="margin-bottom:6px">${n ? 'Checked before' : 'Best first'}</div><ul class="fj">${seen.slice(0, 8).map((x) => `<li><button type="button" ${a('see', x.job.url)}><em class="is-${CALLS[x.call][0]}">${x.values.score}</em><span class="grow"><b class="cut">${esc(x.job.title)}</b><span>${esc(Snag.byFilter(x) ? Snag.why(x) : x.ai.why)}</span></span>${badge(CALLS[x.call][0], CALLS[x.call][1])}</button></li>`).join('')}</ul></div>` : ''}</div>
-      <div class="pf">${n ? `<button type="button" class="btn p" ${a('feed')}>${icon('spark')}Check ${n === 1 ? 'it' : `all ${n}`} · 1 credit</button><button type="button" class="btn g" ${a('dash', 'jobs')}>History</button>` : `<button type="button" class="btn p" ${a('dash', 'jobs')}>See them in Jobs for you</button>`}</div>`;
+    // The ones worth a look, or else the three that came closest.
+    const show = some ? seen.slice(0, Math.min(some, 5)) : seen.slice(0, 3), title = n ? `${n} new job${n > 1 ? 's' : ''} on this page` : good ? `${good} worth applying to` : maybe ? `${maybe} worth a look` : 'Nothing to apply to here';
+    const about = n ? `${fresh.length > 30 ? 'The first 30 of them. ' : ''}Find out which to apply to, and why.` : some ? `You checked all ${jobs.length} on this page.` : 'You save your Connects. Try the next page or a search.';
+    const act = !D.user ? `<button type="button" class="btn p" ${a('site', 'sign-in.html')}>Sign in to check</button>` : D.credits === 0 ? `<button type="button" class="btn p" ${a('dash', 'credits')}>Get credits to check</button>` : `<button type="button" class="btn p" ${a('feed')}>${icon('spark')}Check ${n === 1 ? 'it' : `all ${n}`} · 1 credit</button>`;
+    return `<div class="pb">${low()}<div class="fh"><span class="fh-n is-${n ? 'new' : good ? 'ok' : maybe ? 'warn' : 'none'}">${n || good || maybe || icon('check', 2.6)}</span><div class="grow"><div class="h3">${title}</div><p>${about}</p></div></div>
+      ${seen.length ? `<div class="fb"><div class="fb-h"><span class="lbl">${n ? 'Checked before' : some ? 'Best first' : 'Came closest'}</span><span class="fb-c">${Object.entries(CALLS).map(([k, [mood, word]]) => `<span class="is-${mood}"><i></i>${word} <b>${of(k).length}</b></span>`).join('')}</span></div><ul class="fj">${show.map(seenJob).join('')}</ul></div>` : ''}</div>
+      <div class="pf">${n ? `${act}${seen.length ? `<button type="button" class="btn g" ${a('dash', 'jobs')}>See all</button>` : ''}` : `<button type="button" class="btn p" ${a('dash', 'jobs')}>See them in Jobs for you</button>`}</div>`;
   }
+  /** This tab was open while Snag was updated, so it can't reach the rest of Snag any more. */
+  const cutOff = () => `<div class="pb"><div class="empty"><span class="tile">${icon('sync')}</span><div class="h3">Snag was just updated</div><p>Reload this page to go on. You are still signed in, and nothing is lost.</p><button type="button" class="btn p" ${a('reload')}>Reload the page</button></div></div>`;
 
   /** The first time: three steps on one line. */
   function start() {
@@ -106,15 +119,15 @@
   const low = () => (D.user && D.credits !== null && D.credits > 0 && D.credits <= D.prefs.low ? `<div class="sec"><div class="row sb"><span style="font-size:13.5px"><b>${D.credits} credit${D.credits === 1 ? '' : 's'} left</b></span><button type="button" class="tl" ${a('dash', 'credits')}>Get more</button></div></div>` : '');
 
   function panel() {
-    const names = [['match', 'Match'], ['audit', 'Audit'], ['letter', 'Letter']], cur = S.step === 'plan' ? 2 : names.findIndex((n) => n[0] === S.step), p = Snag.profile(), feed = S.kind === 'feed', plainView = feed || S.ask, small = plainView || !p || S.unknown;
-    const long = S.busy && WORK[S.busy], body = S.ask ? notice() : !p ? start() : S.unknown ? noJob() : S.problem ? problem() : long ? working() : feed ? feedStep() : { match, audit: auditStep, plan, letter: letterStep }[S.step]();
-    return `<div class="sn ${dark()} panel ${small ? 'small' : ''} ${D.prefs.side === 'Left' ? 'left' : ''}" data-k="panel" role="complementary" aria-label="Snag AI"><div class="ph">${logo()}<div class="grow"><b>Snag AI</b><span class="d">${S.ask ? 'Not part of Upwork' : feed ? 'Jobs on this page' : esc(S.job?.title ?? 'This job')}</span></div>${S.ask ? '' : K.credits('dash', 'credits')}<button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>
+    const names = [['match', 'Match'], ['audit', 'Audit'], ['letter', 'Letter']], cur = S.step === 'plan' ? 2 : names.findIndex((n) => n[0] === S.step), p = Snag.profile(), feed = S.kind === 'feed', off = Snag.cutOff(), plainView = feed || S.ask || off, small = plainView || !p || S.unknown;
+    const long = S.busy && WORK[S.busy], body = off ? cutOff() : S.ask ? notice() : !p ? start() : S.unknown ? noJob() : S.problem ? problem() : long ? working() : feed ? feedStep() : { match, audit: auditStep, plan, letter: letterStep }[S.step]();
+    return `<div class="sn ${dark()} panel ${small ? 'small' : ''} ${D.prefs.side === 'Left' ? 'left' : ''}" data-k="panel" role="complementary" aria-label="Snag AI"><div class="ph">${logo()}<div class="grow"><b>Snag AI</b><span class="d">${off ? 'A new version is ready' : S.ask ? 'Not part of Upwork' : feed ? 'Jobs on this page' : esc(S.job?.title ?? 'This job')}</span></div>${S.ask || off ? '' : K.credits('dash', 'credits')}<button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>
       ${p && !S.unknown && !plainView ? `<div class="steps"><i style="width:${[16.67, 50, 83.33][cur]}%"></i>${names.map((n, i) => `<button type="button" ${a('step', n[0])} class="${i < cur ? 'past' : i === cur ? 'cur' : ''}">${n[1]}</button>`).join('')}</div>` : ''}
-      <div data-k="${S.ask ? 'ask' : p ? (S.problem ? 'problem' : long ? S.busy : feed ? 'feed' : S.step) : 'start'}" style="display:contents">${body}</div></div>`;
+      <div data-k="${off ? 'off' : S.ask ? 'ask' : p ? (S.problem ? 'problem' : long ? S.busy : feed ? 'feed' : S.step) : 'start'}" style="display:contents">${body}</div></div>`;
   }
 
   /** Our logo as a round coin, like the one in the credits badge. */
-  const orb = '<svg class="orb" viewBox="0 0 64 64" aria-hidden="true"><path d="M36.480 14.950A18.720 18.720 0 1 0 49.050 27.520A9.570 9.570 0 0 1 43.400 28.130A10.300 10.300 0 1 1 35.870 20.600A9.570 9.570 0 0 1 36.480 14.950Z"/><circle cx="45.260" cy="18.740" r="6.340"/></svg>';
+  const orb = `<svg class="orb" viewBox="0 0 64 64" aria-hidden="true">${MARK}</svg>`;
   /** The small button in the corner: the credits badge, with our logo as its coin. */
   const fab = (text, busy) => `<button type="button" class="sn ${dark()} fab ${D.prefs.side === 'Left' ? 'left' : ''} ${busy ? 'go' : ''}" ${a('open')}>${orb}<span>${text}</span></button>`;
   const button = () => (S.reading ? fab('Reading...', true) : S.kind === 'feed' ? fab('Check jobs') : S.kind === 'job' && !S.job ? fab('Check job') : S.job && !S.unknown && Snag.profile() ? fab(`<b>${score()}%</b> match`) : fab('Snag AI'));
@@ -128,7 +141,7 @@
     return `<div class="sn ${dark()} fc" style="position:absolute;bottom:24px;${side}" data-k="card"><div class="ph" style="border-bottom:1px solid var(--ln2)">${logo()}<b class="grow">Snag AI</b><button type="button" class="xb" aria-label="Close" ${a('close')}>${icon('x')}</button></div>${body}</div>`;
   }
 
-  const view = () => (S.kind === 'profile' && !S.ask ? profileCard() : S.kind ? (S.closed ? button() : panel()) : '');
+  const view = () => (S.kind === 'profile' && !S.ask && !(Snag.cutOff() && !S.closed) ? profileCard() : S.kind ? (S.closed ? button() : panel()) : '');
 
   // ── What the buttons do ────────────────────────────────────────────────
   /** Shows the steps moving while the server works. `then` gets the answer, unless the page changed meanwhile. */
@@ -250,7 +263,7 @@
 
   const actions = {
     ...K.choices,
-    open: () => gate(() => (S.kind === 'feed' ? openFeed() : S.kind === 'job' && !S.job ? openJob() : (S.closed = false))), close: () => { Object.assign(S, { closed: true, ask: null }); },
+    reload: () => location.reload(), open: () => (Snag.cutOff() ? void (S.closed = false) : gate(() => (S.kind === 'feed' ? openFeed() : S.kind === 'job' && !S.job ? openJob() : (S.closed = false)))), close: () => { Object.assign(S, { closed: true, ask: null }); },
     agree: async () => { const go = S.ask; D.prefs.agreed = Date.now(); await Snag.save('prefs'); Object.assign(S, { ask: null, closed: S.kind !== 'profile' }); await go?.(); }, rules: () => { window.open('https://support.upwork.com/hc/en-us/articles/43342677368467-Use-bots-and-other-automation-properly', '_blank'); },
     look: openFeed, feed: checkFeed, see: (url) => { window.open(url, '_blank'); }, all: () => { S.all = !S.all; }, 'part-open': (k) => { S.part = S.part === k ? '' : k; },
     'job-page': () => { window.open(`https://www.upwork.com/jobs/${S.job.id}`, '_blank'); }, dash: (v) => Snag.open('dashboard', v), site: (v) => { Snag.open('site', v); }, clear: () => { S.problem = null; }, again: () => { const { again } = S.problem; S.problem = null; return again === 'audit' ? doAudit() : again === 'feed' ? checkFeed() : write(true); },

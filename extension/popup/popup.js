@@ -6,7 +6,7 @@
   function hero() {
     const p = Snag.profile(), job = D.work[id]?.job;
     if (!p) return `<div class="hero" style="border-top:1px solid var(--ln2)">${ring(D.user ? 40 : 8, 96, '<img src="../icons/logo.svg" width="38" height="38" alt="">', '')}<strong>${D.user ? 'Save your profile next' : 'Two minutes to set up'}</strong><p>Then every job is checked for you.</p><button type="button" class="btn p" style="width:100%;margin-top:14px" ${D.user ? a('dash', 'profile') : a('site', 'sign-up.html')}>${D.user ? 'Save my profile' : 'Create an account'}</button></div>`;
-    if (!job) return `<div class="hero" style="border-top:1px solid var(--ln2)"><strong style="margin-top:4px">Open a job on Upwork</strong><p>Snag AI checks it as soon as it opens.</p><button type="button" class="btn p" style="width:100%;margin-top:14px" ${a('find')}>${icon('search')}Find jobs</button></div>`;
+    if (!job) return `<div class="hero" style="border-top:1px solid var(--ln2)"><strong style="margin-top:4px">Open a job on Upwork</strong><p>Then press the small Snag button in the corner.</p><button type="button" class="btn p" style="width:100%;margin-top:14px" ${a('find')}>${icon('search')}Find jobs</button></div>`;
     const kept = D.work[id].audit?.for === p.id ? D.work[id].audit : null, n = Snag.score(Snag.parts(Snag.values(job, p), kept?.profileFit), D.prefs.imp, kept?.verdict);
     return `<div class="hero" style="border-top:1px solid var(--ln2)">${ring(n, 104, n, '%')}<strong>${Snag.call(n).match}</strong><p class="cut">${esc(job.title)}</p></div>`;
   }
