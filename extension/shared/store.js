@@ -1,7 +1,7 @@
 // What the extension remembers, kept only in this browser:
 //   prefs     every choice in Settings, Alerts and Letters
 //   profiles  the saved Upwork profiles; `active` is the one in use
-//   jobs      the last jobs checked on their own page, for the Alerts page
+//   jobs      the last jobs opened on their own page, for Jobs for you and to compare with the filters in Alerts
 //   found     the jobs from the feed, each with the AI's answer, for Jobs for you: the newest 200, up to 30 days
 //   work      per job: its audit and its letters
 //   audits    per profile: the last profile audit
@@ -57,7 +57,7 @@
   Snag.profile = () => D.profiles.find((p) => p.id === D.active) ?? D.profiles[0] ?? null;
   Snag.dark = () => D.prefs.look === 'dark' || (D.prefs.look === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 
-  /** Remember a job for the Alerts page: the newest 12, without the whole post. */
+  /** Remember a job opened on its own page: the newest 12, without the whole post. */
   Snag.rememberJob = async (job, values) => {
     const { t, m } = Snag.jobLabel(job);
     D.jobs = [{ id: job.id, t, m, at: job.at, values, text: `${job.title} ${job.description}`.slice(0, 4000) }, ...D.jobs.filter((j) => j.id !== job.id)].slice(0, 12);

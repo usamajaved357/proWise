@@ -2,7 +2,7 @@
 (async () => {
   const { esc, icon, ic, badge, a, seg, sw, set, ring, mini, meter, mark } = Snag.kit, K = Snag.kit, D = await Snag.load();
   const NAV = [['profile', 'Profile', 'person'], ['jobs', 'Jobs for you', 'spark'], ['alerts', 'Alerts', 'bell'], ['letters', 'Letters', 'pen'], ['audits', 'Profile audit', 'gauge'], ['credits', 'Credits', 'coin'], ['settings', 'Settings', 'gear']];
-  const S = { view: '', window: '', job: null, allJobs: false, only: 'all', call: 'all', when: '30', sort: 'best', shown: 10, skips: false, why: null, section: null, editing: null, adding: false, more: false, rev: 0, group: '', find: '', busy: false, history: [], used: null, problem: '' };
+  const S = { view: '', window: '', job: null, allJobs: false, call: 'all', when: '30', sort: 'best', shown: 10, skips: false, why: null, section: null, editing: null, adding: false, more: false, rev: 0, group: '', find: '', busy: false, history: [], used: null, problem: '' };
   const root = document.getElementById('app'), toast = (t) => K.toast(document.body, t);
   const ago = (t) => { const d = Math.floor((Date.now() - t) / 86_400_000); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
   const since = (t) => { const m = Math.floor((Date.now() - t) / 60_000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 60 * new Date().getHours() + new Date().getMinutes() ? `${Math.floor(m / 60)} hour${m < 120 ? '' : 's'} ago` : ago(t) === 'today' ? 'yesterday' : ago(t); };
@@ -146,6 +146,16 @@
     const values = { ...v, score: Snag.scoreOf(v, P(), audit) };
     return { ...x, m2: typeof x.m === 'string' ? x.m : '', audit, values, ...Snag.judge(values, x.text, P()) };
   });
+  /** The job the filters in Alerts are compared with: the one chosen in Jobs for you, or else the one opened last, or the best from the feed. */
+  const compared = () => {
+    const p = profile(), own = opened(), fed = p ? D.found.filter((x) => x.for === p.id && !x.gone).map((x) => Snag.pick(x, P(), p)).sort(Snag.bestFirst) : [];
+    const id = [S.job, own[0]?.id, fed[0]?.id].find((k) => k && (own.some((x) => x.id === k) || fed.some((x) => x.id === k)));
+    if (!id) return null;
+    // Its own page shows more than the feed, but the answer stays the one in Jobs for you.
+    const o = own.find((x) => x.id === id), f = fed.find((x) => x.id === id), { m } = o ?? f;
+    const says = f ? [GROUPS[f.call][0], GROUPS[f.call][1]] : !m.length ? ['ok', 'Fits'] : o.ok ? ['warn', 'Near miss'] : ['bad', `${m.length} mismatch${m.length > 1 ? 'es' : ''}`];
+    return { id, t: f?.job.title ?? o.t, audit: o?.audit, m, says, fed: !!f, values: { ...(o?.values ?? Snag.values(f.job, p)), score: (f ?? o).values.score } };
+  };
   // ── Jobs for you ───────────────────────────────────────────────────────
   const GROUPS = { apply: ['ok', 'Apply', 'Your kind of work, and inside your filters'], maybe: ['warn', 'Maybe', 'Worth a look: one thing is unclear or just outside your filters'], skip: ['bad', 'Skip', 'Other work, or outside your filters'], lost: ['warn', 'Stopped by your filters', 'These could be worth a look'] };
   const NAMES = { 'Client is in': 'Countries you skip', 'The post says': 'Words you skip', 'Payment verified': 'Payment not verified', 'Has hired before': 'Clients who never hired', 'Hourly pay': 'Low hourly pay', 'Fixed price': 'A low fixed price' };
@@ -154,7 +164,7 @@
     const v = x.values, prefs = P(), rows = [], mine = Snag.range();
     for (const f of Snag.FILTERS) {
       const [k, name, dir, , , , says, reads] = f, lim = says(prefs.lim[k]);
-      if (['score', 'skill'].includes(k) || prefs.off[k] || v[k] === null || v[k] === undefined || (k === 'wage' && !mine)) continue;
+      if ((x.ai && ['score', 'skill'].includes(k)) || prefs.off[k] || v[k] === null || v[k] === undefined || (k === 'wage' && !mine)) continue;
       rows.push(k === 'wage' ? [name, `${v.low && v.low !== v.top ? `$${v.low}-` : ''}$${v.top}/hr`, `you charge ${Snag.span(mine)}`, Snag.passes(f, v, prefs)] : [name, k === 'age' ? `${reads(v[k], v)} when checked` : reads(v[k], v), lim === 'any' ? 'any is fine' : `you want ${dir === 'max' ? 'up to' : 'at least'} ${lim}`, Snag.passes(f, v, prefs)]);
     }
     for (const [k, name] of Snag.CHECKS) if (!prefs.off[k] && typeof v[k] === 'boolean' && (k === 'pay' || !v[k])) rows.push([name, v[k] ? 'Yes' : 'No', v[k] ? '' : k === 'tier' || k === 'place' ? x.m.find((y) => y[0] === name)?.[1] ?? '' : 'you want yes', v[k]]);
@@ -166,6 +176,7 @@
   /** The answer in one sentence, with both sides: what the AI thinks and what the filters say. */
   const because = (x) => {
     const n = x.m.length, off = n === 1 ? 'one thing is outside your filters' : `${n} things are outside your filters`, plus = x.strengths, good = plus.length > 1 ? `${plus.slice(0, -1).join(', ')} and ${plus.at(-1)}` : plus[0];
+    if (!x.ai) return !n ? 'Nothing is outside your filters.' : x.ok ? `${off[0].toUpperCase()}${off.slice(1)}, which you allow.` : `${off[0].toUpperCase()}${off.slice(1)}.`;
     if (!x.ok) return `${x.said === 'apply' ? 'It is a good match' : 'It could be worth a look'}, but ${off}.`;
     const near = n ? ` ${off[0].toUpperCase()}${off.slice(1)}, which you allow.` : '';
     if (x.said === 'skip') return `The AI thinks it is not a good fit${n ? `, and ${off}` : '. Your filters had nothing against it'}.`;
@@ -178,26 +189,31 @@
     const p = profile(), head = ['Jobs for you,', 'best first.', 'Open your feed or a search on Upwork and press Snag. It reads the jobs on that page and tells you where to apply.'];
     if (!p) return page(...head, needProfile());
     const go = `<button type="button" class="btn p s" ${a('feedOpen')}>${icon('out')}Open my Upwork feed</button>`, mine = D.found.filter((x) => x.for === p.id && !x.gone);
-    if (!mine.length) return page(...head, `<div class="card go3"><div class="go3-t"><div class="grow"><div class="h3">Let Snag read your feed with you</div><p>1 credit covers up to 30 jobs. Free when nothing is new.</p></div>${go}</div><ol>${[['Open your feed', 'Or search for the work you want.'], ['Press "Check jobs"', 'The small button in the corner.'], ['See where to apply', 'Every answer is kept here for 30 days.']].map((x, i) => `<li class="${i ? '' : 'c'}"><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')}</ol></div>`);
+    // Jobs opened one by one that no feed check has answered: only the filters judge them.
+    const own = opened().filter((x) => D.work[x.id]?.job && !D.found.some((y) => y.id === x.id && y.for === p.id) && (!mine.length || Date.now() - x.at < S.when * 86_400_000)).map((x) => ({ ...x, job: D.work[x.id].job, strengths: [], call: !x.m.length ? 'apply' : x.ok ? 'maybe' : 'skip' }));
+    const start = () => page(...head, `<div class="card go3"><div class="go3-t"><div class="grow"><div class="h3">Let Snag read your feed with you</div><p>1 credit covers up to 30 jobs. Free when nothing is new.</p></div>${go}</div><ol>${[['Open your feed', 'Or search for the work you want.'], ['Press "Check jobs"', 'The small button in the corner.'], ['See where to apply', 'Every answer is kept here for 30 days.']].map((x, i) => `<li class="${i ? '' : 'c'}"><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')}</ol></div>${others() && `<div class="jobs" style="margin-top:12px">${others()}</div>`}`);
     const all = mine.map((x) => Snag.pick(x, P(), p)).filter((x) => Date.now() - x.at < S.when * 86_400_000).sort(S.sort === 'best' ? Snag.bestFirst : (x, y) => y.at - x.at || (x.values.age ?? 1e9) - (y.values.age ?? 1e9)), of = (k) => all.filter((x) => (k === 'lost' ? x.call === 'skip' && x.said !== 'skip' : x.call === k));
     const last = Math.max(...mine.map((x) => x.at)), none = !of('apply').length && !of('maybe').length;
     const item = (x) => {
-      const w = D.work[x.id], v = x.values, done = [w?.job && 'Opened', w?.audit?.for === p.id && 'Audited', w?.letters && 'Letter written'].filter(Boolean).slice(-2), { pay } = Snag.jobLabel(x.job);
+      const w = D.work[x.id], v = x.values, done = [x.ai && w?.job && 'Opened', w?.audit?.for === p.id && 'Audited', w?.letters && 'Letter written'].filter(Boolean).slice(-2), { pay } = Snag.jobLabel(x.job);
       const mood = GROUPS[x.call][0], odd = new Set(x.m.map((y) => y[0])), fact = (text, ...names) => (text ? (names.some((n) => odd.has(n)) ? `<u>${esc(text)}</u>` : esc(text)) : ''), open = S.why === x.id;
       const facts = [fact(pay, 'Hourly pay', 'Fixed price', 'Job type'), fact(v.label && `${v.label} proposals`, 'Proposals'), fact(v.age === null ? '' : `${Snag.hours(v.age + (Date.now() - x.at) / 3_600_000)} ago`, 'Job age'), fact(v.from, 'Client is in')].filter(Boolean);
-      const lead = x.said === 'skip' ? 'Not a good fit' : x.call === 'apply' ? (x.raised ? 'Good chance' : 'Good fit') : x.m.length ? '' : x.lowered ? 'Low chances' : 'Something to check';
+      const url = x.job.url ?? `https://www.upwork.com/jobs/${x.id}`, reason = x.ai?.why ?? x.audit?.verdictReason;
+      const lead = !x.ai ? (x.m.length ? '' : 'Fits your filters') : x.said === 'skip' ? 'Not a good fit' : x.call === 'apply' ? (x.raised ? 'Good chance' : 'Good fit') : x.m.length ? '' : x.lowered ? 'Low chances' : 'Something to check';
       const more = () => {
         const post = x.job.description?.trim(), got = new Set(v.got), rows = checked(x);
-        return `<div class="jb-d"><p class="jb-s">${badge(mood, GROUPS[x.call][1])}<span>${because(x)}</span></p><div class="jb-g">
+        return `<div class="jb-d"><p class="jb-s">${badge(mood, x.ai ? GROUPS[x.call][1] : { ok: 'Fits', warn: 'Near miss', bad: 'Outside' }[mood])}<span>${because(x)}</span></p><div class="jb-g">
           <div><h3 class="lbl">What Snag checked</h3>${rows.map(([name, has, want, fine]) => `<div class="ckd ${fine ? '' : 'no'}">${ic(fine ? 'ok' : 'bad')}<span>${esc(name)}</span><b>${esc(has)}</b><small>${esc(want)}</small></div>`).join('')}</div>
-          <div><h3 class="lbl">The AI's reason</h3><p class="jb-a">${esc(x.ai.why)}</p>${post ? `<h3 class="lbl">From the post</h3><p class="jb-p">${esc(post)}</p>` : ''}${v.wanted.length ? `<h3 class="lbl">Skills they ask for</h3><div class="jb-k">${v.wanted.slice(0, 14).map((k) => (got.has(k) ? `<i class="on" title="On your profile">${icon('check', 3)}${esc(k)}</i>` : v.near.includes(k) ? `<i class="kin" title="The same skill set as your profile">${icon('check', 3)}${esc(k)}</i>` : v.other.includes(k) ? `<i class="far" title="From a different skill set">${icon('x', 3)}${esc(k)}</i>` : `<i>${esc(k)}</i>`)).join('')}</div><p class="jb-l">${v.got.length ? '<span class="on">On your profile</span>' : ''}${v.near.length ? '<span class="kin">Same skill set</span>' : ''}${v.other.length ? '<span class="far">Different skill set</span>' : ''}</p>` : ''}</div></div>
-          <div class="jb-f"><button type="button" class="btn p s" ${a('openJob', x.job.url)}>${icon('out')}Open on Upwork</button>${x.m.length ? `<button type="button" class="btn g s" ${a('go', 'alerts')}>Change filters</button>` : ''}<span class="grow">Upwork hides some client details in the feed, like the hire rate.</span><button type="button" class="tl" ${a('gone', x.id)}>Take off this list</button></div></div>`;
+          <div>${reason ? `<h3 class="lbl">The AI's reason</h3><p class="jb-a">${esc(reason)}</p>` : ''}${post ? `<h3 class="lbl">From the post</h3><p class="jb-p">${esc(post)}</p>` : ''}${v.wanted.length ? `<h3 class="lbl">Skills they ask for</h3><div class="jb-k">${v.wanted.slice(0, 14).map((k) => (got.has(k) ? `<i class="on" title="On your profile">${icon('check', 3)}${esc(k)}</i>` : v.near.includes(k) ? `<i class="kin" title="The same skill set as your profile">${icon('check', 3)}${esc(k)}</i>` : v.other.includes(k) ? `<i class="far" title="From a different skill set">${icon('x', 3)}${esc(k)}</i>` : `<i>${esc(k)}</i>`)).join('')}</div><p class="jb-l">${v.got.length ? '<span class="on">On your profile</span>' : ''}${v.near.length ? '<span class="kin">Same skill set</span>' : ''}${v.other.length ? '<span class="far">Different skill set</span>' : ''}</p>` : ''}</div></div>
+          <div class="jb-f"><button type="button" class="btn p s" ${a('openJob', url)}>${icon('out')}Open on Upwork</button><button type="button" class="btn g s" ${a('tryOn', x.id)}>${x.m.length ? 'Change filters' : 'Compare with filters'}</button><span class="grow">${x.ai ? 'Upwork hides some client details in the feed, like the hire rate.' : ''}</span><button type="button" class="tl" ${a(x.ai ? 'gone' : 'unjob', x.id)}>Take off this list</button></div></div>`;
       };
       return `<li data-k="${esc(x.id)}" class="is-${mood} ${open ? 'open' : ''}"><div class="jb-r"><button type="button" class="jb" aria-expanded="${open}" title="${open ? 'Close' : 'See why'}" ${a('why', x.id)}>${K.mini(v.score / 10, v.score)}
         <span class="jb-t"><b class="cut">${esc(x.job.title)}</b><span class="cut">${done.map((t) => `<em>${t}</em>`).join('')}${facts.join(' · ')}</span></span>
-        <span class="jb-w"><span class="jb-c">${lead ? `<b>${ic(mood)}${lead}</b>` : ''}${x.m.map((y) => `<i>${lead ? '' : icon('x', 3)}${esc(Snag.plain(y))}</i>`).join('')}${v.other.length ? `<i class="far">Different skill set: ${esc(v.other.slice(0, 2).join(', '))}${v.other.length > 2 ? ` +${v.other.length - 2}` : ''}</i>` : ''}</span><span class="jb-y cut">${icon('spark', 2.2)}${esc(x.ai.why)}</span></span>
-        <span class="jb-o">${icon('down1', 2.4)}</span></button><button type="button" class="jb-u" aria-label="Open ${esc(x.job.title)} on Upwork" title="Open on Upwork" ${a('openJob', x.job.url)}>${icon('out')}</button></div>${open ? more() : ''}</li>`;
+        <span class="jb-w"><span class="jb-c">${lead ? `<b>${ic(mood)}${lead}</b>` : ''}${x.m.map((y) => `<i>${lead ? '' : icon('x', 3)}${esc(Snag.plain(y))}</i>`).join('')}${v.other.length ? `<i class="far">Different skill set: ${esc(v.other.slice(0, 2).join(', '))}${v.other.length > 2 ? ` +${v.other.length - 2}` : ''}</i>` : ''}</span><span class="jb-y cut">${reason ? `${icon('spark', 2.2)}${esc(reason)}` : `Opened ${since(x.at)}`}</span></span>
+        <span class="jb-o">${icon('down1', 2.4)}</span></button><button type="button" class="jb-u" aria-label="Open ${esc(x.job.title)} on Upwork" title="Open on Upwork" ${a('openJob', url)}>${icon('out')}</button></div>${open ? more() : ''}</li>`;
     };
+    const others = () => (!own.length ? '' : `<section class="card jg is-own" data-k="group-own" aria-label="Other jobs you opened"><h2 class="jg-h"><i></i><b>Other jobs you opened</b><em>${own.length}</em><span class="cut">Opened one by one, so only your filters judge them</span></h2><ul>${own.slice(0, S.allJobs ? own.length : 3).map(item).join('')}</ul>${own.length > 3 ? `<button type="button" class="tl jl-all" ${a('allJobs')}>${S.allJobs ? 'Show fewer' : `Show ${own.length - 3} more`}</button>` : ''}</section>`);
+    if (!mine.length) return start();
     /** One answer and its jobs. What to skip stays folded, unless there is nothing better. */
     const group = (k) => {
       const list = of(k), [mood, name, about] = GROUPS[k]; if (!list.length) return '';
@@ -217,22 +233,19 @@
     return page(...head, `<section class="card sum" aria-label="Which jobs to show"><div class="sum-t"><div class="sum-n" role="group" aria-label="Which answer">${stat('all', 'All')}${stat('apply', 'Apply', 'ok')}${stat('maybe', 'Maybe', 'warn')}${stat('skip', 'Skip', 'bad')}</div>
         <div class="sum-s"><span>From</span>${seg('when', [['1', 'Today'], ['7', '7 days'], ['30', '30 days']], S.when, 'How far back')}<span>Sort</span>${seg('sort', [['best', 'Best'], ['new', 'Newest']], S.sort, 'Sort by')}</div></div>
         <div class="sum-b" aria-hidden="true">${['apply', 'maybe', 'skip'].filter(n).map((k) => `<i class="is-${GROUPS[k][0]}" style="flex-grow:${n(k)}"></i>`).join('')}</div>${tip}</section>
-      <div class="jobs">${lists || `<div class="card jg"><p class="jg-0">${S.call === 'apply' ? 'Nothing to apply to yet. Check a new page, or change a filter in Alerts.' : 'No jobs here. Try another answer or a longer time.'}</p></div>`}</div>
-      <footer class="end"><p>The AI reads the post, Snag adds the proposals, pay, age and client, and your filters in <button type="button" class="tl" ${a('go', 'alerts')}>Alerts</button> decide. The Match limit is not used here. Last check ${since(last)}. Jobs stay for 30 days, only in this browser.</p></footer>`, go);
+      <div class="jobs">${lists || `<div class="card jg"><p class="jg-0">${S.call === 'apply' ? 'Nothing to apply to yet. Check a new page, or change a filter in Alerts.' : 'No jobs here. Try another answer or a longer time.'}</p></div>`}${S.call === 'all' ? others() : ''}</div>
+      <footer class="end"><p>The AI reads the post, Snag adds the proposals, pay, age and client, and your filters in <button type="button" class="tl" ${a('go', 'alerts')}>Alerts</button> decide. The Match limit is not used for jobs from your feed. Last check ${since(last)}. Jobs stay for 30 days, only in this browser.</p></footer>`, go);
   };
 
   V.alerts = () => {
-    const jobs = opened(), j = jobs.find((x) => x.id === S.job) ?? jobs[0], v = j?.values, prefs = P(), parts = j && Snag.parts(v, j.audit?.profileFit), state = (x) => (!x.m.length ? 'ok' : x.ok ? 'warn' : 'bad'), pass = jobs.filter((x) => x.ok).length;
-    const stops = {}; // which filter turns the most jobs away
-    for (const x of jobs) for (const [name] of x.ok ? [] : x.m) stops[name] = (stops[name] ?? 0) + 1;
-    const [most, times] = Object.entries(stops).sort((x, y) => y[1] - x[1])[0] ?? [];
+    const prefs = P(), j = compared(), v = j?.values, parts = j && Snag.parts(v, j.audit?.profileFit);
     /** One filter on one line: its name, how it is set, the limit, what this job has, and its switch. */
     const row = (mood, name, middle, limit, seen, toggle = '') => `<div class="fr ${mood}"><b>${name}</b><div class="fr-m ${limit === null ? 'wide' : ''}">${middle}</div>${limit === null ? '' : `<span class="fr-l">${limit}</span>`}<span class="fr-v" ${j && !seen ? 'title="Upwork does not show this for this job"' : ''}>${j ? seen || '–' : ''}</span>${toggle}</div>`;
     /** What they charge, from the lowest to the highest. */
     const mine = Snag.range(), pays = v?.wage ?? null, rate = !mine ? '' : row(prefs.off.wage ? 'off' : pays === null ? '' : pays < mine[0] ? 'bad' : 'ok', 'My hourly rate', K.span('range', 'My hourly rate', 5, 200, 5, mine, pays), `$${mine[0]}–$${mine[1]}${mine[1] >= 200 ? '+' : ''}`, pays !== null ? `$${Math.round(pays)}/hr` : v?.fixed ? 'Fixed price' : '', sw('off', !prefs.off.wage, 'My hourly rate', 'wage'));
     const slider = (...keys) => keys.map((k) => {
       const f = Snag.FILTERS.find((x) => x[0] === k), [, name, dir, min, max, step, says, reads] = f, lim = prefs.lim[k], off = prefs.off[k], has = v && v[k] !== null && v[k] !== undefined, any = says(lim) === 'any';
-      return row(off ? 'off' : !has ? '' : Snag.passes(f, v, prefs) ? 'ok' : 'bad', name, K.track(`lim.${k}`, `${name} limit`, min, max, step, lim, { dir, pin: has ? v[k] : null }), any ? 'Any' : `<small>${dir}</small> ${says(lim)}`, has ? esc(reads(v[k], v)) : k === 'hire' && v?.fresh ? 'New client' : '', sw('off', !off, name, k));
+      return row(off ? 'off' : !has || (j.fed && ['score', 'skill'].includes(k)) ? '' : Snag.passes(f, v, prefs) ? 'ok' : 'bad', name, K.track(`lim.${k}`, `${name} limit`, min, max, step, lim, { dir, pin: has ? v[k] : null }), any ? 'Any' : `<small>${dir}</small> ${says(lim)}`, has ? esc(reads(v[k], v)) : k === 'hire' && v?.fresh ? 'New client' : '', sw('off', !off, name, k));
     }).join('');
     const ABOUT = { pay: 'Only clients Upwork can charge', past: 'Skip new clients, who have no history yet', open: 'Skip jobs that are already filled', tier: 'Job success, earnings and talent type', place: 'Skip jobs limited to other countries' };
     const check = (k) => { const [, name, no] = Snag.CHECKS.find((c) => c[0] === k), x = v?.[k]; return row(prefs.off[k] ? 'off' : x === true ? 'ok' : x === false ? 'bad' : '', name, `<p>${ABOUT[k]}</p>`, null, x === true ? 'Yes' : x === false ? no : '', sw('off', !prefs.off[k], name, k)); };
@@ -246,29 +259,17 @@
     const group = (i, name, ...rows) => `<section class="card bx"><div class="bx-h"><i>${icon(i)}</i><h2>${name}</h2><span class="fr-l">You accept</span><span class="fr-v">${j ? 'This job' : ''}</span></div>${rows.join('')}</section>`;
     /** Words in a box: each one can go, and typing adds the next. */
     const words = (k, hint, label, tone = '', list = '') => `<label class="tok">${prefs[k].map((w) => `<span class="chip ${tone}">${esc(w)}<button type="button" aria-label="Remove ${esc(w)}" ${a(`unword:${k}`, w)}>${icon('x', 2.6)}</button></span>`).join('')}<input data-i="${k}" maxlength="60" placeholder="${hint}" aria-label="${label}" ${list ? `list="${list}"` : ''} autocomplete="off"></label>`;
-    const verdict = (x) => (!x.m.length ? `Passes all ${Snag.filterCount(prefs)} filters` : x.ok ? `Passes, ${x.m.length} near miss${x.m.length > 1 ? 'es' : ''}` : `${x.m.length} mismatch${x.m.length > 1 ? 'es' : ''}`);
-    const KINDS = { all: jobs, pass: jobs.filter((x) => x.ok), fail: jobs.filter((x) => !x.ok) }, kind = jobs.length > 1 ? S.only : 'all', shown = KINDS[kind];
-    const item = (x) => {
-      const done = [x.audit && 'Audited', D.work[x.id]?.letters && 'Letter written'].filter(Boolean), about = [x.m2, x.values.from].filter(Boolean).join(' · ');
-      return `<li data-k="${esc(x.id)}" class="${x === j ? 'cur' : ''}"><button type="button" class="jl-m is-${Snag.level(x.values.score)}" ${a('job', x.id)} aria-pressed="${x === j}">${K.mini(x.values.score / 10, x.values.score)}
-        <span class="jl-t"><b class="cut" title="${esc(x.t)}">${esc(x.t)}</b><span class="cut">${done.map((t) => `<em>${t}</em>`).join('')}${esc(about || 'Job')}</span></span>
-        <span class="jl-w" title="${esc(x.m.map(Snag.plain).join(', '))}"><span class="jl-v">${ic(state(x))}${verdict(x)}</span>${x.m.length ? `<span class="jl-c ${x.ok ? 'near' : ''}">${x.m.map((y) => `<i>${esc(Snag.plain(y))}</i>`).join('')}</span>` : ''}</span>
-        <span class="jl-d"><time>${since(x.at)}</time></span></button>
-        <button type="button" class="jl-x" aria-label="Open ${esc(x.t)} on Upwork" title="Open on Upwork" ${a('see', x.id)}>${icon('out')}</button><button type="button" class="jl-x" aria-label="Take ${esc(x.t)} off this list" title="Take off this list" ${a('unjob', x.id)}>${icon('x', 2.4)}</button></li>`;
-    };
-    const list = `<div class="bar" id="jobs"><h2>Jobs you checked <span>${jobs.length || ''}</span></h2><p>${jobs.length > 1 ? 'Click one to compare it with your filters.' : jobs.length ? 'Check more on Upwork to compare them here.' : ''}</p>${times > 1 ? `<span class="mut">${esc({ 'Client is in': 'Skipped country', 'The post says': 'A word to avoid' }[most] ?? most)} stops the most: ${times} jobs</span>` : ''}${jobs.length > 1 ? `<div class="which">${seg('only', [['all', `All ${jobs.length}`], ['pass', `Pass ${KINDS.pass.length}`], ['fail', `Fail ${KINDS.fail.length}`]], kind, 'Which jobs to show')}</div>` : ''}</div>
-      <section class="card jl" aria-label="Jobs you opened">${jobs.length ? `<ul>${shown.slice(0, S.allJobs ? shown.length : 5).map(item).join('') || `<li class="none">${kind === 'pass' ? 'No job passes yet. Loosen a filter, or allow a near miss.' : 'Every job passes.'}</li>`}</ul>${shown.length > 5 ? `<button type="button" class="tl jl-all" ${a('allJobs')}>${S.allJobs ? 'Show fewer' : `Show all ${shown.length}`}</button>` : ''}` : `<div class="jl-0"><i class="ck-i">${icon('target')}</i><div class="grow"><b>Try your filters on real jobs</b><span>Open a job on Upwork and press Snag. The newest 12 show up here, and you see at once which would pass.</span></div><button type="button" class="btn g s" ${a('jobs')}>Find jobs</button></div>`}</section>`;
-    return page('Only hear about jobs', 'worth your time.', 'Every job you check is held against this, here and in Jobs for you. It is free and stays in your browser.', `      <section class="card tool" aria-label="Filter settings"><h2>Filters<span>${Snag.filterCount(prefs)} on</span></h2>
+    return page('Only hear about jobs', 'worth your time.', 'Every job you check is held against this. It is free and stays in your browser.', `      <section class="card tool" aria-label="Filter settings"><h2>Filters<span>${Snag.filterCount(prefs)} on</span></h2>
         <div class="seg" role="group" aria-label="Filter preset">${[['Conservative', 'shield', 'Only the safest jobs'], ['Balanced', 'scale', 'A good middle for most people'], ['Aggressive', 'bolt', 'Almost every job'], ['Custom', 'gear', 'Your own limits. Moving a slider brings you here']].map(([t, i, tip]) => `<button type="button" title="${tip}" ${a('preset', t)} aria-pressed="${prefs.preset === t}">${icon(i)}${t}</button>`).join('')}</div>
         <div class="near" title="A job still passes when only this many sliders miss. Checks, kinds of job, countries and words always count."><span>Near misses</span>${seg('slack', [[0, 'None'], [1, '1'], [2, '2']], prefs.slack, 'Near misses allowed')}</div>
-        ${j ? `<button type="button" class="tool-j" title="${esc(j.t)}. The small arrows show this job. Click to see all jobs you opened." ${a('toJobs')}><i></i><span class="cut">${esc(j.t)}</span><em class="${pass ? 'ok' : 'bad'}">${pass} of ${jobs.length} pass</em>${icon('down1')}</button>` : '<p>Check a job on Upwork to try these on it.</p>'}</section>
+        ${j ? `<button type="button" class="tool-j" title="${esc(j.t)}. The small arrows show this job. Click to see it in Jobs for you." ${a('toJob', j.id)}><i></i><span class="cut">${esc(j.t)}</span><em class="${j.says[0]}">${j.says[1]}</em>${icon('right')}</button>` : '<p>Check a job on Upwork to try these on it.</p>'}</section>
       <div class="quad">${group('work', 'The job', slider('age', 'fixed'), ...Snag.CHOICES.map(choice))}
         ${group('person', 'The client', slider('hire', 'rate', 'spent'), check('pay'), check('past'), row(!v?.from ? '' : j.m.some((x) => x[0] === 'Client is in') ? 'bad' : 'ok', 'Skip clients from', lands(), null, !v?.from ? '' : j.m.some((x) => x[0] === 'Client is in') ? 'Skipped' : 'Not skipped'))}
         ${group('bars', 'Competition', slider('prop', 'int', 'inv', 'con'), check('open'))}
         ${group('target', 'Your fit', rate, slider('score', 'skill'), check('tier'), check('place'))}</div>
       <div class="also n2"><section class="card bx">${top('chat', 'Words in the post', '')}<div class="fl kinds"><div class="fl-top"><span>Warn me when it says</span></div>${words('bad', 'Add words, press Enter', 'Words to avoid', 'r')}</div><div class="fl kinds"><div class="fl-top"><span>Point it out when it says</span></div>${words('want', 'Add words, press Enter', 'Words you want')}</div></section>
         <section class="card bx">${top('gauge', 'What matters most to you', Object.values(prefs.imp).some((x) => x !== 'Normal') ? `<button type="button" class="tl" ${a('imp0')}>Reset</button>` : '<span>Moves the match</span>')}<ul class="imp">${Snag.PARTS.map(([k, name]) => `<li><span>${name}</span>${parts ? `<i title="${esc(parts[k][2])}">${meter(parts[k][0], Snag.level(parts[k][0]))}</i>` : '<i></i>'}${seg(`imp:${k}`, ['Low', 'Normal', 'High'], prefs.imp[k] ?? 'Normal', `How much ${name.toLowerCase()} matters`)}</li>`).join('')}</ul></section>
-</div>${list}`);
+</div>`);
   };
 
   // ── Letters ────────────────────────────────────────────────────────────
@@ -372,7 +373,9 @@
     },
     fieldsBack: async () => { const p = profile(); p.fields = [...p.raw.categories]; p.picked = false; await Snag.save('profiles'); },
     remove: async () => { const p = profile(); if (!confirm(`Remove ${p.raw.name} from Snag AI? Nothing changes on Upwork.`)) return; D.profiles = D.profiles.filter((x) => x.id !== p.id); delete D.audits[p.id]; delete D.covers[p.id]; D.active = D.profiles[0]?.id ?? null; await Snag.save('profiles', 'audits', 'covers', 'active'); },
-    job: (id) => { S.job = id; root.querySelector('.view').scrollTo({ top: 0, behavior: 'smooth' }); }, allJobs: () => { S.allJobs = !S.allJobs; }, only: (k) => { S.only = k; S.allJobs = false; }, toJobs: () => { root.querySelector('#jobs').scrollIntoView({ behavior: 'smooth' }); },
+    tryOn: (id) => { S.job = id; location.hash = 'alerts'; }, allJobs: () => { S.allJobs = !S.allJobs; },
+    // From Alerts back to the job, wherever it is in the list.
+    toJob: (id) => { Object.assign(S, { why: id, call: 'all', when: '30', shown: 200, skips: true, allJobs: true }); location.hash = 'jobs'; setTimeout(() => root.querySelector(`li[data-k="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' }), 60); },
     unjob: async (id) => { D.jobs = D.jobs.filter((x) => x.id !== id); await Snag.save('jobs'); }, // its audit and letters stay
      bad: word('bad'), want: word('want'),
     land: (c) => { P().away = P().away.includes(c) ? P().away.filter((x) => x !== c) : [...P().away, c]; keep(); },
@@ -381,7 +384,7 @@
     slack: (n) => { P().slack = +n; keep(); },
     feedOpen: () => { window.open('https://www.upwork.com/nx/find-work/', '_blank'); }, openJob: (url) => { window.open(url, '_blank'); }, call: (k) => { S.call = k; S.shown = 10; }, when: (d) => { S.when = d; S.shown = 10; }, sort: (k) => { S.sort = k; }, moreJobs: () => { S.shown += 20; }, skips: () => { S.skips = !S.skips; }, why: (id) => { S.why = S.why === id ? null : id; },
     gone: async (id) => { for (const x of D.found) if (x.id === id && x.for === profile().id) x.gone = true; await Snag.save('found'); },
-    see: (id) => { window.open(D.work[id]?.job?.url ?? `https://www.upwork.com/jobs/${id}`, '_blank'); }, jobs: () => { window.open('https://www.upwork.com/nx/find-work/', '_blank'); }, unword: (w, k) => { P()[k] = P()[k].filter((x) => x !== w); keep(); },
+    unword: (w, k) => { P()[k] = P()[k].filter((x) => x !== w); keep(); },
     section: (id) => { S.section = id; }, done: async (id) => { const { done } = saved(); done[id] = !done[id]; S.section = id; await Snag.save('audits'); }, pdf: () => window.print(),
     audit: async () => {
       S.problem = ''; S.busy = true; draw();
