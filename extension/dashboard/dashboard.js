@@ -2,7 +2,7 @@
 (async () => {
   const { esc, icon, ic, badge, a, seg, sw, set, ring, mini, meter, mark } = Snag.kit, K = Snag.kit, D = await Snag.load();
   const NAV = [['profile', 'Profile', 'person'], ['jobs', 'Jobs for you', 'spark'], ['alerts', 'Alerts', 'bell'], ['letters', 'Letters', 'pen'], ['audits', 'Profile audit', 'gauge'], ['credits', 'Credits', 'coin'], ['settings', 'Settings', 'gear']];
-  const S = { view: '', window: '', menu: '', job: null, allJobs: false, call: 'all', when: '30', sort: 'best', shown: 10, skips: false, why: null, section: null, editing: null, adding: false, more: false, rev: 0, group: '', find: '', busy: false, history: [], used: null, problem: '' };
+  const S = { view: '', window: '', menu: '', seen: {}, read: null, allWrote: false, job: null, allJobs: false, call: 'all', when: '30', sort: 'best', shown: 10, skips: false, why: null, section: null, editing: null, adding: false, more: false, rev: 0, group: '', find: '', busy: false, history: [], used: null, problem: '' };
   const root = document.getElementById('app'), toast = (t) => K.toast(document.body, t);
   const ago = (t) => { const d = Math.floor((Date.now() - t) / 86_400_000); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
   const since = (t) => { const m = Math.floor((Date.now() - t) / 60_000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 60 * new Date().getHours() + new Date().getMinutes() ? `${Math.floor(m / 60)} hour${m < 120 ? '' : 's'} ago` : ago(t) === 'today' ? 'yesterday' : ago(t); };
@@ -294,11 +294,34 @@
   V.letters = () => {
     const p = profile(), l = P().letter;
     if (!p) return page('Your letters.', 'Your way.', 'Set it once.', needProfile());
-    const sample = Snag.sampleLetter(p, l), plain = sample.replace(/[[\]]/g, '');
-    return page('Your letters.', 'Your way.', 'Set it once. You can still change it for any single job.', `<div class="g2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="st"><div class="card pad"><div class="lbl" style="margin-bottom:10px">How to open</div>${K.openings(l.open, 3)}<div class="lbl" style="margin:20px 0 10px">Tone</div>${seg('tone', K.TONES, l.tone, 'Tone')}${K.length(l.words)}<div class="lbl" style="margin:12px 0 6px">Price</div>${K.price(l)}</div>
-      <div class="card" style="padding:4px 20px 6px">${set('End with a question', 'One short question about their job', sw('part', l.ask, 'End with a question', 'ask'))}${set('Suggest a call', '', sw('part', l.call, 'Suggest a call', 'call'))}${set('Promise weekly updates', 'Only turn this on if you will send them', sw('part', l.weekly, 'Promise weekly updates', 'weekly'))}${set('Badge line', 'Shown above your name', sw('part', l.badge, 'Badge line', 'badge'))}</div>
-      <div class="card pad row sb"><div><b style="font-size:14.5px">Projects and facts</b><div class="mut" style="font-size:13px">${Snag.linked(p).length} project${Snag.linked(p).length === 1 ? '' : 's'} ready to use as proof</div></div><button type="button" class="btn g s" ${a('go', 'profile')}>Choose</button></div></div>
-      <div class="card" style="position:sticky;top:90px"><div class="hd"><div class="row"><img class="lg" src="../icons/logo.svg" alt=""><div class="h3">Cover letter</div></div>${badge('ok', 'Example')}</div><div class="lt">${esc(sample).replace(/\[(.+?)\]/g, '<mark>$1</mark>')}</div><div class="ft row sb"><span><b style="color:var(--ink)">${plain.split(/\s+/).filter((w) => /\w/.test(w)).length} words</b> · ${l.tone}</span><span>Real letters are written for each job</span></div></div></div>`);
+    const parts = Snag.sampleLetter(p, l), count = Snag.countWords(parts.map((x) => x[2]).join(' ')), ready = Snag.linked(p), always = ready.filter((x) => x.use === 'Always').length, facts = Snag.badgeLine(p), rate = p.facts.rate && Snag.rateOf(p.raw), chosen = K.OPENINGS.find((o) => o[0] === l.open);
+    const row = (name, middle, end = '') => `<div class="fr lr"><b>${name}</b>${middle}${end}</div>`, extra = (key, name, about) => row(name, `<p>${about}</p>`, sw('part', l[key], name, key));
+    const opening = (k, name, i) => `<button type="button" class="op ${k ? '' : 'auto'}" ${a('opening', k)} aria-pressed="${l.open === k}">${icon(i)}${name}${k ? '' : '<em>Best for most</em>'}</button>`;
+    const price = { rate: rate ? `$${rate}/hr from your profile` : `<button type="button" class="tl" ${a('go', 'profile')}>Switched off in Profile</button>`, other: '', none: 'No price in the letter' }[l.price];
+    /** A part of the example. One that just changed lights up for a moment, so it is clear what a choice does. */
+    const part = ([k, name, text]) => {
+      const was = S.seen[k], now = was?.[0] === text ? was : [text, !!was], [first, ...rest] = text.split('\n'), marked = (t) => esc(t).replace(/\[(.+?)\]/g, '<mark>$1</mark>');
+      S.seen[k] = now;
+      return `<li data-k="${esc(k + text)}" class="${now[1] ? 'lit' : ''}" ${text ? '' : 'hidden'}><small>${name}</small><p>${marked(first)}${rest.map((t) => `<span class="${/^proof/.test(k) ? 'u cut' : ''}">${marked(t)}</span>`).join('')}</p></li>`;
+    };
+    const thumb = (x) => { const src = picture(D.covers[p.id]?.[x.name]); return `<span class="tn" title="${esc(Snag.shortName(x.name))}">${src ? `<img src="${src}" alt="">` : K.tile(x, p.pieces.indexOf(x))}</span>`; };
+    // What was written so far, the newest first.
+    const wrote = Object.entries(D.work).filter(([, w]) => w.job && w.letters?.vers.some((v) => !v.own)).map(([id, w]) => ({ id, job: w.job, at: w.letters.at ?? w.job.at, n: w.letters.vers.filter((v) => !v.own).length, text: w.letters.vers[w.letters.v].letter })).sort((x, y) => y.at - x.at);
+    const written = (x) => {
+      const open = S.read === x.id, lines = x.text.split(/\n+/).map((t) => t.trim()).filter(Boolean), start = lines.find((t, i) => i > 0 || t.split(' ').length > 4) ?? '';
+      return `<li data-k="${esc(x.id)}" class="is-pri ${open ? 'open' : ''}"><div class="jb-r"><button type="button" class="jb wr" aria-expanded="${open}" title="${open ? 'Close' : 'Read it'}" ${a('read', x.id)}><i class="wr-i">${icon('mail')}</i><span class="jb-t"><b class="cut">${esc(x.job.title)}</b><span class="cut">${esc(start)}</span></span><span class="wr-n">${Snag.countWords(x.text)} words${x.n > 1 ? ` · ${x.n} versions` : ''}<br>${since(x.at)}</span><span class="jb-o">${icon('down1', 2.4)}</span></button><button type="button" class="jb-u" aria-label="Copy the letter for ${esc(x.job.title)}" title="Copy" ${a('copy', x.text)}>${icon('copy')}</button><button type="button" class="jb-u" aria-label="Open ${esc(x.job.title)} on Upwork" title="Open the job on Upwork" ${a('openJob', x.job.url ?? `https://www.upwork.com/jobs/${x.id}`)}>${icon('out')}</button></div>${open ? `<div class="wr-t">${esc(x.text)}</div>` : ''}</li>`;
+    };
+    return page('Your letters,', 'your way.', 'Every letter starts from these choices. You can still change them for a single job.', `<div class="lw"><div class="lw-c">
+        <section class="card bx">${top('spark', 'How it opens', '')}<div class="ops" role="group" aria-label="How it opens">${opening('', 'Snag decides', 'spark')}${K.OPENINGS.map(([k, name, i]) => opening(k, name, k === 'proof' ? 'work' : i)).join('')}</div><p class="op-h">${chosen?.[3] ?? 'Reads each job and picks the opening that fits it.'}</p></section>
+        <section class="card bx">${top('gear', 'How it reads', '')}${row('Tone', seg('tone', K.TONES, l.tone, 'Tone'))}
+          ${row('Length', K.track('letter.words', 'Length in words', 70, 180, 10, l.words), `<span class="lr-v"><b>${l.words}</b> words<small>${l.words < 100 ? 'Quick to read' : l.words < 150 ? 'Best for most jobs' : 'For bigger jobs'}</small></span>`)}
+          ${row('Price', `<div class="lr-p">${seg('price', [['rate', 'My rate'], ['other', 'My own words'], ['none', 'Leave out']], l.price, 'Price')}${l.price === 'other' ? `<input class="inp" data-i="letter.priceText" value="${esc(l.priceText)}" maxlength="120" placeholder="For example $2,400 fixed" aria-label="Your price">` : `<span>${price}</span>`}</div>`)}</section>
+        <section class="card bx">${top('plus', 'What it adds', '')}${extra('ask', 'A question', 'One short question about their job')}${extra('call', 'A call', 'Asks to talk this week')}${extra('weekly', 'Weekly updates', 'Only if you will really send them')}${extra('badge', 'Badge line', facts ? esc(facts) : `Nothing to show yet. <button type="button" class="tl" ${a('go', 'profile')}>Choose in Profile</button>`)}
+          ${row('Your own line', `<input class="inp" data-i="letter.always" value="${esc(l.always)}" maxlength="140" placeholder="For example: I work in your time zone" aria-label="Your own line, for every letter">`)}</section>
+        <section class="card pf-l"><div class="ths">${ready.slice(0, 5).map(thumb).join('') || `<span class="tn none">${icon('work')}</span>`}</div><div class="grow"><b>${ready.length ? `${ready.length} project${ready.length === 1 ? '' : 's'} ready as proof` : 'No project to show yet'}</b><span>${!ready.length ? 'Letters are stronger when they show your work.' : always ? `${always} in every letter, the rest when ${ready.length - always === 1 ? 'it fits' : 'they fit'}` : 'Snag picks the ones that fit the job'}</span></div><button type="button" class="btn g s" ${a('go', 'profile')}>${ready.length ? 'Choose' : 'Add one'}</button></section></div>
+      <section class="card lx" aria-label="Example letter"><div class="lx-h"><svg class="orb" viewBox="0 0 64 64" aria-hidden="true">${K.LOGO}</svg><b class="grow">Example letter</b><span><b>${count}</b> words</span></div><ol>${parts.map(part).join('')}</ol><div class="lx-f"><span><mark>Marked</mark> comes from your profile</span><span>Real letters are written for each job</span></div></section></div>
+      ${wrote.length ? `<div class="bar"><h2>Letters you wrote <span>${wrote.length}</span></h2><p>Kept only in this browser. Click one to read it again.</p></div><section class="card jg" aria-label="Letters you wrote"><ul>${wrote.slice(0, S.allWrote ? wrote.length : 4).map(written).join('')}</ul>${wrote.length > 4 ? `<button type="button" class="tl jl-all" ${a('allWrote')}>${S.allWrote ? 'Show fewer' : `Show ${wrote.length - 4} more`}</button>` : ''}</section>` : ''}
+      <footer class="end"><p>Snag AI is told never to claim work that is not on your profile. Read every letter before you send it.</p></footer>`);
   };
 
   // ── Profile audit ──────────────────────────────────────────────────────
@@ -400,6 +423,7 @@
     region: (g) => { const all = Snag.REGIONS[g], left = P().away.filter((c) => !all.includes(c)); P().away = all.every((c) => P().away.includes(c)) ? left : [...left, ...all]; keep(); },
     not: (id, k) => { const no = P().not[k], next = no.includes(id) ? no.filter((x) => x !== id) : [...no, id]; if (next.length === Snag.CHOICES.find((c) => c[0] === k)[2].length) return toast('Keep at least one.'); P().not[k] = next; keep(); },
     slack: (n) => { P().slack = +n; keep(); },
+    read: (id) => { S.read = S.read === id ? null : id; }, allWrote: () => { S.allWrote = !S.allWrote; },
     menu: (k) => { S.menu = S.menu === k ? '' : k; },
     // The feed opens with Snag already showing what is new. Checking those jobs takes its own press there.
     feedOpen: async () => { D.pending = { type: 'feed', go: Date.now() }; await Snag.save('pending'); window.open('https://www.upwork.com/nx/find-work/', '_blank'); }, openJob: (url) => { window.open(url, '_blank'); }, call: (k) => { S.call = k; S.shown = 10; }, when: (d) => { S.when = d; S.shown = 10; S.menu = ''; }, sort: (k) => { S.sort = k; S.menu = ''; }, moreJobs: () => { S.shown += 20; }, skips: () => { S.skips = !S.skips; }, why: (id) => { S.why = S.why === id ? null : id; },
@@ -417,7 +441,7 @@
     on: (k) => { P().on[k] = !P().on[k]; keep(); }, side: (v) => { P().side = v; keep(); }, 
     forget: async () => { if (!confirm('Forget every job, with its audit and letters?')) return; D.jobs = []; D.found = []; D.work = {}; await Snag.save('jobs', 'found', 'work'); toast('Forgotten.'); }
   };
-  const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; S.window = S.menu = ''; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
+  const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; S.window = S.menu = ''; S.seen = {}; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
   route();
   const draw = K.mount(root, () => V[S.view](), actions, (key, value) => { if (key === 'find') S.find = value; else K.typed(key, value); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.window) { openWindow(); draw(); } });

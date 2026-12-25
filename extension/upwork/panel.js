@@ -2,7 +2,7 @@
 {
   const { esc, icon, ic, badge, a, seg, sw, set, ring, meter, mark } = Snag.kit, K = Snag.kit, D = Snag.data;
   // Drawn here, not loaded: it also shows in a tab that lost its connection to Snag.
-  const MARK = '<path d="M36.480 14.950A18.720 18.720 0 1 0 49.050 27.520A9.570 9.570 0 0 1 43.400 28.130A10.300 10.300 0 1 1 35.870 20.600A9.570 9.570 0 0 1 36.480 14.950Z"/><circle cx="45.260" cy="18.740" r="6.340"/>';
+  const MARK = K.LOGO;
   const logo = (s = 32) => `<svg class="lg" viewBox="0 0 64 64" style="width:${s}px;height:${s}px" aria-hidden="true">${MARK}</svg>`;
   /** What the panel is showing right now. Starts again on every page. */
   const fresh = () => ({ kind: null, job: null, values: null, step: 'match', closed: true, busy: null, at: 0, part: 'budget', all: false, picks: [], note: '', problem: null, saving: null, unknown: false, ask: null, reading: false, feed: null });
@@ -175,7 +175,7 @@
 
   const settings = (p) => {
     const l = D.prefs.letter, always = p.pieces.filter((x) => x.use === 'Always' && x.url).map((x) => x.name);
-    return { tone: l.tone.toLowerCase(), words: l.words, open: l.open, price: l.price, priceText: l.priceText, ask: l.ask, call: l.call, badge: l.badge, weekly: l.weekly, earned: p.facts.earned, note: S.note, must: (S.picks.length ? S.picks : always).slice(0, 2), only: S.picks.length > 0 };
+    return { tone: l.tone.toLowerCase(), words: l.words, open: l.open, price: l.price, priceText: l.priceText, ask: l.ask, call: l.call, badge: l.badge, weekly: l.weekly, earned: p.facts.earned, note: [S.note, l.always].map((x) => x.trim().replace(/\.$/, '')).filter(Boolean).join('. '), must: (S.picks.length ? S.picks : always).slice(0, 2), only: S.picks.length > 0 };
   };
   const tipOf = (r) => r.tips?.[0] ?? '';
 
@@ -193,7 +193,7 @@
     const answer = await long('letter', 4500, () => Snag.api('/ai/letter', { id, job: Snag.jobForServer(job), who: Snag.who(p, { picks: S.picks, facts: true }), settings: settings(p), categories: p.fields, questions: Snag.form.questions() }));
     if (!good(answer, 'write')) return;
     const vers = [...before, { letter: answer.letter, answers: answer.answers.filter(Boolean).length ? answer.answers : [], asks: answer.asks, tip: tipOf(answer) }];
-    D.work[job.id] = { ...D.work[job.id], letters: { id, vers, v: vers.length - 1, changes: 0 } };
+    D.work[job.id] = { ...D.work[job.id], letters: { id, vers, v: vers.length - 1, changes: 0, at: Date.now() } };
     Snag.form.fill(answer.letter, answer.answers);
     S.step = 'letter';
     await Snag.save('work');

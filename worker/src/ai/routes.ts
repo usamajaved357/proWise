@@ -75,7 +75,7 @@ const read = async (c: Context<App>): Promise<Body> => object(await c.req.json()
 function style(body: Body): LetterStyle {
   const s = object(body.settings), words = number(s.words), price = text(s.price, 10), priceText = text(s.priceText, 120);
   return {
-    length: text(s.length, 20), tone: text(s.tone, 20), open: text(s.open, 20), note: text(s.note, 300), must: texts(s.must, 2, 200), only: s.only === true, priceText,
+    length: text(s.length, 20), tone: text(s.tone, 20), open: text(s.open, 20), note: text(s.note, 450), must: texts(s.must, 2, 200), only: s.only === true, priceText,
     words: words ? Math.min(200, Math.max(60, Math.round(words))) : null,
     price: price === 'none' || (price === 'other' && priceText) ? price : 'rate',
     // On unless switched off; a weekly promise and the total earned only when switched on.
