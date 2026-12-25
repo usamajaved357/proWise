@@ -66,7 +66,7 @@
       <div class="pf" style="display:block">${K.ask('ask', S.busy === 'ask' ? 'Changing...' : 'Ask for any change', 'Send')}</div>`;
   }
 
-  const WORK = { audit: ['Checking this job', 'About 5 seconds', ['Reading the job', 'Checking the client', 'Comparing with your profile']], letter: ['Writing your letter', 'About 20 seconds', ['Reading the job', 'Picking your best proof', 'Writing in your tone', 'Checking every claim']], feed: ['Reading these jobs', 'Up to 20 seconds', ['Comparing each job with your profile', 'Checking pay and warning signs', 'Choosing the best ones']], profile: ['Saving your profile', 'A few seconds', ['Reading your profile', 'Collecting your projects']] };
+  const WORK = { audit: ['Checking this job', 'About 5 seconds', ['Reading the job', 'Checking the client', 'Comparing with your profile']], letter: ['Writing your letter', '10 to 30 seconds', ['Reading the job', 'Picking your best proof', 'Writing in your tone', 'Checking every claim']], feed: ['Reading these jobs', 'Up to 20 seconds', ['Comparing each job with your profile', 'Checking pay and warning signs', 'Choosing the best ones']], profile: ['Saving your profile', 'A few seconds', ['Reading your profile', 'Collecting your projects']] };
   const working = () => { const [name, time, steps] = WORK[S.busy], title = S.busy === 'profile' && S.saved ? 'Syncing your profile' : name; return `<div class="pb"><div class="hero">${ring(((S.at + 1) / steps.length) * 92, S.kind === 'job' ? 112 : 84, logo(S.kind === 'job' ? 44 : 34), '')}<strong>${title}</strong><p>${time}</p></div><div class="sec"><ul class="rail">${steps.map((x, i) => `<li class="${i < S.at ? 'd' : i === S.at ? 'c' : ''}">${x}</li>`).join('')}</ul></div></div>`; };
 
   function problem() {

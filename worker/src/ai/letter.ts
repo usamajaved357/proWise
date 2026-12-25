@@ -53,6 +53,7 @@ const ASKS: [string, RegExp][] = [
   ['AVAILABILITY', /can you start (today|immediately|right away|asap|this week)|when can you start|are you available/i],
   ['TIMELINE', /what.{0,20}(timeline|estimate|time frame|delivery|turnaround)|how (long|much time|many (hours|days|weeks))/i],
   ['PRICE', /what.{0,20}(cost|rate|price|budget|charge)|how much.{0,30}(cost|charge|rate)|(your estimated price|estimated cost|your price)/i],
+  ['YEARS', /how many years|years of experience (?:do you|have you)/i],
   ['EXPERIENCE', /have you (done|built|worked on|shipped).{0,40}before|do you have experience with/i],
   ['EXAMPLES', /\b(?:send|share|show|include|attach|provide|link|see)\b.{0,40}\b(?:examples|samples|portfolio|similar (?:work|projects?|apps?)|past work|previous work)\b/i]
 ];
@@ -82,19 +83,19 @@ DO NOT write a price worked out from hours. DO NOT use {{PRICE}} or {{TIMELINE}}
   if (ONGOING.test(`${everything(job)} ${job.budget}`)) {
     return `SCOPE LINE — ONGOING ROLE:
 This is a long-term ongoing position, not a fixed project.
-Write scope as: "${who.rateText}, ${who.agency ? 'available with dedicated team capacity as needed' : 'available daily / X days per week as needed'}."
+Write one plain sentence, like: "${who.agency ? 'Our' : 'My'} rate is ${who.rateText}." Add availability only when the profile shows it.
 DO NOT write "estimated X weeks" or "X-Y months": there is no fixed endpoint.
 DO NOT use {{PRICE}} or {{TIMELINE}} placeholders.`;
   }
   return `SCOPE LINE — MANDATORY PLACEHOLDER RULE:
 Rate: ${who.rateText}
-Write the scope line as: "${job.hourly ? `${who.rateText}, estimated {{TIMELINE}} based on scope.` : '{{PRICE}} fixed, {{TIMELINE}}. Covers [what is included].'}"
+Write one plain sentence, like: "${job.hourly ? `${who.agency ? 'Our' : 'My'} rate is ${who.rateText}, and ${who.agency ? "we'd" : "I'd"} expect this to take {{TIMELINE}}.` : '{{PRICE}} fixed for [what is included, named concretely], in {{TIMELINE}}.'}"
 In META, write your scope hour estimate:
   HOURS: [range like "40-60" or "400-600"]
 The server works out the price and the timeline from HOURS and fills in the placeholders.
 - NEVER write a calculated total price in the letter — only {{PRICE}}
 - NEVER write a timeline in the letter — only {{TIMELINE}}
-- State the price once, never in the opening`;
+- State the price once, never in the opening${job.hourly ? '\n- Leave a total out, unless the client asks what it will cost altogether' : ''}`;
 }
 
 function projectsFor(job: JobPost, who: Applicant) {
@@ -105,7 +106,8 @@ function projectsFor(job: JobPost, who: Applicant) {
 const system = (who: Applicant) => (who.agency ? LETTER_AGENCY : LETTER_FREELANCER);
 
 function describe(job: JobPost, who: Applicant): string {
-  const asked = ASKS.flatMap(([type, pattern]) => { const m = pattern.exec(job.description); return m ? [`- [${type}] "${m[0]}"`] : []; });
+  // In the order the client asked them, so the answers come back in that order too.
+  const asked = ASKS.flatMap(([type, pattern]) => { const m = pattern.exec(job.description); return m ? [{ at: m.index, line: `- [${type}] "${m[0]}"` }] : []; }).sort((a, b) => a.at - b.at).map((x) => x.line);
   const keyword = KEYWORD.exec(job.description)?.[1];
   const matching = who.skills.filter((s) => mentions(everything(job), s));
   const projects = projectsFor(job, who);
@@ -119,7 +121,7 @@ function describe(job: JobPost, who: Applicant): string {
       `CLIENT LOCATION: ${job.location || 'unknown'}`,
       `CLIENT NAME: ${job.clientName || 'not found, so greet with "Hi there,"'}`,
       `CLIENT REVIEWS (key signals):\n${job.reviews.slice(0, 300) || 'no reviews'}`,
-      asked.length > 0 && `QUESTIONS CLIENT ASKED INSIDE THE JOB DESCRIPTION (answer them in the letter, as a short numbered list when there are more than one):\n${asked.join('\n')}`,
+      asked.length > 0 && `QUESTIONS CLIENT ASKED INSIDE THE JOB DESCRIPTION (answer every one of them in the letter, in this order, as a short numbered list when there are more than one; the full wording is in the job description):\n${asked.join('\n')}`,
       keyword ? `SCREENING KEYWORD: ${keyword} — include this exact word ONCE. If the client wants the proposal to start with it, put it alone on the first line, then the greeting on the next line as usual` : 'SCREENING KEYWORD: none'),
     section(who.agency ? 'AGENCY PROFILE' : 'FREELANCER PROFILE',
       `Name: ${who.name}`,
@@ -167,7 +169,7 @@ function forNew(job: JobPost, who: Applicant, style: LetterStyle, questions: str
         ? `- The sender picked the proof: show ${style.must.join(' and ')} and no other project, whatever the rules above say. The rest of the portfolio is only there so you know what they have really done.`
         : `- Always include ${style.must.join(' and ')}.`),
       style.weekly && '- Promise a short written update every week, in one sentence.',
-      style.note && `- The sender wants the letter to say this. Work it in naturally: "${style.note}"`,
+      style.note && `- The sender wrote this line themselves and it is true. It has to be in the letter, in these words or very close: "${style.note}"`,
       '- TIP1 has at most 35 words.',
       `\n${scopeRule(job, who, style)}`,
       `\n${askLines([])}`,
@@ -300,7 +302,7 @@ function read(reply: string, job: JobPost, who: Applicant, count: number, source
     letter: spaced(polish(raw, hours, who.rate, week)),
     answers: readAnswers(part(reply, 'ANSWERS'), count).map((a) => polish(trueQuotes(a, sources), hours, who.rate, week)),
     tips: [[field('TIP1'), estimate].filter(Boolean).join(' '), field('TIP2'), field('TIP3')].filter(Boolean),
-    clientName: field('CLIENT'), asks: readAsks(meta)
+    clientName: isName(field('CLIENT')) ? field('CLIENT') : '', asks: readAsks(meta)
   };
 }
 /** Letters are plain text: Upwork shows ** as it is. */

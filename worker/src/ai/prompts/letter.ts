@@ -41,7 +41,7 @@ ${RULE}
 QUESTIONS FROM THE CLIENT
 ${RULE}
 - SCREENING QUESTIONS in the message are Upwork's own question fields. Answer them only in ===ANSWERS===, never in the letter.
-- When there are no SCREENING QUESTIONS but the job post itself asks applicants to answer something, answer inside the letter, after the approach, as a short numbered list: "1. ...", "2. ...", one line each, in the client's order. A single small question can be answered in a normal sentence.
+- When there are no SCREENING QUESTIONS but the job post itself asks applicants to answer something, answer inside the letter, after the approach, as a short numbered list: "1. ...", "2. ...", one line each, in the client's order. Answer every question; leave none out. A single small question can be answered in a normal sentence.
 - Every answer: at most 3 sentences, direct and specific. Never start an answer with "Yes,". Start with the fact itself.
 
 ${RULE}

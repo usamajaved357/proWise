@@ -35,6 +35,7 @@ IF the post shows strong scam signs:
 
 IF the work is on-site or needs relocation, and the agency's location doesn't match:
 → verdict = "Skip this." | reason = "On-site in [place], and you are in [place]."
+→ Location unknown: a concern and "Apply carefully.", not a skip.
 
 IF the job is outside one of THE SENDER'S OWN LIMITS:
 → verdict = "Skip this." | name the limit and the job's number. Never invent a limit that isn't listed.

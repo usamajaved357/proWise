@@ -71,7 +71,7 @@ const LEVELS: Record<string, string> = { 1: 'entry level', 2: 'intermediate', 3:
 export function describe(jobs: JobPost[], who: Applicant): string {
   return [
     `━━ ${who.agency ? 'THE AGENCY' : 'THE FREELANCER'} ━━`,
-    `Title: ${who.headline || 'not set'}`, `Categories: ${who.categories.join(', ') || 'not set'}`, `Rate: ${who.rateText || 'not set'}`,
+    `Title: ${who.headline || 'not set'}`, `Categories: ${who.categories.join(', ') || 'not set'}`, `Rate: ${who.rateText || 'not set'}`, ...(who.location ? [`Lives in: ${who.location}`] : []),
     `Skills: ${who.skills.slice(0, 40).join(', ') || 'not set'}`, `About: ${who.about.slice(0, 900) || 'not set'}`,
     `Projects:\n${who.projects.slice(0, 15).map((p) => `- ${p.name}: ${p.description.slice(0, 140)}`).join('\n') || 'none shown'}`,
     '\n━━ THE JOBS ━━',

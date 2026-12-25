@@ -199,6 +199,8 @@ describe('cover letters', () => {
     expect(claude.asked.at(-1)!.user).toContain('USE ONLY THE 1 THAT COMES CLOSEST');
     await letter('proof-two--', { job: { ...job, description: 'A Bluetooth app. Please share examples of similar apps you built.' } });
     expect(claude.asked.at(-1)!.user).toContain('USE UP TO 2');
+    await letter('asks-order-', { job: { ...job, description: 'A Bluetooth app. When can you start? How many years have you done this? What is your rate?' } });
+    expect(claude.asked.at(-1)!.user).toMatch(/\[AVAILABILITY\][^\n]+\n- \[YEARS\][^\n]+\n- \[PRICE\]/);
     const bare = await letter('proof-none-', { who: { ...who, profile: { ...who.profile, portfolios: [] } } });
     expect(claude.asked.at(-1)!.user).toContain('leave the proof line out');
     expect(bare.data.tips[1]).toContain('picks the 1 that fits each job best');
@@ -239,7 +241,7 @@ describe('checking a letter', () => {
   it('finds everything on the list', () => {
     const line = (text: string) => body.replace(/If something[^\n]+/, text);
     expect(kinds(body.slice(0, 400))).toEqual(['length']);
-    expect(kinds(`${body}\n\n${Array(3).fill('This part goes on for a while, and then it goes on for a little longer than that.').join('\n\n')}`)).toEqual(['length']);
+    expect(kinds(`${body}\n\n${Array(5).fill('This part goes on for a while, and then it goes on for a little longer than that.').join('\n\n')}`)).toEqual(['length']);
     expect(kinds(line(`1. Two apps with Bluetooth.\n2. ${'I test on real phones. '.repeat(12)}`))).toEqual([]); // numbered answers may be longer
     for (const words of ['It will be crystal clear.', 'You get updates from day one.', 'Nothing slips by weeks.', 'A robust app.', 'I leverage what works.', 'It feels seamless.', "I'd be happy to discuss it.", 'A state-of-the-art app.']) expect(kinds(line(`${words} ${'And so on, day after day. '.repeat(4)}`))[0]).toMatch(/^banned:/);
     expect(kinds(line('We can plan a quick call this week, and I will show you how the pairing works on a few phones.'))).toEqual(['call']);

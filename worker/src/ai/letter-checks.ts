@@ -39,8 +39,8 @@ export function problems({ letter, answers, sources, mine, length }: Checked): P
     add('paragraph', 'A paragraph is longer than 3 lines. Keep every paragraph under 250 characters.', 'One paragraph is longer than 3 lines.');
   }
   // YOUR START DATE and the like. Words in capitals that stand in the job or the profile are fine.
-  const hole = [...said.matchAll(/\b(?:YOUR|ADD|INSERT)(?:[ _][A-Z]{2,})+\b|\b[A-Z]{4,}(?:[ _][A-Z]{4,})+\b/g)].map((m) => m[0]).find((words) => !known.includes(words));
-  if (hole) add('placeholder', `${hole} is still in it. Rewrite that sentence so the fact isn't needed. Keep it only when the client directly asked for that fact.`, `Fill in ${hole} before you send it.`);
+  const holes = [...new Set([...said.matchAll(/\b(?:YOUR|ADD|INSERT)(?:[ _][A-Z]{2,})+\b|\b[A-Z]{4,}(?:[ _][A-Z]{4,})+\b/g)].map((m) => m[0]).filter((words) => !known.includes(words)))].join(' and ');
+  if (holes) add('placeholder', `Still in it: ${holes}. Rewrite so the fact isn't needed. Keep it only when the client directly asked for that fact.`, `Fill in ${holes} before you send it.`);
   if (/^\W*(?:I|We)(?:['’]ve| have)? (?:built|shipped|delivered|developed|created|made)\b|^\W*(?:I(?:['’]m| am)|We(?:['’]re| are)|My name is) /i.test(own.replace(/^\s*(?:hi|hello|hey|dear)\b[^\n]*\n+/i, ''))) {
     add('opening', "It opens with the sender. The first sentence has to name the client's problem or risk.", 'It opens with you instead of with their problem.');
   }
