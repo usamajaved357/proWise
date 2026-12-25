@@ -287,7 +287,20 @@
   // ── Opening pages ──────────────────────────────────────────────────────
   // Opening a page only shows the small button. Reading starts with a press.
   Snag.showJob = () => { run++; Object.assign(S, { kind: 'job', closed: true }); draw(); };
-  Snag.showFeed = () => { run++; Object.assign(S, { kind: 'feed', closed: true }); draw(); };
+  Snag.showFeed = () => {
+    const me = ++run;
+    Object.assign(S, { kind: 'feed', closed: true });
+    draw();
+    if (D.pending?.type !== 'feed' || Date.now() - D.pending.go > 60_000 || !Snag.profile()) return;
+    // Came from the Sync button in the dashboard, so show what is new as soon as the jobs are there. The check itself still waits for a press.
+    Promise.resolve(gate(async () => {
+      S.reading = true; draw();
+      for (let i = 0; i < 30 && me === run && !Snag.readFeed().length; i++) await new Promise((ok) => setTimeout(ok, 400));
+      if (me !== run) return; // Upwork moved on to another address, and that one starts again
+      S.reading = false; D.pending = null; openFeed();
+      await Snag.save('pending');
+    })).then(draw);
+  };
   Snag.showForm = async () => {
     const me = ++run, id = Snag.jobId(), saved = D.work[id]?.job, there = await Snag.form.ready();
     if (me !== run || !there) return;

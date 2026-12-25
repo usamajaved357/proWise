@@ -2,7 +2,7 @@
 (async () => {
   const { esc, icon, ic, badge, a, seg, sw, set, ring, mini, meter, mark } = Snag.kit, K = Snag.kit, D = await Snag.load();
   const NAV = [['profile', 'Profile', 'person'], ['jobs', 'Jobs for you', 'spark'], ['alerts', 'Alerts', 'bell'], ['letters', 'Letters', 'pen'], ['audits', 'Profile audit', 'gauge'], ['credits', 'Credits', 'coin'], ['settings', 'Settings', 'gear']];
-  const S = { view: '', window: '', job: null, allJobs: false, call: 'all', when: '30', sort: 'best', shown: 10, skips: false, why: null, section: null, editing: null, adding: false, more: false, rev: 0, group: '', find: '', busy: false, history: [], used: null, problem: '' };
+  const S = { view: '', window: '', menu: '', job: null, allJobs: false, call: 'all', when: '30', sort: 'best', shown: 10, skips: false, why: null, section: null, editing: null, adding: false, more: false, rev: 0, group: '', find: '', busy: false, history: [], used: null, problem: '' };
   const root = document.getElementById('app'), toast = (t) => K.toast(document.body, t);
   const ago = (t) => { const d = Math.floor((Date.now() - t) / 86_400_000); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
   const since = (t) => { const m = Math.floor((Date.now() - t) / 60_000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 60 * new Date().getHours() + new Date().getMinutes() ? `${Math.floor(m / 60)} hour${m < 120 ? '' : 's'} ago` : ago(t) === 'today' ? 'yesterday' : ago(t); };
@@ -13,6 +13,11 @@
     <div class="view" tabindex="-1" ${S.window ? 'inert' : ''}><main class="wrap pg" data-k="${S.view}">${inside}</main>${S.view === 'audits' ? paper() : ''}</div>${S.window ? picker() : ''}</div>`;
   const page = (t, g, d, body, act = '') => frame(`<div class="pg-h"><div><h1>${t} <span class="grad">${g}</span></h1><p>${d}</p></div>${act}</div>${body}`);
   const empty = (t, d, b) => `<div class="card empty"><div class="h3">${t}</div><p>${d}</p>${b}</div>`;
+  /** A small button that shows the choice made, and opens the others under it: [value, name, what is said behind it]. */
+  const menu = (key, i, label, items, cur) => {
+    const open = S.menu === key, name = items.find((x) => x[0] === cur)[1];
+    return `<div class="mn"><button type="button" class="mn-b" aria-haspopup="menu" aria-expanded="${open}" aria-label="${label}: ${name}" ${a('menu', key)}>${icon(i)}<span>${name}</span>${icon('down1', 2.4)}</button>${open ? `<div class="mn-l" role="menu" aria-label="${label}">${items.map(([v, t, more = '']) => `<button type="button" role="menuitemradio" aria-checked="${v === cur}" ${a(key, v)}><span>${t}</span><em>${more}</em>${v === cur ? icon('check', 2.8) : '<i></i>'}</button>`).join('')}</div>` : ''}</div>`;
+  };
   const needProfile = () => empty('Save your Upwork profile first.', 'Everything here is built on it. It takes about a minute.', `<button type="button" class="btn p" ${a('go', 'profile')}>Go to Profile</button>`);
   // Pictures get a short address once, so drawing the page again doesn't load them again.
   const shown = new Map();
@@ -185,14 +190,15 @@
     if (x.said === 'apply') return `The work fits you.${good ? ` What speaks for it: ${good}.` : ''}${near}`;
     return `The AI sees something to check first.${near || ' Your filters are fine with it.'}`;
   };
+  const newest = (x, y) => y.at - x.at || (x.values.age ?? 1e9) - (y.values.age ?? 1e9), SORTS = { best: Snag.bestFirst, new: newest, few: (x, y) => (x.values.prop ?? 1e9) - (y.values.prop ?? 1e9) || Snag.bestFirst(x, y) };
   V.jobs = () => {
-    const p = profile(), head = ['Jobs for you,', 'best first.', 'Open your feed or a search on Upwork and press Snag. It reads the jobs on that page and tells you where to apply.'];
+    const p = profile(), head = ['Jobs for you,', 'best first.', 'Sync your feed, or open a search on Upwork and press Check jobs. Snag tells you where to apply, and why.'];
     if (!p) return page(...head, needProfile());
-    const go = `<button type="button" class="btn p s" ${a('feedOpen')}>${icon('out')}Open my Upwork feed</button>`, mine = D.found.filter((x) => x.for === p.id && !x.gone);
+    const go = `<button type="button" class="btn p s" ${a('feedOpen')}>${icon('sync')}Sync with your Upwork feed</button>`, mine = D.found.filter((x) => x.for === p.id && !x.gone);
     // Jobs opened one by one that no feed check has answered: only the filters judge them.
     const own = opened().filter((x) => D.work[x.id]?.job && !D.found.some((y) => y.id === x.id && y.for === p.id) && (!mine.length || Date.now() - x.at < S.when * 86_400_000)).map((x) => ({ ...x, job: D.work[x.id].job, strengths: [], call: !x.m.length ? 'apply' : x.ok ? 'maybe' : 'skip' }));
-    const start = () => page(...head, `<div class="card go3"><div class="go3-t"><div class="grow"><div class="h3">Let Snag read your feed with you</div><p>1 credit covers up to 30 jobs. Free when nothing is new.</p></div>${go}</div><ol>${[['Open your feed', 'Or search for the work you want.'], ['Press "Check jobs"', 'The small button in the corner.'], ['See where to apply', 'Every answer is kept here for 30 days.']].map((x, i) => `<li class="${i ? '' : 'c'}"><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')}</ol></div>${others() && `<div class="jobs" style="margin-top:12px">${others()}</div>`}`);
-    const all = mine.map((x) => Snag.pick(x, P(), p)).filter((x) => Date.now() - x.at < S.when * 86_400_000).sort(S.sort === 'best' ? Snag.bestFirst : (x, y) => y.at - x.at || (x.values.age ?? 1e9) - (y.values.age ?? 1e9)), of = (k) => all.filter((x) => (k === 'lost' ? x.call === 'skip' && x.said !== 'skip' : x.call === k));
+    const start = () => page(...head, `<div class="card go3"><div class="go3-t"><div class="grow"><div class="h3">Let Snag read your feed with you</div><p>1 credit covers up to 30 jobs. Free when nothing is new.</p></div>${go}</div><ol>${[['Sync your feed', 'Upwork opens, with Snag beside it.'], ['Check the new jobs', 'You see the price before you press.'], ['See where to apply', 'Every answer is kept here for 30 days.']].map((x, i) => `<li class="${i ? '' : 'c'}"><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')}</ol></div>${others() && `<div class="jobs" style="margin-top:12px">${others()}</div>`}`);
+    const all = mine.map((x) => Snag.pick(x, P(), p)).filter((x) => Date.now() - x.at < S.when * 86_400_000).sort(SORTS[S.sort]), of = (k) => all.filter((x) => (k === 'lost' ? x.call === 'skip' && x.said !== 'skip' : x.call === k));
     const last = Math.max(...mine.map((x) => x.at)), none = !of('apply').length && !of('maybe').length;
     const item = (x) => {
       const w = D.work[x.id], v = x.values, done = [x.ai && w?.job && 'Opened', w?.audit?.for === p.id && 'Audited', w?.letters && 'Letter written'].filter(Boolean).slice(-2), { pay } = Snag.jobLabel(x.job);
@@ -226,12 +232,12 @@
     const [top, [times, limit] = []] = Object.entries(by).sort((x, y) => y[1][0] - x[1][0])[0] ?? [], jobsOf = (n) => `${n} job${n === 1 ? '' : 's'}`;
     const empty = none && all.length && S.call === 'all', lead = empty ? '<b>Nothing to apply to here, so you save your Connects.</b> ' : '';
     const stopped = `Your filters turned down ${jobsOf(lost.length)} worth a look${lead ? ':' : '.'}`, cause = `${esc(NAMES[top] ?? top)}${limit ? ` (${esc(limit)})` : ''} stopped ${times === lost.length ? (times === 1 ? 'it' : 'all of them') : `${times} of them`}.`;
-    const tip = lost.length || empty ? `<div class="tip"><span class="tile">${icon(lost.length ? 'bell' : 'search')}</span><p class="grow">${lead}${!lost.length ? 'Try the next page, or search for the work you want.' : lead ? `${stopped} ${cause}` : `<b>${stopped}</b> ${cause}`}</p>${lost.length ? `<button type="button" class="btn p s" ${a('call', S.call === 'lost' ? 'all' : 'lost')}>${S.call === 'lost' ? 'Back to all' : lost.length === 1 ? 'Show it' : 'Show them'}</button><button type="button" class="btn g s" ${a('go', 'alerts')}>Change filters</button>` : ''}</div>` : '';
+    const tip = lost.length || empty ? `<div class="tip"><span class="tile">${icon(lost.length ? 'bell' : 'search')}</span><p class="grow">${lead}${!lost.length ? 'Try the next page, or search for the work you want.' : lead ? `${stopped} ${cause}` : `<b>${stopped}</b> ${cause}`}</p>${lost.length ? `<button type="button" class="btn g s" ${a('call', S.call === 'lost' ? 'all' : 'lost')}>${S.call === 'lost' ? 'Back to all' : lost.length === 1 ? 'Show it' : 'Show them'}</button><button type="button" class="tl" ${a('go', 'alerts')}>Change filters</button>` : ''}</div>` : '';
     const shown = S.call === 'all' ? ['apply', 'maybe', 'skip'] : [S.call], lists = shown.map(group).join('');
     /** One number that is also a filter. */
     const stat = (k, name, mood = '') => `<button type="button" class="${mood ? `is-${mood}` : ''}" aria-pressed="${S.call === k}" ${a('call', k)}>${name}<b>${k === 'all' ? all.length : n(k)}</b></button>`, n = (k) => of(k).length;
     return page(...head, `<section class="card sum" aria-label="Which jobs to show"><div class="sum-t"><div class="sum-n" role="group" aria-label="Which answer">${stat('all', 'All')}${stat('apply', 'Apply', 'ok')}${stat('maybe', 'Maybe', 'warn')}${stat('skip', 'Skip', 'bad')}</div>
-        <div class="sum-s"><span>From</span>${seg('when', [['1', 'Today'], ['7', '7 days'], ['30', '30 days']], S.when, 'How far back')}<span>Sort</span>${seg('sort', [['best', 'Best'], ['new', 'Newest']], S.sort, 'Sort by')}</div></div>
+        <div class="sum-s">${menu('when', 'clock', 'How far back', [['1', 'Last 24 hours'], ['7', 'Last 7 days'], ['30', 'Last 30 days']].map(([d, t]) => [d, t, mine.filter((x) => Date.now() - x.at < d * 86_400_000).length]), S.when)}${menu('sort', 'lines', 'Sort by', [['best', 'Best first'], ['new', 'Newest first'], ['few', 'Fewest proposals']], S.sort)}</div></div>
         <div class="sum-b" aria-hidden="true">${['apply', 'maybe', 'skip'].filter(n).map((k) => `<i class="is-${GROUPS[k][0]}" style="flex-grow:${n(k)}"></i>`).join('')}</div>${tip}</section>
       <div class="jobs">${lists || `<div class="card jg"><p class="jg-0">${S.call === 'apply' ? 'Nothing to apply to yet. Check a new page, or change a filter in Alerts.' : 'No jobs here. Try another answer or a longer time.'}</p></div>`}${S.call === 'all' ? others() : ''}</div>
       <footer class="end"><p>The AI reads the post, Snag adds the proposals, pay, age and client, and your filters in <button type="button" class="tl" ${a('go', 'alerts')}>Alerts</button> decide. The Match limit is not used for jobs from your feed. Last check ${since(last)}. Jobs stay for 30 days, only in this browser.</p></footer>`, go);
@@ -382,7 +388,9 @@
     region: (g) => { const all = Snag.REGIONS[g], left = P().away.filter((c) => !all.includes(c)); P().away = all.every((c) => P().away.includes(c)) ? left : [...left, ...all]; keep(); },
     not: (id, k) => { const no = P().not[k], next = no.includes(id) ? no.filter((x) => x !== id) : [...no, id]; if (next.length === Snag.CHOICES.find((c) => c[0] === k)[2].length) return toast('Keep at least one.'); P().not[k] = next; keep(); },
     slack: (n) => { P().slack = +n; keep(); },
-    feedOpen: () => { window.open('https://www.upwork.com/nx/find-work/', '_blank'); }, openJob: (url) => { window.open(url, '_blank'); }, call: (k) => { S.call = k; S.shown = 10; }, when: (d) => { S.when = d; S.shown = 10; }, sort: (k) => { S.sort = k; }, moreJobs: () => { S.shown += 20; }, skips: () => { S.skips = !S.skips; }, why: (id) => { S.why = S.why === id ? null : id; },
+    menu: (k) => { S.menu = S.menu === k ? '' : k; },
+    // The feed opens with Snag already showing what is new. Checking those jobs takes its own press there.
+    feedOpen: async () => { D.pending = { type: 'feed', go: Date.now() }; await Snag.save('pending'); window.open('https://www.upwork.com/nx/find-work/', '_blank'); }, openJob: (url) => { window.open(url, '_blank'); }, call: (k) => { S.call = k; S.shown = 10; }, when: (d) => { S.when = d; S.shown = 10; S.menu = ''; }, sort: (k) => { S.sort = k; S.menu = ''; }, moreJobs: () => { S.shown += 20; }, skips: () => { S.skips = !S.skips; }, why: (id) => { S.why = S.why === id ? null : id; },
     gone: async (id) => { for (const x of D.found) if (x.id === id && x.for === profile().id) x.gone = true; await Snag.save('found'); },
     unword: (w, k) => { P()[k] = P()[k].filter((x) => x !== w); keep(); },
     section: (id) => { S.section = id; }, done: async (id) => { const { done } = saved(); done[id] = !done[id]; S.section = id; await Snag.save('audits'); }, pdf: () => window.print(),
@@ -397,10 +405,20 @@
     on: (k) => { P().on[k] = !P().on[k]; keep(); }, side: (v) => { P().side = v; keep(); }, 
     forget: async () => { if (!confirm('Forget every job, with its audit and letters?')) return; D.jobs = []; D.found = []; D.work = {}; await Snag.save('jobs', 'found', 'work'); toast('Forgotten.'); }
   };
-  const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; S.window = ''; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
+  const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; S.window = S.menu = ''; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
   route();
   const draw = K.mount(root, () => V[S.view](), actions, (key, value) => { if (key === 'find') S.find = value; else K.typed(key, value); });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.window) { openWindow(); draw(); } });
+  // An open menu closes with Escape or a click anywhere else, and the arrow keys walk through it.
+  addEventListener('keydown', (e) => {
+    if (!S.menu) return;
+    if (e.key === 'Escape') { const from = root.querySelector('.mn-b[aria-expanded=true]'); S.menu = ''; draw(); from?.focus(); }
+    if (!/^Arrow(Up|Down)$/.test(e.key)) return;
+    e.preventDefault();
+    const all = [...root.querySelectorAll('.mn-l button')], at = all.indexOf(document.activeElement), step = e.key === 'ArrowDown' ? 1 : -1;
+    all[at < 0 ? (step > 0 ? 0 : all.length - 1) : (at + step + all.length) % all.length].focus();
+  });
+  addEventListener('click', (e) => { if (S.menu && !e.target.closest?.('.mn')) { S.menu = ''; setTimeout(draw); } }, true);
   // A new page starts at the top, and the arrow keys scroll it, unless someone is moving through the tabs by keyboard.
   const begin = () => { const view = root.querySelector('.view'); view.scrollTop = 0; if (!document.activeElement?.matches(':focus-visible')) view.focus({ preventScroll: true }); };
   begin();
