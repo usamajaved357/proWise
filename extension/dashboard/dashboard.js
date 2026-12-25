@@ -190,11 +190,18 @@
     if (x.said === 'apply') return `The work fits you.${good ? ` What speaks for it: ${good}.` : ''}${near}`;
     return `The AI sees something to check first.${near || ' Your filters are fine with it.'}`;
   };
+  /** The AI's sentence in two halves, what fits and what to check: "React fits, but Azure is not on your profile." Null when it isn't such a sentence. */
+  const halves = (why) => {
+    const [, plus, check] = /^(.+?)(?:[,;]? (?:but|though|although|however,?) |\. (?=Their payment))(.+)$/i.exec(why) ?? [], neat = (s) => (s[0].toUpperCase() + s.slice(1)).replace(/[.\s]+$/, '');
+    return plus && /\b(fits?|match(es)?|suits?|aligns?|overlaps?|covers?|strong|good|relevant|close)\b/i.test(plus) && !/\b(not|no|lacks?|outside|missing|weak|little|only)\b|n't\b/i.test(plus) ? [neat(plus), neat(check)] : null;
+  };
+  /** The small round mark in front of a reason. */
+  const pt = (mood) => `<i class="pt is-${mood}">${icon({ ok: 'check', warn: 'note', bad: 'x' }[mood], 3.4)}</i>`;
   const newest = (x, y) => y.at - x.at || (x.values.age ?? 1e9) - (y.values.age ?? 1e9), SORTS = { best: Snag.bestFirst, new: newest, few: (x, y) => (x.values.prop ?? 1e9) - (y.values.prop ?? 1e9) || Snag.bestFirst(x, y) };
   V.jobs = () => {
     const p = profile(), head = ['Jobs for you,', 'best first.', 'Sync your feed, or open a search on Upwork and press Check jobs. Snag tells you where to apply, and why.'];
     if (!p) return page(...head, needProfile());
-    const go = `<button type="button" class="btn p s" ${a('feedOpen')}>${icon('sync')}Sync with your Upwork feed</button>`, mine = D.found.filter((x) => x.for === p.id && !x.gone);
+    const go = `<button type="button" class="btn p s" style="min-width:128px" title="Opens your Upwork feed and shows what is new" ${a('feedOpen')}>${icon('sync')}Sync feed</button>`, mine = D.found.filter((x) => x.for === p.id && !x.gone);
     // Jobs opened one by one that no feed check has answered: only the filters judge them.
     const own = opened().filter((x) => D.work[x.id]?.job && !D.found.some((y) => y.id === x.id && y.for === p.id) && (!mine.length || Date.now() - x.at < S.when * 86_400_000)).map((x) => ({ ...x, job: D.work[x.id].job, strengths: [], call: !x.m.length ? 'apply' : x.ok ? 'maybe' : 'skip' }));
     const start = () => page(...head, `<div class="card go3"><div class="go3-t"><div class="grow"><div class="h3">Let Snag read your feed with you</div><p>1 credit covers up to 30 jobs. Free when nothing is new.</p></div>${go}</div><ol>${[['Sync your feed', 'Upwork opens, with Snag beside it.'], ['Check the new jobs', 'You see the price before you press.'], ['See where to apply', 'Every answer is kept here for 30 days.']].map((x, i) => `<li class="${i ? '' : 'c'}"><b>${x[0]}</b><span>${x[1]}</span></li>`).join('')}</ol></div>${others() && `<div class="jobs" style="margin-top:12px">${others()}</div>`}`);
@@ -206,6 +213,11 @@
       const facts = [fact(pay, 'Hourly pay', 'Fixed price', 'Job type'), fact(v.label && `${v.label} proposals`, 'Proposals'), fact(v.age === null ? '' : `${Snag.hours(v.age + (Date.now() - x.at) / 3_600_000)} ago`, 'Job age'), fact(v.from, 'Client is in')].filter(Boolean);
       const url = x.job.url ?? `https://www.upwork.com/jobs/${x.id}`, reason = x.ai?.why ?? x.audit?.verdictReason;
       const lead = !x.ai ? (x.m.length ? '' : 'Fits your filters') : x.said === 'skip' ? 'Not a good fit' : x.call === 'apply' ? (x.raised ? 'Good chance' : 'Good fit') : x.m.length ? '' : x.lowered ? 'Low chances' : 'Something to check';
+      const far = v.other.length ? `<i class="far">Different skill set: ${esc(v.other.slice(0, 2).join(', '))}${v.other.length > 2 ? ` +${v.other.length - 2}` : ''}</i>` : '';
+      // Two short lines say more than a label: what fits, and what to check. A label stays where the numbers or the filters decided.
+      const two = x.ai && x.said !== 'skip' && !x.m.length && !x.lowered && halves(x.ai.why);
+      const says = two ? `<span class="jb-2">${pt('ok')}<span class="cut">${esc(two[0])}</span>${far}</span><span class="jb-2">${pt('warn')}<span class="cut">${esc(two[1])}</span></span>`
+        : `<span class="jb-c">${lead ? `<b>${pt(mood)}${lead}</b>` : ''}${x.m.map((y) => `<i>${lead ? '' : icon('x', 3)}${esc(Snag.plain(y))}</i>`).join('')}${far}</span><span class="jb-y cut">${reason ? `${icon('spark', 2.2)}${esc(reason)}` : `Opened ${since(x.at)}`}</span>`;
       const more = () => {
         const post = x.job.description?.trim(), got = new Set(v.got), rows = checked(x);
         return `<div class="jb-d"><p class="jb-s">${badge(mood, x.ai ? GROUPS[x.call][1] : { ok: 'Fits', warn: 'Near miss', bad: 'Outside' }[mood])}<span>${because(x)}</span></p><div class="jb-g">
@@ -215,7 +227,7 @@
       };
       return `<li data-k="${esc(x.id)}" class="is-${mood} ${open ? 'open' : ''}"><div class="jb-r"><button type="button" class="jb" aria-expanded="${open}" title="${open ? 'Close' : 'See why'}" ${a('why', x.id)}>${K.mini(v.score / 10, v.score)}
         <span class="jb-t"><b class="cut">${esc(x.job.title)}</b><span class="cut">${done.map((t) => `<em>${t}</em>`).join('')}${facts.join(' · ')}</span></span>
-        <span class="jb-w"><span class="jb-c">${lead ? `<b>${ic(mood)}${lead}</b>` : ''}${x.m.map((y) => `<i>${lead ? '' : icon('x', 3)}${esc(Snag.plain(y))}</i>`).join('')}${v.other.length ? `<i class="far">Different skill set: ${esc(v.other.slice(0, 2).join(', '))}${v.other.length > 2 ? ` +${v.other.length - 2}` : ''}</i>` : ''}</span><span class="jb-y cut">${reason ? `${icon('spark', 2.2)}${esc(reason)}` : `Opened ${since(x.at)}`}</span></span>
+        <span class="jb-w">${says}</span>
         <span class="jb-o">${icon('down1', 2.4)}</span></button><button type="button" class="jb-u" aria-label="Open ${esc(x.job.title)} on Upwork" title="Open on Upwork" ${a('openJob', url)}>${icon('out')}</button></div>${open ? more() : ''}</li>`;
     };
     const others = () => (!own.length ? '' : `<section class="card jg is-own" data-k="group-own" aria-label="Other jobs you opened"><h2 class="jg-h"><i></i><b>Other jobs you opened</b><em>${own.length}</em><span class="cut">Opened one by one, so only your filters judge them</span></h2><ul>${own.slice(0, S.allJobs ? own.length : 3).map(item).join('')}</ul>${own.length > 3 ? `<button type="button" class="tl jl-all" ${a('allJobs')}>${S.allJobs ? 'Show fewer' : `Show ${own.length - 3} more`}</button>` : ''}</section>`);
