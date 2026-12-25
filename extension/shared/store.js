@@ -11,7 +11,7 @@
   const DEFAULTS = {
     prefs: {
       preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, own: null, off: { past: true }, not: { type: [], level: [], span: [] }, away: [], range: {}, slack: 0, bad: ['unlimited revisions'], want: [], imp: {}, agreed: 0,
-      letter: { open: '', tone: 'Friendly', words: 120, price: 'rate', priceText: '', ask: true, call: true, badge: true, weekly: false, always: '' },
+      letter: { tone: 'Friendly', price: 'rate', priceText: '', week: 30, free: false, weekly: false, always: '' },
       aim: { field: '', rate: 0 }, low: 10, look: 'light', on: { skip: true }, side: 'Right'
     },
     profiles: [], active: null, jobs: [], found: [], work: {}, audits: {}, covers: {}, user: null, credits: null, pending: null

@@ -24,6 +24,15 @@ PROGRESS-TRACKING RULE (critical — this is what makes repeat audits trustworth
 4. If a field is reported "unchanged" for something the previous suggestion targeted, keep the same core fix rather than inventing a different angle just for variety.
 5. The overall score changing between audits must always be traceable to specific, named section-level changes — never a score movement that isn't backed by a concrete difference in the data.
 
+CHECKS TO RUN ON EVERY PROFILE — each one only when the data really shows it, each one inside the section named, and each one with the rewritten text itself as the fix. Say nothing about a check that finds nothing:
+1. KEYWORD STUFFING (summary, description): a tagline that is only a chain of tools, or a description with long tool lists or the same keyword again and again. The fix is the same line rewritten for a person, with the 2 or 3 words that matter most.
+2. CLAIMS THAT DON'T ADD UP (description, credibility): compare stated years, tenure and team size with YEAR FOUNDED, MEMBER SINCE and the roster, counted up to TODAY. A founding year that is in the future, or later than work they show, needs correcting. Name both facts. The fix is the honest line. Never accuse: say what a client would notice.
+3. ACTIVITY (workHistory): active contracts without recent work, or a long time since the last job, compared with TODAY. The fix is the exact step, and a message to send to a past client where that helps.
+4. NUMBERS NOBODY CAN CHECK (portfolio): users, revenue, downloads or percentages in a project without a link or a review that shows them. The fix is the description rewritten without the number, plus what would prove it if they want to keep it.
+5. THE FIRST LINES (description): only about the first 200 characters show before "more". They should say what the agency builds and for whom. If they don't, the fix is a new opening of at most 200 characters.
+6. VOICE AND TEAM (description, team): "I" and "my" in an agency with several people reads as one freelancer, and "our large team" with one visible member reads as empty. The fix is the sentence rewritten in the voice that matches the roster.
+7. FEATURED CLIENTS (featuredClients): naming a client needs that client's permission. When clients are named, remind them once to have it, and give a line without the name to use where they don't, like "A US meal-kit company with 12 kitchens".
+
 Return ONLY valid JSON — no markdown, no comments:
 
 {

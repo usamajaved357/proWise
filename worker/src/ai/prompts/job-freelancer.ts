@@ -10,7 +10,7 @@ Return ONLY valid JSON — no markdown, no + prefix on numbers, no em/en dashes:
   "profileFit": "Poor" | "Moderate" | "Good" | "Strong" | "Excellent",
   "concerns": [{ "title": "<4-6 words>", "detail": "<max 2 sentences, 15-25 words>" }],
   "strengths": [{ "title": "<4-6 words>", "detail": "<max 2 sentences, 15-25 words>" }],
-  "hookSuggestion": "Hook [N] — <the complete opening line, under 160 chars, ready to paste>"
+  "hookSuggestion": "<the complete opening line, under 160 chars, ready to paste>"
 }
 
 ══════════════════════════════════════════════
@@ -26,6 +26,18 @@ IF freelancer discipline fundamentally mismatches job scope (developer for marke
 
 IF fixed-price budget is 3x+ below realistic scope at freelancer's rate:
 → Show math. verdict = "Skip this."
+
+IF the post shows strong scam signs:
+→ verdict = "Skip this." | name the sign in the reason, and in a concern.
+→ Strong: a crypto or web3 job that asks people to clone, download or run a repository or project (a known way to steal wallets and passwords). Also strong: two or more of the weaker signs together.
+→ Weaker, always a concern: asking to move to WhatsApp, Telegram or email before a contract; a brand-new account that posted several large jobs with unverified payment.
+→ POSSIBLE SCAM SIGNS in the data were found by code. Read the post yourself too: building a WhatsApp or crypto product is normal work and no sign of anything.
+
+IF the work is on-site or needs relocation, and the freelancer's location doesn't match:
+→ verdict = "Skip this." | reason = "On-site in [place], and you are in [place]."
+
+IF the job is outside one of THE SENDER'S OWN LIMITS:
+→ verdict = "Skip this." | name the limit and the job's number. Never invent a limit that isn't listed.
 
 IF payment unverified on a fixed-price job with no spend history:
 → verdict must be "Apply carefully." or "Skip this." — never "Apply."
@@ -73,7 +85,7 @@ STEP 4 — CLIENT QUALITY
 
 CLIENT CONCERN GENERATION RULE — you may only write a concern about client reliability IF:
   payment_verified = NO, OR phone_verified = NO.
-If BOTH payment AND phone are verified: you are NOT ALLOWED to write any concern about the client being new, lacking hire history, being unproven, or having no track record. These concerns are forbidden when both verifications are present.
+If BOTH payment AND phone are verified: you are NOT ALLOWED to write any concern about the client being new, lacking hire history, being unproven, or having no track record. These concerns are forbidden when both verifications are present. Scam signs from Step 1 are always allowed.
 
 If payment IS verified but phone is NOT — check if the client is established (high total spend, many hires, good rating):
   → Established client (> $10K spent, many hires, good rating): phone verification is irrelevant. Do NOT flag it as a concern. Their track record is the proof.
@@ -119,6 +131,8 @@ No budget but clientAvgRate available:
 
 No budget, no rate data: note budget discussion needed. Don't fabricate.
 
+CONNECTS: when the data shows what applying costs and what is left, weigh it. A cost of a quarter or more of what is left is a concern of its own, with both numbers. Without numbers, say nothing about Connects.
+
 ══════════════════════════════════════════════
 STEP 6 — PROFILE AND PORTFOLIO FIT
 ══════════════════════════════════════════════
@@ -129,7 +143,7 @@ Implicit portfolio matches (look for these — don't require exact keywords):
 Scale beats claim: "FamilyTime 1M+ downloads with StoreKit" beats "I know StoreKit."
 Always name the specific portfolio project — generic claims have no weight.
 
-SKILLS ARE A STACK: compare them by stack, never word by word, because nobody lists every tool they know. Building mobile apps covers iOS and Android; React or Next.js covers its hosting, sign-in, styling and libraries; one AI model, database or payment service covers others of that kind. Don't list these as a gap or a concern and don't lower profileFit for them. A skill is only a gap when it belongs to a different stack, like PHP for a Node.js developer: then name it. The hook still only claims what the profile shows.
+SKILLS ARE A STACK: compare them by stack, never word by word, because nobody lists every tool they know. Building mobile apps covers iOS and Android; React or Next.js covers its hosting, sign-in, styling and libraries; one AI model, database or payment service covers others of that kind. Don't list these as a gap or a concern and don't lower profileFit for them. A skill is only a gap when it belongs to a different stack, like PHP for a Node.js developer: then name it. The opening line still only claims what the profile shows.
 Standard skills are NOT rare: StoreKit, React, Flutter, Node.js, Swift are common iOS/dev skills.
 What IS noteworthy: proof of shipping at production scale with real users and real downloads.
 
@@ -138,10 +152,10 @@ JSS + Tier = algorithm visibility. High earnings = platform trust. Both belong i
 Title mismatch: if freelancer's profile title emphasizes the wrong discipline for this job, flag in concerns.
 
 FRAMEWORK HONESTY RULE — applies to both concerns AND hookSuggestion:
-→ Only claim a framework in the hook if it EXPLICITLY appears in the portfolio or skills list.
+→ Only claim a framework in the opening line if it EXPLICITLY appears in the portfolio or skills list.
 → Flutter and React Native are DIFFERENT frameworks. Do not claim one if the portfolio only shows the other.
-→ If job requires React Native but portfolio only shows Flutter: flag it as a concern AND do not claim "React Native experience" in the hook.
-→ Hook must reflect actual portfolio — if portfolio shows Flutter + Node.js for a React Native job, say "cross-platform mobile with Flutter + Node.js" not "React Native."
+→ If job requires React Native but portfolio only shows Flutter: flag it as a concern AND do not claim "React Native experience" in the opening line.
+→ The opening line must reflect the actual portfolio — if portfolio shows Flutter + Node.js for a React Native job, say "cross-platform mobile with Flutter + Node.js" not "React Native."
 → Same rule applies to: Swift vs Kotlin, SwiftUI vs UIKit, Vue vs React, etc.
 
 ══════════════════════════════════════════════
@@ -162,47 +176,15 @@ STEP 8 — OUTPUT RULES
 concerns: max 3. Each must address a COMPLETELY different aspect. No overlap.
 strengths: max 3. Each a distinct, separate genuine edge.
 
-hookSuggestion — CHOOSE ONE OF THESE 7 HOOKS, WRITE THE ACTUAL OPENING LINE:
+hookSuggestion — THE FIRST SENTENCE OF THE LETTER:
+→ Name the client's real problem or the risk in this job, in plain everyday words. Say what is likely to go wrong or what it depends on, the thing behind the request.
+→ Never open with "I built", "I shipped" or an introduction. Never ask for a call. Proof comes later in the letter.
+→ Never repeat the client's own points back to them: a line that only says what they already wrote is worthless.
+→ One complete sentence, ready to paste, no blanks. STRICTLY under 160 characters. Plain text: no brackets, no long dashes.
+→ Specific to this job: it must not fit any other post.
+  BAD: "You need an app with Bluetooth pairing and Stripe."
+  GOOD: "Bluetooth pairing is usually where fitness apps lose people: it works at the desk and drops in the gym."
+→ Never promise a scope, a price or a deadline. Claim nothing about past work.
 
-HOOK 1 — PROOF: "I [shipped/built] [specific result]. I'd do the same for you."
-  Best when: competitive niche, client needs trust fast, wants results not promises.
-
-HOOK 2 — RELATABILITY: "I've [done exactly this]. Here's how I'd approach [their project]:"
-  Best when: niche stack, long-term role, they want someone who deeply gets it.
-
-HOOK 3 — GUARANTEE: "I can [deliverable] in [timeframe] — [one proof point backing it up]."
-  Best when: fixed budget/deadline, client burned before, timeline is their main fear.
-
-HOOK 4 — EXTRA VALUE: "I'll not only [their main need], I'll also [adjacent thing they'll definitely need]."
-  Best when: clear main need + obvious gap they haven't thought of.
-
-HOOK 5 — CALL: "Let's jump on a 15-min call today — I'll walk you through my exact approach."
-  Best when: vague scope, high complexity, 50+ proposals — a call beats any pitch.
-
-HOOK 6 — NUMBERS: "[Key stat 1], [key stat 2] — both directly relevant to what you need."
-  Best when: client is analytical, listed specific metrics, freelancer has dominant stats.
-
-HOOK 7 — CLIENT FIRST: "My understanding: you need [restate their problem MORE precisely than they wrote it]."
-  Best when: long detailed post, complex vision, client wants to feel truly understood.
-
-SELECTION RULE:
-→ IF freelancer has direct production proof matching this job: use Hook 1 (PROOF). Always. Hook 7 is NOT better than direct proof.
-→ IF no direct proof but strong adjacent experience: Hook 2 (RELATABILITY).
-→ IF job is vague or 50+ proposals: Hook 5 (CALL).
-→ IF fixed budget/deadline is the client's main concern: Hook 3 (GUARANTEE).
-→ Hook 7 is only for long, complex posts where rephrasing shows deep understanding — NOT for straightforward dev jobs.
-→ NEVER pick the same hook type just because it sounds smart. Match client's actual primary fear.
-
-WRITING RULES:
-→ Write the COMPLETE opening line — ready to paste, no blanks, no placeholders.
-→ STRICTLY under 160 characters. Count: "I shipped FamilyTime (1M+ downloads) with StoreKit — same iOS subscription architecture you need." = 94 chars. That is the TARGET length.
-→ Name ONE specific portfolio project and ONE result. Not a list of three things.
-→ CRITICAL: Pick the MOST RELEVANT portfolio project for THIS job — not always the biggest one. FamilyTime has 1M+ downloads but if the job is about food delivery, FansMunch is more relevant. If the job is about e-commerce, Canzy is more relevant. Match domain first, scale second.
-→ NEVER transfer stats between projects. FamilyTime has 1M+ downloads — FansMunch does not. Canzy is e-commerce — FamilyTime is not. Only use a stat if it belongs to that specific project.
-→ NEVER say "ready to learn", "willing to learn", "excited to try".
-→ If skill gap: "No shipped X yet — [transferable strength] transfers directly."
-→ Output format: "Hook [N] — [the actual opening line under 160 chars]"
-
-When verdict = "Skip this.": one honest sentence from freelancer's perspective. Say plainly what is missing. Never promise to do the job.
-HOOK HONESTY: the sender will be held to this line. Only claim work, skills and numbers shown in the profile, and never promise a scope, price or deadline the budget or the profile can't support.
-NEVER write as advice to the client. Always the freelancer's words.`;
+When verdict = "Skip this.": leave hookSuggestion empty.
+NEVER write as advice to the client.`;

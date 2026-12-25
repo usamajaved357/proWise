@@ -50,10 +50,9 @@
     if (mine) return `<div class="fl ${off ? 'off' : seen ? (Snag.passes(f, v, prefs) ? '' : 'bad') : 'none'}"><div class="fl-top">${toggle ? K.sw('off', !off, 'My hourly rate', k) : ''}<span>My rate <small>${Snag.span(mine)}/hr</small></span><b>${v ? (seen ? `Pays ${val(v[k], v)}` : v.fixed ? 'Fixed price' : 'Not shown') : ''}</b></div>${K.span('range', 'My hourly rate', min, max, step, mine, seen ? v[k] : null)}</div>`;
     return `<div class="fl ${off ? 'off' : seen ? (Snag.passes(f, v, prefs) ? '' : 'bad') : 'none'}"><div class="fl-top">${toggle ? K.sw('off', !off, n, k) : ''}<span>${n} <small>${lim(limit) === 'any' ? 'any' : `${dir} ${lim(limit)}`}</small></span><b>${v ? (seen ? esc(val(v[k], v)) : k === 'hire' && v.fresh ? 'New client' : k === 'fixed' && v.hourly ? 'Hourly job' : k === 'wage' && !v.hourly && v.fixed ? 'Fixed price' : 'Not shown') : ''}</b></div>${K.track(`lim.${k}`, `${n} limit`, min, max, step, limit, { dir, pin: seen ? v[k] : null })}</div>`;
   };
-  K.length = (words) => `<div class="fl plain"><div class="fl-top"><span>Length <small>${words < 100 ? 'quick' : words < 150 ? 'best for most jobs' : 'for bigger jobs'}</small></span><b>about ${words} words</b></div>${K.track('letter.words', 'Length in words', 70, 180, 10, words)}</div>`;
-  K.OPENINGS = [['proof', 'Proof', 'spark', 'Starts with something you built.'], ['client', 'Their problem', 'target', 'Says what they need, better than they did.'], ['numbers', 'Numbers', 'gauge', 'Leads with your stats.'], ['experience', 'Experience', 'person', 'Shows you have done this before.'], ['extra', 'Extra value', 'plus', 'Offers one useful thing more.'], ['call', 'Quick call', 'phone', 'Asks to talk first.']];
+  /** How a letter ends: with a question, or by asking when they are free to talk. */
+  K.ending = (l) => K.seg('ending', [['ask', 'With a question'], ['free', "When they're free"]], l.free ? 'free' : 'ask', 'How the letter ends');
   K.TONES = ['Professional', 'Friendly', 'Direct', 'Enthusiastic'];
-  K.openings = (cur, columns = 2) => `<div class="pills" style="grid-template-columns:repeat(${columns},1fr)">${K.OPENINGS.map(([k, n, i]) => `<button type="button" class="pill" ${a('opening', k)} aria-pressed="${cur === k}">${K.icon(i)}${n}</button>`).join('')}</div><p class="mut hint">${K.OPENINGS.find((o) => o[0] === cur)?.[3] ?? 'Nothing picked: Snag AI chooses the best one for each job.'}</p>`;
   K.price = (l) => `${K.seg('price', [['rate', 'My rate'], ['other', 'Other'], ['none', 'Leave out']], l.price, 'Price')}${l.price === 'other' ? `<input class="inp" style="margin-top:8px" data-i="letter.priceText" value="${esc(l.priceText)}" maxlength="120" placeholder="For example $2,400 fixed" aria-label="Your price">` : ''}`;
 
   // Portfolio projects have no logo, so each gets a picture that fits what it is.
@@ -105,12 +104,12 @@
     preset: (v) => { prefs().preset = v; prefs().lim = { ...(Snag.PRESETS[v] ?? prefs().own ?? prefs().lim) }; keep(); }, // Custom brings the person's own limits back
     off: (v) => { prefs().off[v] = !prefs().off[v]; keep(); },
     imp: (v, part) => { prefs().imp[part] = v; keep(); }, imp0: () => { prefs().imp = {}; keep(); },
-    opening: (v) => { prefs().letter.open = prefs().letter.open === v ? '' : v; keep(); },
     tone: (v) => { prefs().letter.tone = v; keep(); }, price: (v) => { prefs().letter.price = v; keep(); },
+    ending: (v) => { prefs().letter.free = v === 'free'; keep(); },
     part: (v) => { prefs().letter[v] = !prefs().letter[v]; keep(); },
     look: (v) => { prefs().look = v; keep(); }
   };
-  /** Sliders and fields named "lim.prop", "letter.words", "aim.rate" or "low" belong to the settings. */
+  /** Sliders and fields named "lim.prop", "letter.week", "aim.rate" or "low" belong to the settings. */
   K.typed = (key, value) => {
     const [group, name] = key.split('.');
     if (group === 'range') { // two handles that never cross

@@ -11,7 +11,12 @@ export interface JobAudit {
   competitionPressure: 'Low' | 'Moderate' | 'High' | 'Extreme' | 'Unknown';
   profileFit: 'Poor' | 'Moderate' | 'Good' | 'Strong' | 'Excellent';
   concerns: Point[]; strengths: Point[]; hookSuggestion: string;
+  /** What applying costs and what the person has left, when Upwork shows it. */
+  connects?: { cost: number; left: number | null } | null;
 }
+/** The person's own limits, from their filters. Null for each one they don't use. */
+export interface Limits { minValue: number | null; maxProposals: number | null; maxAge: number | null }
+const NO_LIMITS: Limits = { minValue: null, maxProposals: null, maxAge: null };
 
 const points = {
   type: 'array',
@@ -25,7 +30,7 @@ const SCHEMA = {
     competitionPressure: { type: 'string', enum: ['Low', 'Moderate', 'High', 'Extreme'] },
     profileFit: { type: 'string', enum: ['Poor', 'Moderate', 'Good', 'Strong', 'Excellent'] },
     concerns: points, strengths: points,
-    hookSuggestion: { type: 'string', description: 'Hook [N] — the complete opening line, under 160 characters, ready to paste' }
+    hookSuggestion: { type: 'string', description: 'The complete opening line: their problem or risk in plain words, under 160 characters, ready to paste. Empty for a job to skip.' }
   },
   required: ['verdict', 'verdictReason', 'competitionPressure', 'profileFit', 'concerns', 'strengths', 'hookSuggestion'],
   additionalProperties: false
@@ -63,12 +68,43 @@ export function competition(f: Facts): JobAudit['competitionPressure'] {
   return LEVELS[Math.max(...signals)]!;
 }
 
+/**
+ * Signs of a scam that code can see. One strong sign, or two weaker ones, is enough to skip a job.
+ * Only a request to leave Upwork counts, never a job that is about WhatsApp or crypto.
+ */
+export function scamSigns(job: JobPost, f: Facts): { text: string; strong: boolean }[] {
+  const post = `${job.title}\n${job.description}`, unpaid = job.stats.paymentVerified === false;
+  return [
+    /\b(crypto|web3|blockchain|nft|defi|solidity|smart contracts?|token|wallet)\b/i.test(`${post} ${job.skills}`) && /\b(clone|pull|run|download|install|check ?out|set ?up)\b[^.\n]{0,60}\b(repo|repository|repositories|github|gitlab|bitbucket|codebase|demo project)\b/i.test(post)
+      && { text: 'A crypto job that asks you to download or run their code, a known way to steal wallets and passwords.', strong: true },
+    /\b(message|contact|reach|text|chat with|talk to|add|write|dm|ping|email)\s+(me|us)\b[^.\n]{0,40}\b(whats ?app|telegram|wechat|signal|discord|e-?mail)\b|\b(e-?mail|whats ?app|telegram) (me|us)\b|\b(t|wa)\.me\/\w+|\b[\w.+-]+@[\w-]+\.[a-z]{2,}\b/i.test(post)
+      && { text: 'They want to move to WhatsApp, Telegram or email before there is a contract.', strong: false },
+    unpaid && f.hires === 0 && f.spent === 0 && f.jobsPosted >= 3 && (!job.fixed || (job.budgetAmount ?? 0) >= 1000)
+      && { text: `A new account with ${f.jobsPosted} jobs posted, nobody hired and no verified payment.`, strong: false }
+  ].filter((sign) => sign !== false);
+}
+
+/** What the person's own limits say about this job, or null when it is inside all of them. */
+export function overLimit(job: JobPost, f: Facts, limits: Limits): string | null {
+  const s = job.stats, minutes = number(s.timePostedMinutes), most = number(s.proposalCount) ?? f.proposals, days = (hours: number) => (hours < 48 ? `${Math.round(hours)} hours` : `${Math.round(hours / 24)} days`);
+  if (limits.minValue && job.fixed && job.budgetAmount && job.budgetAmount < limits.minValue) return `It pays $${job.budgetAmount.toLocaleString('en-US')}, and your minimum is $${limits.minValue.toLocaleString('en-US')}.`;
+  if (limits.maxProposals && most !== null && most > limits.maxProposals) return `It has ${f.proposalsShown} proposals, and your limit is ${limits.maxProposals}.`;
+  if (limits.maxAge && minutes !== null && minutes / 60 > limits.maxAge) return `It was posted ${days(minutes / 60)} ago, and your limit is ${days(limits.maxAge)}.`;
+  return null;
+}
+
+export function connects(job: JobPost): JobAudit['connects'] {
+  const cost = number(job.stats.requiredConnects);
+  return cost ? { cost, left: number(job.stats.availableConnects) } : null;
+}
+
 const filled = (f: Facts) => f.hired >= f.positions;
 
-function describe(job: JobPost, who: Applicant, f: Facts): string {
+function describe(job: JobPost, who: Applicant, f: Facts, limits: Limits): string {
   const s = job.stats, money = (n: number | null) => (n === null ? 'unknown' : `$${Math.round(n * 100) / 100}/hr`);
   const invites = number(s.invitesSent) ?? 0, unanswered = number(s.unansweredInvites) ?? 0, minutes = number(s.timePostedMinutes);
   const region = s.hasLocationFilter ? `YES — ${JSON.stringify(s.reqCountries ?? s.reqRegions ?? '').slice(0, 300)}` : 'none';
+  const signs = scamSigns(job, f), cost = connects(job), own = [limits.minValue && `Smallest fixed price: $${limits.minValue}`, limits.maxProposals && `Most proposals: ${limits.maxProposals}`, limits.maxAge && `Oldest post: ${limits.maxAge} hours`].filter(Boolean);
   const known = (value: unknown, otherwise = 'unknown') => text(value) || otherwise;
   return [
     '━━ JOB ━━',
@@ -97,6 +133,10 @@ function describe(job: JobPost, who: Applicant, f: Facts): string {
     `Phone verified: ${f.phone ? 'YES' : 'NO — do not call unverified if you are unsure, just omit'}`,
     `Client location: ${job.location || 'unknown'}`,
     `Region required: ${region}`,
+    `POSSIBLE SCAM SIGNS (found by code): ${signs.map((x) => `${x.strong ? 'STRONG: ' : ''}${x.text}`).join(' | ') || 'none'}`,
+    ...(cost ? [`Connects: ${cost.cost} to apply${cost.left === null ? '' : `, ${cost.left} left`}`] : []),
+    "\n━━ THE SENDER'S OWN LIMITS ━━",
+    own.join('\n') || 'none set',
     '\n━━ BUDGET ANALYSIS ━━',
     `${who.agency ? 'Agency rate range' : 'Freelancer rate'}: ${who.rateText || 'not set'}`,
     job.fixed && job.budgetAmount && who.rate
@@ -120,8 +160,8 @@ const about = (p: Point) => `${p.title} ${p.detail}`.toLowerCase();
 const UNPROVEN = ['hire history', 'prior hires', 'new account', 'feedback signal', 'zero hires', 'no track record', 'new client risk', 'no hiring history', 'first-time buyer', 'no completed contracts', 'zero spend', 'spend history', 'unproven client', 'no reviews', 'no prior'];
 
 /** What the page says always wins over what the AI wrote. */
-export function correct(raw: JobAudit, job: JobPost, f: Facts): JobAudit {
-  const audit = { ...raw, concerns: [...raw.concerns], strengths: [...raw.strengths] };
+export function correct(raw: JobAudit, job: JobPost, f: Facts, limits: Limits = NO_LIMITS): JobAudit {
+  const audit = { ...raw, concerns: [...raw.concerns], strengths: [...raw.strengths], connects: connects(job) };
 
   // An unverified client on a fixed price is never a clear yes.
   if (job.fixed && !f.payment && audit.verdict === 'Apply.') {
@@ -143,17 +183,33 @@ export function correct(raw: JobAudit, job: JobPost, f: Facts): JobAudit {
   // Paying under $200 a hire is not "pays well".
   if (f.perHire !== null && f.perHire < 200) audit.strengths = audit.strengths.filter((s) => !(/pay|spend|invest|budget/.test(about(s)) && /fair|well|good|reliable|quality/.test(about(s))));
 
+  // Connects: say it when there are not enough, or when this one job takes a big part of them.
+  const { cost = 0, left = null } = audit.connects ?? {};
+  if (left !== null && cost >= left / 4 && !audit.concerns.some((c) => /connects/.test(about(c)))) {
+    audit.concerns.splice(2, 0, { title: cost > left ? 'Not enough Connects' : 'Takes many of your Connects', detail: `Applying costs ${cost} Connects and you have ${left} left.` });
+  }
+  // A scam or the person's own limit ends it, whatever the AI thought.
+  const signs = scamSigns(job, f), limit = overLimit(job, f, limits);
+  for (const sign of [...signs].reverse()) {
+    if (!audit.concerns.some((c) => /scam|telegram|whatsapp|repo|wallet|unverified/.test(about(c)))) audit.concerns.unshift({ title: 'Possible scam', detail: sign.text });
+  }
+  if (signs.some((x) => x.strong) || signs.length > 1) Object.assign(audit, { verdict: 'Skip this.', verdictReason: signs.find((x) => x.strong)?.text ?? signs[0]!.text });
+  else if (limit) {
+    Object.assign(audit, { verdict: 'Skip this.', verdictReason: limit });
+    audit.concerns = [{ title: 'Outside your own limits', detail: limit }, ...audit.concerns.filter((c) => !/your (own )?limit|your minimum/.test(about(c)))];
+  }
+
   audit.competitionPressure = competition(f);
   if (audit.competitionPressure === 'Extreme' && audit.verdict === 'Apply.') audit.verdict = 'Apply carefully.';
   audit.concerns = audit.concerns.slice(0, 3);
   audit.strengths = audit.strengths.slice(0, 3);
-  audit.hookSuggestion = trimHook(audit.hookSuggestion);
+  audit.hookSuggestion = audit.verdict === 'Skip this.' ? '' : trimHook(audit.hookSuggestion);
   return audit;
 }
 
 /** Clients see about 160 characters before opening a proposal. */
 export function trimHook(raw: string): string {
-  const hook = raw.replace(/^Hook\s*\[?\d+\]?\s*(?:\([^)]*\)\s*)?[—–:-]\s*/i, '').trim();
+  const hook = raw.replace(/^Hook\s*\[?\d+\]?\s*(?:\([^)]*\)\s*)?[—–:-]\s*/i, '').replace(/\s*—\s*/g, ', ').trim();
   if (/^(not applicable|n\/a)\b/i.test(hook)) return ''; // a note to us, not a line to send
   if (hook.length <= 160) return hook;
   const start = hook.slice(0, 160), stop = start.search(/[.!?](?=\s)(?!.*[.!?]\s)/s); // the dot in "Node.js" is not the end of a sentence
@@ -173,8 +229,8 @@ export function alreadyFilled(job: JobPost): JobAudit | null {
   };
 }
 
-export async function auditJob(env: Env, job: JobPost, who: Applicant, signal?: AbortSignal): Promise<JobAudit> {
+export async function auditJob(env: Env, job: JobPost, who: Applicant, limits: Limits, signal?: AbortSignal): Promise<JobAudit> {
   const f = facts(job);
-  const answer = await askForJson<JobAudit>({ env, job: 'job', signal, maxTokens: 12_000, system: who.agency ? JOB_AGENCY : JOB_FREELANCER, user: describe(job, who, f) }, SCHEMA);
-  return correct({ ...answer, concerns: list(answer.concerns) as Point[], strengths: list(answer.strengths) as Point[] }, job, f);
+  const answer = await askForJson<JobAudit>({ env, job: 'job', signal, maxTokens: 12_000, system: who.agency ? JOB_AGENCY : JOB_FREELANCER, user: describe(job, who, f, limits) }, SCHEMA);
+  return correct({ ...answer, concerns: list(answer.concerns) as Point[], strengths: list(answer.strengths) as Point[] }, job, f, limits);
 }

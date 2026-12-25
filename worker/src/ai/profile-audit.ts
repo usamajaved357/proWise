@@ -66,6 +66,8 @@ const schemaFor = (ids: string[]) => ({
 // ── What the profile says ────────────────────────────────────────────────
 const LONG = 12_000;
 const orElse = (value: unknown, otherwise: string, max = 500) => text(value, max) || otherwise;
+/** Dates on a profile only mean something next to today's. */
+const today = () => new Date().toISOString().slice(0, 10);
 const yes = (value: unknown) => (value ? 'Yes' : 'No');
 
 /** What changed since last time, so a repeat audit gives credit for it. */
@@ -84,6 +86,7 @@ function describeFreelancer(who: Applicant): string {
   const p = who.raw, count = (value: unknown, items: unknown) => number(value) ?? list(items, 500).length;
   return `Audit this Upwork freelancer profile:
 
+TODAY: ${today()}
 NAME: ${who.name}
 TITLE: ${who.headline || 'Not set'}
 HOURLY RATE: ${who.rateText || 'Unknown'}
@@ -152,6 +155,7 @@ function describeAgency(who: Applicant): string {
   const earnings = number(a.totalEarnings);
   return `Audit this Upwork agency profile:
 
+TODAY: ${today()}
 NAME: ${who.name}
 SUMMARY/TAGLINE: ${who.headline || 'Not set'}
 JOB SUCCESS SCORE: ${who.jss || 'None'}

@@ -42,7 +42,7 @@ FIT: how well the work matches what they do
 CONCERN: what speaks against the job itself
 - none: nothing worth stopping for. Most real jobs are here. Ongoing work, maintenance, meetings, helping to decide details, a short post and open questions are all normal, and never a concern.
 - minor: one real thing to ask about before applying, such as an unusual term or a scope that is large for the price.
-- serious: free test work, contact outside Upwork, something required that they clearly don't have, a fixed price that is far too small for the work, or an unserious post.
+- serious: free test work, a request to talk on WhatsApp, Telegram or email before a contract, a crypto job that asks people to clone or run their code, work on site in a place they don't live in, something required that they clearly don't have, a fixed price that is far too small for the work, or an unserious post.
 
 HOW TO JUDGE
 1. Compare what the client wants done with their title, skills, categories and projects. A shared buzzword is not a match. A project of theirs that solves the same problem is a strong one.

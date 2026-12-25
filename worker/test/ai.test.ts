@@ -1,10 +1,12 @@
 import { env as testEnv } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { bold, polish, quote, readAnswers, trueQuotes } from '../src/ai/letter';
+import { polish, quote, readAnswers, trueQuotes } from '../src/ai/letter';
+import { problems } from '../src/ai/letter-checks';
 import { describe as feedPrompt, settle } from '../src/ai/feed';
 import { mentions, readApplicant, readJob } from '../src/ai/input';
-import { alreadyFilled, competition, correct, facts, trimHook, type JobAudit } from '../src/ai/job-audit';
+import { alreadyFilled, competition, correct, facts, overLimit, scamSigns, trimHook, type JobAudit } from '../src/ai/job-audit';
 import { WEIGHTS, score, type ProfileAudit } from '../src/ai/profile-audit';
+import { LETTER_AGENCY, LETTER_FREELANCER } from '../src/ai/prompts/letter';
 import { addBought } from '../src/credits';
 import type { Env } from '../src/env';
 import app from '../src/index';
@@ -27,19 +29,31 @@ vi.spyOn(console, 'error').mockImplementation(() => {});
 
 const LETTER = `===LETTER===
 Hi Nick,
-I shipped **FitPulse**, a Bluetooth fitness app.
-https://fit.example
-{{PRICE}} fixed, {{TIMELINE}}. Covers pairing and sync.
+
+Bluetooth pairing is usually where fitness apps lose people: it works at the desk and drops in the gym.
+
+I'd start with pairing on five real phones, old ones included, before any screen gets designed. That shows in the first days what the band can and can't do.
+
+FitPulse has the same pairing flow, and you can try it at https://fit.example today.
+
+{{PRICE}} fixed, {{TIMELINE}}, for pairing, sync and the workout screen.
+
+If something turns out to be bigger than it looked, you'll hear it from me early, with a way forward.
+
+Should a workout keep counting when the phone is out of range of the band?
+
+Best regards,
+Ann
 ===END===
 ===ANSWERS===
-[1] Yes, two of them.
+[1] Two of them.
 
 Both are live.
 [2] I can start on Monday.
 ===END===
 ===META===
-HOOK: 1 PROOF
 HOURS: 400-600
+PHASE: no
 TIP1: Mention pairing.
 ASK1: Bluetooth pairing | yes
 ASK2: Weekly updates | No
@@ -68,10 +82,12 @@ describe('cover letters', () => {
     const { letter } = await person();
     const { status, data } = await letter('letter-0001', { questions: ['1. Have you used Bluetooth?', '2. When can you start?'] });
     expect(status).toBe(200);
-    expect(data.answers).toEqual(['Yes, two of them.\n\nBoth are live.', 'I can start on Monday.']);
-    expect(data.letter).toContain('\nhttps://fit.example\n');
-    expect(data.letter).toContain('$18,000-$27,000 fixed, 2-4 months.');
-    expect(data.letter).toMatch(/^Hi Nick,\n\nI shipped .+\nhttps:\/\/fit\.example\n\n\$18/s); // room between paragraphs, links under their project
+    expect(data.answers).toEqual(['Two of them.\n\nBoth are live.', 'I can start on Monday.']);
+    expect(data.letter).toContain('at https://fit.example today.');
+    expect(data.letter).toContain('$18,000-$27,000 fixed, 3-5 months, for pairing');
+    expect(data.letter).toMatch(/^Hi Nick,\n\nBluetooth .+\n\nBest regards,\nAnn$/s);
+    expect(data.warnings).toEqual([]);
+    expect(claude.asked).toHaveLength(1); // a letter that passes is written once
     expect(data.letter).not.toContain('{{');
     expect(data.balance).toBe(1);
     expect(claude.asked.at(-1)!.user).toContain('[1] Have you used Bluetooth?');
@@ -81,7 +97,7 @@ describe('cover letters', () => {
   it('may quote a review and name a past job, but only real ones', async () => {
     const { letter } = await person();
     const profile = { ...who.profile, quotes: [{ text: 'She jumped in quickly and kept us updated every single week.', job: 'iOS app' }], past: [{ title: 'Lead developer', at: 'Nexa Labs', when: 'Jun 2024 - Present', about: 'Bluetooth apps.' }] };
-    claude.reply = LETTER.replace('{{PRICE}}', 'A past client wrote: "kept us updated every single week." I work the same way. Another said "the best developer we ever hired".\n{{PRICE}}');
+    claude.reply = LETTER.replace(/If something[^\n]+/, 'A past client wrote: "kept us updated every single week." I work the same way. Another said "the best developer we ever hired".');
     const { data } = await letter('letter-quote', { who: { type: 'freelancer', profile } });
     const { user, system } = claude.asked.at(-1)!;
     expect(user).toContain('- "She jumped in quickly and kept us updated every single week." (job: iOS app)');
@@ -161,37 +177,127 @@ describe('cover letters', () => {
 
   it('follows every choice the sender made', async () => {
     const { letter } = await person(10);
-    const { data } = await letter('choices-all', { settings: { words: 90, open: 'numbers', price: 'none', ask: false, call: false, badge: false, weekly: true, note: 'I can visit your office.', must: ['FitPulse'], only: true } });
-    const { user, system } = claude.asked.at(-1)!;
-    expect(system).toContain('80-100 words');
-    expect(user).toContain('use HOOK 6 (NUMBERS)');
-    expect(user).toContain('Portfolio (no heading, no dash) → Name.');
+    const { data } = await letter('choices-all', { settings: { price: 'none', free: true, weekly: true, note: 'I can visit your office.', must: ['FitPulse'], only: true } });
+    const { user } = claude.asked[0]!;
+    expect(user).toContain('ask in one short sentence when they are free');
     expect(user).toContain('Do not mention a price');
     expect(user).toContain('update every week');
     expect(user).toContain('I can visit your office.');
     expect(user).toContain('show FitPulse and no other project');
-    expect(user).toContain('(none: just end with the sign-off)');
     expect(data.asks).toEqual([{ text: 'Bluetooth pairing', covered: true }, { text: 'Weekly updates', covered: false }]);
     await letter('choices-none');
-    expect(claude.asked.at(-1)!.user).toContain('Scope → Question → CTA → Badge → Name.');
-    await letter('choices-cost', { settings: { price: 'other', priceText: '$2,400 fixed', earned: true, words: 9999, open: 'nonsense' }, who: { ...who, profile: { ...who.profile, earnings: '$120K+' } } });
+    expect(claude.asked.at(-1)!.user).toContain('one short, specific question about their project');
+    await letter('choices-cost', { settings: { price: 'other', priceText: '$2,400 fixed', week: 'nonsense' }, who: { ...who, profile: { ...who.profile, earnings: '$120K+' } } });
     expect(claude.asked.at(-1)!.user).toContain('Say exactly "$2,400 fixed"');
-    expect(claude.asked.at(-1)!.user).toContain('$120K+ earned');
-    expect(claude.asked.at(-1)!.user).toContain('Choose the hook');
-    expect(claude.asked.at(-1)!.system).toContain('190-210 words');
+    expect(claude.asked.at(-1)!.user).toContain('Earned on Upwork: $120K+');
+    expect((await letter('choices-week', { settings: { week: 50 } })).data.letter).toContain('1-3 months');
+  });
+
+  it('uses one project, and two only when the client asks for examples', async () => {
+    const { letter } = await person(10);
+    await letter('proof-one--');
+    expect(claude.asked.at(-1)!.user).toContain('USE ONLY THE 1 THAT COMES CLOSEST');
+    await letter('proof-two--', { job: { ...job, description: 'A Bluetooth app. Please share examples of similar apps you built.' } });
+    expect(claude.asked.at(-1)!.user).toContain('USE UP TO 2');
+    const bare = await letter('proof-none-', { who: { ...who, profile: { ...who.profile, portfolios: [] } } });
+    expect(claude.asked.at(-1)!.user).toContain('leave the proof line out');
+    expect(bare.data.tips[1]).toContain('picks the 1 that fits each job best');
+  });
+
+  it('offers a small budget as a first phase, and tells the sender the whole price', async () => {
+    const { letter } = await person(10), fixed = { ...job, budget: '$500', jobStats: { jobType: 'fixed', budgetNum: 500, paymentVerified: true } };
+    claude.reply = LETTER.replace('PHASE: no', 'PHASE: yes').replace('400-600', '80-120').replace('{{PRICE}} fixed, {{TIMELINE}}, for', '$500 fixed as a first phase for');
+    const { data } = await letter('budget-tiny', { job: fixed });
+    expect(claude.asked.at(-1)!.user).toContain('paid first phase with one clear deliverable');
+    expect(data.letter).not.toContain('$3,600');
+    expect(data.tips[0]).toBe('Mention pairing. Their $500 pays for a first phase. The whole job looks more like $3,600-$5,500 and 3-4 weeks at your rate.');
+    claude.reply = LETTER.replace('400-600', '10-12');
+    expect((await letter('budget-fine', { job: fixed })).data.tips[0]).toBe('Mention pairing.');
   });
 
   it('uses the tone, the field and the agency voice that were chosen', async () => {
     const { letter } = await person(10);
-    await letter('tone-direct', { settings: { tone: 'direct', length: 'short' }, categories: ['Copywriting'] });
+    await letter('tone-direct', { settings: { tone: 'direct' }, categories: ['Copywriting'] });
     expect(claude.asked.at(-1)!.user).toMatch(/Direct: results first/);
     expect(claude.asked.at(-1)!.user).toMatch(/content type, tone, and audience/);
-    expect(claude.asked.at(-1)!.system).toContain('80-110 words');
     await letter('tone-none--');
     expect(claude.asked.at(-1)!.user).not.toMatch(/Tech stack in body/); // not everyone is a developer
+    claude.reply = LETTER.replace('Best regards,\nAnn', 'Best regards,\nPixel Co');
     await letter('agency-one-', { who: { type: 'agency', profile: { name: 'Pixel Co', minRate: 30, maxRate: 50 } } });
-    expect(claude.asked.at(-1)!.system).toContain('on behalf of an AGENCY');
+    expect(claude.asked.at(-1)!.system).toContain('for an agency');
+    expect(claude.asked.at(-1)!.user).toContain('Sign-off: Pixel Co');
     expect(claude.asked.at(-1)!.user).toContain('$30-$50/hr');
+  });
+});
+
+describe('checking a letter', () => {
+  const body = LETTER.split('===LETTER===\n')[1]!.split('\n===END===')[0]!.replace('{{PRICE}} fixed, {{TIMELINE}}', '$900 fixed, 2 weeks');
+  const kinds = (letter: string, more = {}) => problems({ letter, answers: [], sources: ['REST API and AWS LAMBDA'], mine: '', length: true, ...more }).map((p) => p.kind);
+
+  it('lets a good letter through', () => expect(kinds(body)).toEqual([]));
+
+  it('finds everything on the list', () => {
+    const line = (text: string) => body.replace(/If something[^\n]+/, text);
+    expect(kinds(body.slice(0, 400))).toEqual(['length']);
+    expect(kinds(`${body}\n\n${Array(3).fill('This part goes on for a while, and then it goes on for a little longer than that.').join('\n\n')}`)).toEqual(['length']);
+    expect(kinds(line(`1. Two apps with Bluetooth.\n2. ${'I test on real phones. '.repeat(12)}`))).toEqual([]); // numbered answers may be longer
+    for (const words of ['It will be crystal clear.', 'You get updates from day one.', 'Nothing slips by weeks.', 'A robust app.', 'I leverage what works.', 'It feels seamless.', "I'd be happy to discuss it.", 'A state-of-the-art app.']) expect(kinds(line(`${words} ${'And so on, day after day. '.repeat(4)}`))[0]).toMatch(/^banned:/);
+    expect(kinds(line('We can plan a quick call this week, and I will show you how the pairing works on a few phones.'))).toEqual(['call']);
+    expect(kinds(line('I test on old phones (Android 9 and up) and on slow internet, so the problems show up early.'))).toEqual(['brackets']);
+    expect(kinds(line('**I test on old phones** and on slow internet, so that the problems show up early and not at the end.'))).toEqual(['bold']);
+    expect(kinds(line('I test this. '.repeat(24)).replace(/I'd start[^\n]+\n\n/, ''))).toEqual(['paragraph']);
+    expect(kinds(line('I can start on YOUR START DATE, and the first version is there for you to try a week after that.'))).toEqual(['placeholder']);
+    expect(kinds(line('The first version runs on AWS LAMBDA behind a REST API, so it costs you almost nothing at first.'))).toEqual([]); // names from the job
+    expect(kinds(body.replace('Bluetooth pairing is', 'I built FitPulse. Pairing is'))).toEqual(['opening']);
+    expect(kinds(body, { answers: ['Yes, I have.'] })).toEqual(['yes']);
+    expect(kinds(line('1. Yes, I have built two of them.\n2. I can start on Monday, and I work in your time zone.'))).toEqual(['yes']);
+  });
+
+  it("leaves the sender's own words and links alone", () => {
+    expect(kinds(body.replace(/If something[^\n]+/, 'Our robust process is what people come back for, and you will see it at work in the first week.'), { mine: 'Our robust process' })).toEqual([]);
+    expect(kinds(body.replace('https://fit.example', 'https://fit.example/a_(b)'))).toEqual([]);
+  });
+
+  it('gives Claude one more try, with what was wrong, for the same credit', async () => {
+    const { letter, balance } = await person();
+    const bad = LETTER.replace('Bluetooth pairing is', 'I built a robust app. Pairing is'), replies = [bad, LETTER];
+    claude.reply = () => replies.shift()!;
+    const { data } = await letter('retry-good-');
+    expect(claude.asked).toHaveLength(2);
+    expect(claude.asked[1]!.user).toContain('DID NOT PASS THE CHECKS');
+    expect(claude.asked[1]!.user).toContain('It says "robust"');
+    expect(claude.asked[1]!.user).toContain('It opens with the sender');
+    expect(claude.asked[1]!.system).toBe(claude.asked[0]!.system); // so the saved instructions are used again
+    expect(data.letter).toMatch(/^Hi Nick,\n\nBluetooth pairing/);
+    expect(data.warnings).toEqual([]);
+    expect(await balance()).toBe(1);
+  });
+
+  it('warns when the second try is no better, and never asks a third time', async () => {
+    const { letter } = await person();
+    claude.reply = LETTER.replace('I\'d start with', '**First** (this week) I\'d start with');
+    const { data } = await letter('retry-same-');
+    expect(claude.asked).toHaveLength(2);
+    expect(data.warnings).toEqual(['It has brackets in it.', 'It had bold marks, which were taken out.']);
+    expect(data.letter).not.toContain('**');
+  });
+
+  it('keeps the first letter when the second try fails', async () => {
+    const { letter, balance } = await person();
+    let n = 0;
+    claude.reply = () => (n++ ? 'Sorry, no.' : LETTER.replace('Best regards', 'A robust plan.\n\nBest regards'));
+    const { status, data } = await letter('retry-broken');
+    expect(status).toBe(200);
+    expect(data.warnings[0]).toContain('"robust"');
+    expect(await balance()).toBe(1);
+  });
+
+  it('tells Claude the same rules, as a freelancer or as a team', () => {
+    for (const rules of [LETTER_FREELANCER, LETTER_AGENCY]) {
+      for (const words of ['600 to 900 characters', '"Hi there,"', 'Best regards,', 'crystal clear', 'from day one', 'slips by weeks', 'Never start an answer with "Yes,"', 'short numbered list', 'in CAPITALS', "Never repeat the client's own points"]) expect(rules).toContain(words);
+      expect(rules).not.toMatch(/HOOK|JSS|Loom|\bbadge line\b|mandatory/i);
+    }
+    expect(LETTER_AGENCY).toContain('Never open with "We built"');
   });
 });
 
@@ -207,6 +313,18 @@ describe('changing a letter', () => {
     expect(claude.asked.at(-1)!.user).toContain('USER REQUEST: Shorter');
     expect(claude.asked.at(-1)!.user).toContain('ASK1: Weekly updates | yes or no');
     expect(await balance()).toBe(10);
+  });
+
+  it('does not hold the length, or what was already there, against a change', async () => {
+    const { b, letter } = await person(10);
+    await letter('letter-short');
+    claude.asked = [];
+    claude.reply = '===LETTER===\nHi Nick,\n\nOld letter (short).\n\nBest regards,\nAnn\n===END===\n===META===\n===END===';
+    const go = (id: string, current: string) => b.go('/api/ai/letter/change', { id, letterId: 'letter-short', job, who, letter: current, request: 'Shorter' });
+    expect((await go('change-same-', 'Hi Nick, old letter (longer)')).data.warnings).toEqual([]);
+    expect(claude.asked).toHaveLength(1);
+    expect((await go('change-new--', 'Hi Nick, old letter')).data.warnings).toEqual(['It has brackets in it.']);
+    expect(claude.asked).toHaveLength(3);
   });
 
   it('two clicks at once cannot both be free', async () => {
@@ -281,7 +399,7 @@ describe('job audits', () => {
     const { b } = await person();
     claude.reply = JSON.stringify(AUDIT);
     const { data } = await b.go('/api/ai/job-audit', { id: 'job-audit-1', job, who });
-    expect(data).toMatchObject({ balance: 1, audit: { verdict: 'Apply.', competitionPressure: 'Moderate', hookSuggestion: 'I shipped FitPulse.' } });
+    expect(data).toMatchObject({ balance: 1, audit: { verdict: 'Apply.', competitionPressure: 'Moderate', hookSuggestion: 'I shipped FitPulse.', connects: null } });
   });
 
   it('is free, and needs no AI, when the job is already filled', async () => {
@@ -317,6 +435,52 @@ describe('job audits', () => {
   });
 });
 
+describe('jobs to stay away from', () => {
+  const look = (more: object, jobStats: object = {}) => { const j = readJob({ ...job, ...more, jobStats: { ...job.jobStats, ...jobStats } })!; return { j, f: facts(j) }; };
+  const none = { minValue: null, maxProposals: null, maxAge: null };
+  const judge = (more: object, jobStats: object = {}, limits: object = {}) => { const { j, f } = look(more, jobStats); return correct(AUDIT, j, f, { ...none, ...limits }); };
+
+  it('sees the known scams, and leaves normal crypto and WhatsApp work alone', () => {
+    const signs = (more: object, stats = {}) => { const { j, f } = look(more, stats); return scamSigns(j, f).length; };
+    expect(judge({ title: 'Web3 developer', description: 'First clone our GitHub repository and run the project, then we talk.' })).toMatchObject({ verdict: 'Skip this.', hookSuggestion: '', concerns: [{ title: 'Possible scam' }] });
+    expect(judge({ description: 'Nice job. Message me on Telegram.' })).toMatchObject({ verdict: 'Apply.', concerns: [{ title: 'Possible scam' }] });
+    expect(judge({ description: 'Contact me at big.boss@example.com' }, { paymentVerified: false, clientTotalJobs: 6 }).verdict).toBe('Skip this.');
+    expect(signs({ title: 'Crypto wallet app', description: 'Build a wallet with React Native. The code is on GitHub.' })).toBe(0);
+    expect(signs({ description: 'Connect our shop to the WhatsApp API, so customers can message a bot.' })).toBe(0);
+    expect(signs({ description: 'Clone the repo and fix the login screen.' })).toBe(0);
+  });
+
+  it("uses the person's own limits, and only the ones they set", () => {
+    const fixed = { jobType: 'fixed', budgetNum: 80 };
+    expect(judge({}, fixed, { minValue: 200 })).toMatchObject({ verdict: 'Skip this.', verdictReason: 'It pays $80, and your minimum is $200.', concerns: [{ title: 'Outside your own limits' }] });
+    expect(judge({}, fixed).verdict).toBe('Apply.');
+    const { j, f } = look({}, { proposalRangeLabel: '20 to 50', proposalCount: 50, timePostedMinutes: 60 * 80 });
+    expect(overLimit(j, f, { ...none, maxProposals: 30 })).toBe('It has 20 to 50 proposals, and your limit is 30.');
+    expect(overLimit(j, f, { ...none, maxAge: 48 })).toBe('It was posted 3 days ago, and your limit is 2 days.');
+    expect(overLimit(j, f, { ...none, maxProposals: 50, maxAge: 100 })).toBeNull();
+  });
+
+  it('puts the cost in Connects next to what is left', () => {
+    expect(judge({}, { requiredConnects: 16, availableConnects: 200 })).toMatchObject({ connects: { cost: 16, left: 200 }, concerns: [] });
+    expect(judge({}, { requiredConnects: 16, availableConnects: 40 }).concerns[0]).toMatchObject({ detail: 'Applying costs 16 Connects and you have 40 left.' });
+    expect(judge({}, { requiredConnects: 16, availableConnects: 4 }).concerns[0]!.title).toBe('Not enough Connects');
+    expect(judge({}, { requiredConnects: 16 }).connects).toEqual({ cost: 16, left: null });
+  });
+
+  it('sends the limits and the signs along to the AI', async () => {
+    const { b } = await person();
+    claude.reply = JSON.stringify(AUDIT);
+    await b.go('/api/ai/job-audit', { id: 'job-limits-1', job: { ...job, description: 'Text me on WhatsApp.', jobStats: { ...job.jobStats, requiredConnects: 12, availableConnects: 90 } }, who, limits: { maxAge: 48, minValue: 'x' } });
+    const { user, system } = claude.asked.at(-1)!;
+    expect(user).toContain('Oldest post: 48 hours');
+    expect(user).not.toContain('Smallest fixed price');
+    expect(user).toContain('Connects: 12 to apply, 90 left');
+    expect(user).toContain('move to WhatsApp, Telegram or email');
+    expect(system).toMatch(/on-site or needs relocation/);
+    expect(system).not.toMatch(/HOOK \d/);
+  });
+});
+
 describe('profile audits', () => {
   it('costs ten credits and works out the total itself', async () => {
     const { b } = await person(20);
@@ -324,6 +488,8 @@ describe('profile audits', () => {
     const { data } = await b.go('/api/ai/profile-audit', { id: 'profile-1', who });
     expect(data).toMatchObject({ balance: 12, audit: { overallScore: 8, status: 'Strong' } });
     expect(claude.asked.at(-1)!.user).toContain('AVERAGE RATING: Unknown');
+    expect(claude.asked.at(-1)!.user).toContain(`TODAY: ${new Date().toISOString().slice(0, 4)}`);
+    expect(claude.asked.at(-1)!.system).toContain('CHECKS TO RUN ON EVERY PROFILE');
   });
 
   it('aims the fixes, and only quotes lines that are really on the profile', async () => {
@@ -379,16 +545,17 @@ describe('misuse', () => {
 
 describe('tidying what the AI wrote', () => {
   it('leaves links alone and removes long dashes', () => {
-    expect(polish('**FitPulse**, same stack.\nhttps://fit.example/a-b', '', 0)).toBe('𝗙𝗶𝘁𝗣𝘂𝗹𝘀𝗲, same stack.\nhttps://fit.example/a-b');
-    expect(polish('Backend — all live. See — https://a.example', '', 0)).toBe('Backend. All live. See. https://a.example');
-    expect(polish('More in my portfolio if useful.\nhttps://a.example\nAnn', '', 0)).toBe('More in my portfolio if useful.\nhttps://a.example\nAnn');
-    expect(bold('**https://a.example**')).toBe('https://a.example');
+    expect(polish('Backend — all live. See — https://a.example', '', 0)).toBe('Backend, all live. See, https://a.example');
+    expect(polish('It works. — And it stays that way —\nAnn', '', 0)).toBe('It works. And it stays that way\nAnn');
+    expect(polish('More in my portfolio if useful.\nhttps://a.example/x-y\nAnn', '', 0)).toBe('More in my portfolio if useful.\nhttps://a.example/x-y\nAnn');
   });
 
   it('never leaves a hole or a $0 where the price should be', () => {
-    expect(quote('8-12', 20)).toEqual({ price: '$160-$240', time: '1-2 days' });
-    expect(quote('40', 20)).toEqual({ price: '$800', time: '1 week' });
-    expect(quote('1,200-1,500 hours', 50)).toEqual({ price: '$60,000-$75,000', time: '6-9 months' });
+    expect(quote('8-12', 20)).toMatchObject({ price: '$150-$250', time: '2 days' });
+    expect(quote('40', 20)).toMatchObject({ price: '$800', time: '2 weeks' });
+    expect(quote('40', 20, 40)).toMatchObject({ time: '1 week' });
+    expect(quote('1,200-1,500 hours', 50)).toMatchObject({ price: '$60,000-$75,000', time: '9-12 months' });
+    expect(['1', '19', '33', '99', '101', '123'].map((h) => quote(h, 47)!.price)).toEqual(['$50', '$900', '$1,600', '$4,700', '$4,700', '$5,750']); // steps of $50, $100 and $250, never $0
     expect(polish('$6,000 fixed, tests included. Timeline: [X weeks].\nCall me.', '', 45)).toBe('$6,000 fixed, tests included.\nCall me.');
     expect(polish('Hello.\n{{PRICE}} fixed, {{TIMELINE}}.\nCall me.', '', 45)).toBe('Hello.\nCall me.');
   });

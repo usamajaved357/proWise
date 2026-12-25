@@ -51,7 +51,7 @@
     return {
       hasLocationFilter: !!only, reqCountries: only ? [Snag.country(only)] : null, contractorTier: { 'entry level': 1, intermediate: 2, expert: 3 }[tier] ?? null,
       engagementDuration: /(Less than (?:1|a) (?:week|month)|1 to 3 months|3 to 6 months|More than 6 months)\s*\n+\s*(?:Duration|Project length)/i.exec(page)?.[1] ?? null,
-      requiredConnects: int(/(?:Send a proposal for|Required Connects to submit a proposal):?\s*(\d+)/i.exec(page)), isContractToHire: /contract-to-hire/i.test(page), clientMemberSince: /Member since ([A-Z][a-z]{2} \d{1,2}, \d{4})/.exec(page)?.[1] ?? null
+      requiredConnects: int(/(?:Send a proposal for|Required Connects to submit a proposal):?\s*(\d+)/i.exec(page)), availableConnects: int(/Available Connects:?\s*(\d+)/i.exec(page)), isContractToHire: /contract-to-hire/i.test(page), clientMemberSince: /Member since ([A-Z][a-z]{2} \d{1,2}, \d{4})/.exec(page)?.[1] ?? null
     };
   }
   /** The client's country: the first line about them that is not a number, a badge or a rating. */

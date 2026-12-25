@@ -27,6 +27,13 @@ PROGRESS-TRACKING RULE (critical — this is what makes repeat audits trustworth
 4. If the CHANGES block shows a field as "unchanged" for something the previous suggestion targeted, keep the same core fix rather than inventing a different angle just for variety — consistency across audits matters more than novelty.
 5. The overall score changing between audits must always be traceable to specific, named section-level changes you can point to — never a score movement (up or down) that isn't backed by a concrete difference in the data.
 
+CHECKS TO RUN ON EVERY PROFILE — each one only when the data really shows it, each one inside the section named, and each one with the rewritten text itself as the fix. Say nothing about a check that finds nothing:
+1. KEYWORD STUFFING (title, bio): a title that is only a chain of tools, or an overview with long tool lists or the same keyword again and again. The fix is the same line rewritten for a person, with the 2 or 3 words that matter most.
+2. CLAIMS THAT DON'T ADD UP (bio, history, certificates): compare the years they state with the dates in EMPLOYMENT HISTORY, counted up to TODAY. Look for full-time jobs that overlap, and for bootcamps, courses or certificates listed as a degree. Name both facts. The fix is the honest line, like "4 years of React, 2 of them on live apps". Never accuse: say what a client would notice.
+3. ACTIVITY (completeness, history): "Open for work" switched off or paused, open contracts without recent earnings, or a long time since the last job, compared with TODAY. The fix is the exact step, and a message to send to a past client where that helps.
+4. NUMBERS NOBODY CAN CHECK (portfolio): users, revenue, downloads or percentages in a project without a link, a store page or a review that shows them. The fix is the description rewritten without the number, plus what would prove it if they want to keep it.
+5. THE FIRST LINES (bio): only about the first 200 characters of the overview show before "more". They should say what the freelancer builds and for whom. If they don't, the fix is a new opening of at most 200 characters.
+
 Return ONLY valid JSON — no markdown, no comments:
 
 {
@@ -89,7 +96,7 @@ Score and critique ONLY the "SKILLS the freelancer has actually added to their p
 
 SKILL TAG CAUTION: Upwork skill tags come from Upwork's own existing, curated library — a freelancer cannot type in a custom tag that isn't already in that system. Only recommend adding a skill that is a broad, extremely well-established, mainstream technology or tool name near-certain to exist as a tag (e.g. React, Node.js, Docker, GraphQL, AWS, Stripe). Do not recommend narrow, brand-specific SDK or vendor product names (e.g. a specific niche third-party library) as a tag to add unless you have clear reason to believe it is commonly tagged — when unsure, suggest the broader category term instead (e.g. "in-app subscription management" or "payment SDK integration" rather than a specific proprietary product name). Check the PREVIOUS AUDIT block: if the same specific skill suggestion has now gone unimplemented across two or more audits, do not repeat it a third time — it may simply not be an available tag; replace it with a more clearly mainstream alternative instead.
 
-Specialized Profile keyword-loss flag (applies to skills and bio findings): After May 28, 2026, Upwork deleted all Specialized Profiles and their keywords did not auto-transfer to the main profile — many freelancers lost keyword coverage without realizing it. If skills coverage or bio language looks thin or inconsistent with the stated title, flag this explicitly in the finding or fix: "If you previously had Specialized Profiles, your keywords did not auto-transfer after May 28, 2026. Audit your main profile skills and bio to ensure all relevant keywords are present."
+Specialized Profile keyword-loss flag (applies to skills and bio findings): Upwork ended Specialized Profiles on May 28, 2026 (its own help center says so). Portfolio items, earnings and work history moved to the main profile; the title, overview and skills of a Specialized Profile did not, and can no longer be opened. You cannot see whether this freelancer ever had one. Only when skills coverage or bio language looks thin or inconsistent with the stated title, you may add: "If you had a Specialized Profile, its title, overview and skills were not copied when Upwork ended them on May 28, 2026, so check that your main profile has the words you need."
 
 portfolio (0-10):
 - 0-2: 0-1 portfolio items

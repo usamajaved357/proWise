@@ -73,13 +73,12 @@ ai.use(signedIn, fromUs, bodyLimit({ maxSize: 400_000, onError: (c) => c.json({ 
 
 const read = async (c: Context<App>): Promise<Body> => object(await c.req.json().catch(() => null));
 function style(body: Body): LetterStyle {
-  const s = object(body.settings), words = number(s.words), price = text(s.price, 10), priceText = text(s.priceText, 120);
+  const s = object(body.settings), price = text(s.price, 10), priceText = text(s.priceText, 120);
   return {
-    length: text(s.length, 20), tone: text(s.tone, 20), open: text(s.open, 20), note: text(s.note, 450), must: texts(s.must, 2, 200), only: s.only === true, priceText,
-    words: words ? Math.min(200, Math.max(60, Math.round(words))) : null,
+    tone: text(s.tone, 20), note: text(s.note, 450), must: texts(s.must, 2, 200), only: s.only === true, priceText,
     price: price === 'none' || (price === 'other' && priceText) ? price : 'rate',
-    // On unless switched off; a weekly promise and the total earned only when switched on.
-    ask: s.ask !== false, call: s.call !== false, badge: s.badge !== false, weekly: s.weekly === true, earned: s.earned === true
+    week: Math.min(80, Math.max(5, Math.round(number(s.week) ?? 30))),
+    free: s.free === true, weekly: s.weekly === true
   };
 }
 const NO_JOB = "We couldn't read this job. Reload the page and try again.";
@@ -117,9 +116,10 @@ ai.post('/job-audit', async (c) => {
   const body = await read(c), job = readJob(body.job), who = readApplicant(body.who, body.categories);
   if (!job) return bad(c, 'NO_JOB', NO_JOB);
   if (!who) return bad(c, 'NO_PROFILE', NO_PROFILE);
+  const own = object(body.limits), limits = { minValue: number(own.minValue), maxProposals: number(own.maxProposals), maxAge: number(own.maxAge) };
   const filled = alreadyFilled(job); // nothing to judge, nothing to pay
   if (filled) return c.json({ audit: filled, balance: await left(c) });
-  return charged(c, 'job', body.id, async (signal) => ({ audit: await auditJob(c.env, job, who, signal) }));
+  return charged(c, 'job', body.id, async (signal) => ({ audit: await auditJob(c.env, job, who, limits, signal) }));
 });
 
 /** Every new job on one page of the person's feed: apply, maybe or skip. One charge for all of them. */

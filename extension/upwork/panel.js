@@ -35,7 +35,7 @@
     if (!au) return `<div class="pb"><div class="empty"><div class="h3">Is this job worth it?</div><p>The AI reads the post, the client and your profile, then gives you one plain answer.</p><button type="button" class="btn p" ${a('audit')}>${icon('search')}Audit this job · 1 credit</button></div></div>`;
     const n = score(), c = Snag.call(n), p = parts(), v = S.values;
     const mine = Snag.range(), rate = v.hourly && mine && v.top ? (() => { const max = Math.max(mine[1], v.top) * 1.2, at = (x) => Math.min(100, (x / max) * 100); return `<div class="fl plain ${v.top < mine[0] ? 'bad' : ''}" style="padding-top:0"><div class="fl-top"><span>Your range <small>${Snag.span(mine)}</small></span><b>${v.low && v.low !== v.top ? `$${v.low}-` : ''}$${Math.round(v.top)}/hr</b></div><div class="tr"><i class="z" style="left:${at(mine[0])}%;right:${100 - at(mine[1])}%"></i><i class="pin" style="left:${at(v.top)}%"></i></div></div>`; })() : '';
-    return `<div class="pb"><div class="sec">${badge(c.k, c.do)}<div class="big" style="margin-top:16px"><b>${n}%</b><span>match</span></div><div style="margin:12px 0 16px">${meter(n, c.k)}</div><div class="h3">${c.fit}</div><p style="margin-top:4px;color:var(--ink2)">${esc(au.verdictReason)}</p></div>
+    return `<div class="pb"><div class="sec">${badge(c.k, c.do)}<div class="big" style="margin-top:16px"><b>${n}%</b><span>match</span></div><div style="margin:12px 0 16px">${meter(n, c.k)}</div><div class="h3">${c.fit}</div><p style="margin-top:4px;color:var(--ink2)">${esc(au.verdictReason)}</p>${au.connects ? `<p class="mut" style="margin-top:6px;font-size:13px">${au.connects.cost} Connects to apply${au.connects.left === null ? '' : `, ${au.connects.left} left`}</p>` : ''}</div>
       <div class="sec f"><div class="row sb"><span class="lbl">What makes the score</span>${Object.values(D.prefs.imp).some((x) => x !== 'Normal') ? `<button type="button" class="tl" ${a('imp0')}>Reset</button>` : ''}</div>
       ${Snag.PARTS.map(([k, name]) => { const [x, word, why] = p[k], open = S.part === k, l = Snag.level(x); return `<div class="part is-${l}"><button type="button" ${a('part-open', k)} aria-expanded="${open}"><span>${name}</span>${meter(x, l)}<b>${esc(word)}</b>${ic(l)}</button>${open ? `<div class="det"><p>${esc(why)}</p>${k === 'budget' ? rate : ''}<div class="row" style="gap:12px"><span class="mut" style="font-size:13px;white-space:nowrap">Matters to me</span><div class="grow">${seg(`imp:${k}`, ['Low', 'Normal', 'High'], D.prefs.imp[k] ?? 'Normal', `How much ${name.toLowerCase()} matters`)}</div></div></div>` : ''}</div>`; }).join('')}</div>
       ${au.hookSuggestion && c.k !== 'bad' ? `<div class="sec"><div class="row sb"><span class="lbl">Open with this line</span><button type="button" class="tl" ${a('copy', au.hookSuggestion)}>${icon('copy')}Copy</button></div><div class="quote">${esc(au.hookSuggestion)}</div></div>` : ''}
@@ -44,11 +44,10 @@
   }
 
   function plan() {
-    const l = D.prefs.letter, p = Snag.profile(), usable = p.pieces.filter((x) => x.use !== 'Never'), first = [...usable].sort((x, y) => !!y.url - !!x.url), facts = [p.facts.jss && (p.raw.jss || (p.raw.jobSuccessScore && `${p.raw.jobSuccessScore}%`)) && `${String(p.raw.jss ?? p.raw.jobSuccessScore).replace('%', '')}% job success`, p.facts.tier && p.raw.tier].filter(Boolean).join(' · ');
-    return `<div class="pb">${low()}<div class="sec"><div class="lbl">How to open</div>${K.openings(l.open)}</div>
-      <div class="sec"><div class="lbl">Proof to use <span class="soft">· ${S.picks.length ? `${S.picks.length} of 2 picked` : 'picked for you'}</span></div>${first.length ? `<div class="apps ${first.length > 6 ? 'many' : ''}">${first.map((x) => `<button type="button" class="app" title="${esc(x.name)}" ${a('pick', x.name)} aria-pressed="${S.picks.includes(x.name)}" ${x.url ? '' : 'disabled'}>${K.tile(x, p.pieces.indexOf(x))}<b>${esc(Snag.shortName(x.name))}</b><span>${x.url ? esc(x.skills[0] ?? 'Project') : 'Needs a link'}</span><i class="t">${mark('ok')}</i></button>`).join('')}</div>` : `<p class="mut" style="font-size:13.5px">Your profile has no projects yet. Letters are stronger with one.</p>`}</div>
-      <div class="sec"><div class="lbl">Tone</div>${seg('tone', K.TONES, l.tone, 'Tone')}${K.length(l.words)}<div class="lbl" style="margin:8px 0 6px">Price</div>${K.price(l)}</div>
-      <div class="sec f">${set('Ask a question', 'One short question about their job', sw('part', l.ask, 'Ask a question', 'ask'))}${set('Suggest a call', '', sw('part', l.call, 'Suggest a call', 'call'))}${set('Promise weekly updates', 'Only if you will send them', sw('part', l.weekly, 'Promise weekly updates', 'weekly'))}${set('Badge line', facts || 'Nothing to show yet', sw('part', l.badge, 'Badge line', 'badge'))}<input class="inp" style="margin-top:8px" data-i="note" value="${esc(S.note)}" maxlength="300" placeholder="Anything it must say?" aria-label="Anything it must say"></div></div>
+    const l = D.prefs.letter, p = Snag.profile(), usable = p.pieces.filter((x) => x.use !== 'Never'), first = [...usable].sort((x, y) => !!y.url - !!x.url);
+    return `<div class="pb">${low()}<div class="sec"><div class="lbl">Proof to use <span class="soft">· ${S.picks.length ? `${S.picks.length} of 2 picked` : 'the closest one, picked for you'}</span></div>${first.length ? `<div class="apps ${first.length > 6 ? 'many' : ''}">${first.map((x) => `<button type="button" class="app" title="${esc(x.name)}" ${a('pick', x.name)} aria-pressed="${S.picks.includes(x.name)}" ${x.url ? '' : 'disabled'}>${K.tile(x, p.pieces.indexOf(x))}<b>${esc(Snag.shortName(x.name))}</b><span>${x.url ? esc(x.skills[0] ?? 'Project') : 'Needs a link'}</span><i class="t">${mark('ok')}</i></button>`).join('')}</div>` : `<p class="mut" style="font-size:13.5px">Your profile has no projects yet. Letters are stronger with one.</p>`}</div>
+      <div class="sec"><div class="lbl">Tone</div>${seg('tone', K.TONES, l.tone, 'Tone')}<div class="lbl" style="margin:14px 0 6px">Price</div>${K.price(l)}<div class="lbl" style="margin:14px 0 6px">How it ends</div>${K.ending(l)}</div>
+      <div class="sec f">${set('Promise weekly updates', 'Only if you will send them', sw('part', l.weekly, 'Promise weekly updates', 'weekly'))}<input class="inp" style="margin-top:8px" data-i="note" value="${esc(S.note)}" maxlength="300" placeholder="Anything it must say?" aria-label="Anything it must say"></div></div>
       <div class="pf"><button type="button" class="btn p" ${a('write')}>${icon('pen')}Write it · 1 credit</button>${letters() && S.kind === 'apply' ? `<button type="button" class="btn g" ${a('back')}>Back</button>` : ''}</div>`;
   }
 
@@ -57,7 +56,8 @@
   function letterStep() {
     const v = now(), l = letters(), plainText = v.letter.normalize('NFKC'), asks = v.asks ?? [];
     return `<div class="pb"><div class="sec"><div class="row sb">${badge('ok', v.own ? 'Your own text' : 'Ready to check')}<div class="vers" role="group" aria-label="Versions">${l.vers.map((x, i) => `<button type="button" ${a('version', i)} aria-pressed="${l.v === i}">${x.own ? 'Yours' : `v${i + 1 - (l.vers[0].own ? 1 : 0)}`}</button>`).join('')}</div></div>
-      <p class="mut" style="margin-top:12px;font-size:13.5px"><b style="color:var(--ink)">${words(v.letter)} words</b>${v.answers?.length ? ` and ${v.answers.length} answer${v.answers.length > 1 ? 's' : ''}` : ''}, in the form. Read it, then press submit yourself.</p></div>
+      <p class="mut" style="margin-top:12px;font-size:13.5px"><b style="color:var(--ink)">${plainText.trim().length} characters</b>${v.answers?.length ? ` and ${v.answers.length} answer${v.answers.length > 1 ? 's' : ''}` : ''}, in the form. Read it, then press submit yourself.</p></div>
+      ${v.warn?.length ? `<div class="sec"><div class="note">${mark('warn')}<div><b>Look at this first</b>${v.warn.map((x) => `<br>${esc(x)}`).join('')}</div></div></div>` : ''}
       ${v.tip ? `<div class="sec"><div class="note">${mark('warn')}<div><b>Before you send</b><br>${esc(v.tip)}</div></div></div>` : ''}
       <div class="sec"><div class="lbl">What the client sees first</div><div class="quote" style="font-size:14px;font-weight:500">${esc(plainText.replace(/\s+/g, ' ').slice(0, 160))}<span class="mut">...</span></div></div>
       ${asks.length ? `<div class="sec"><div class="row sb"><span class="lbl">Covers what they asked for</span><b style="font-size:13px">${asks.filter((x) => x.covered).length} of ${asks.length}</b></div><ul class="why">${asks.map((x) => `<li>${ic(x.covered ? 'ok' : 'warn')}<span class="grow">${esc(x.text[0].toUpperCase() + x.text.slice(1))}</span>${x.covered ? '' : `<button type="button" class="tl" ${a('cover', x.text)}>${icon('plus')}Add</button>`}</li>`).join('')}</ul></div>` : ''}
@@ -165,9 +165,12 @@
     return false;
   }
 
+  /** Their own limits from Alerts, for the ones that are switched on. */
+  const limits = () => { const { lim, off } = D.prefs, on = (k, any) => (off[k] || any(lim[k]) ? null : lim[k]); return { minValue: on('fixed', (v) => !v), maxProposals: on('prop', (v) => v >= 60), maxAge: on('age', (v) => v > 168) }; };
+
   async function doAudit() {
     const p = Snag.profile(), job = S.job;
-    const answer = await long('audit', 1500, () => Snag.api('/ai/job-audit', { id: crypto.randomUUID(), job: Snag.jobForServer(job), who: Snag.who(p), categories: p.fields }));
+    const answer = await long('audit', 1500, () => Snag.api('/ai/job-audit', { id: crypto.randomUUID(), job: Snag.jobForServer(job), who: Snag.who(p), categories: p.fields, limits: limits() }));
     if (!good(answer, 'audit')) return;
     D.work[job.id] = { ...D.work[job.id], audit: { ...answer.audit, for: p.id } };
     await Snag.save('work');
@@ -175,7 +178,7 @@
 
   const settings = (p) => {
     const l = D.prefs.letter, always = p.pieces.filter((x) => x.use === 'Always' && x.url).map((x) => x.name);
-    return { tone: l.tone.toLowerCase(), words: l.words, open: l.open, price: l.price, priceText: l.priceText, ask: l.ask, call: l.call, badge: l.badge, weekly: l.weekly, earned: p.facts.earned, note: [S.note, l.always].map((x) => x.trim().replace(/\.$/, '')).filter(Boolean).join('. '), must: (S.picks.length ? S.picks : always).slice(0, 2), only: S.picks.length > 0 };
+    return { tone: l.tone.toLowerCase(), price: l.price, priceText: l.priceText, week: l.week, free: l.free, weekly: l.weekly, note: [S.note, l.always].map((x) => x.trim().replace(/\.$/, '')).filter(Boolean).join('. '), must: (S.picks.length ? S.picks : always).slice(0, 2), only: S.picks.length > 0 };
   };
   const tipOf = (r) => r.tips?.[0] ?? '';
 
@@ -192,7 +195,7 @@
     const typed = Snag.form.letter().trim(), before = letters()?.vers[0]?.own ? [letters().vers[0]] : typed && !letters() ? [{ own: true, letter: typed, answers: [], asks: [] }] : [], id = crypto.randomUUID();
     const answer = await long('letter', 4500, () => Snag.api('/ai/letter', { id, job: Snag.jobForServer(job), who: Snag.who(p, { picks: S.picks, facts: true }), settings: settings(p), categories: p.fields, questions: Snag.form.questions() }));
     if (!good(answer, 'write')) return;
-    const vers = [...before, { letter: answer.letter, answers: answer.answers.filter(Boolean).length ? answer.answers : [], asks: answer.asks, tip: tipOf(answer) }];
+    const vers = [...before, { letter: answer.letter, answers: answer.answers.filter(Boolean).length ? answer.answers : [], asks: answer.asks, tip: tipOf(answer), warn: answer.warnings }];
     D.work[job.id] = { ...D.work[job.id], letters: { id, vers, v: vers.length - 1, changes: 0, at: Date.now() } };
     Snag.form.fill(answer.letter, answer.answers);
     S.step = 'letter';
@@ -202,7 +205,7 @@
   const REQUEST = {
     short: (v) => `Make it clearly shorter: about ${Math.max(50, words(v.letter) - 30)} words in total. Keep the opening, the strongest project with its link, and the sign-off.`,
     bold: () => 'Make it more confident and direct. No hedging and no filler.', warm: () => 'Make it warmer and more personal, without getting longer.',
-    hook: () => 'Write a different, stronger opening line. Keep everything else.', swap: () => 'Replace one of the projects with a different one from the portfolio list that also fits. Keep everything else.',
+    hook: () => 'Write a different, stronger first sentence about their problem or risk. Keep everything else.', swap: () => 'Replace one of the projects with a different one from the portfolio list that also fits. Keep everything else.',
     rate: (v) => (priced(v.letter) ? 'Take the price, the rate and the timeline out. Keep everything else.' : 'Add the hourly rate naturally in one short sentence. Keep everything else.')
   };
   async function change(kind, request) {
@@ -216,7 +219,7 @@
     if (me !== run) return;
     S.busy = null;
     if (!good(answer)) return;
-    l.vers = [...l.vers.slice(0, l.v + 1), { letter: answer.letter, answers: v.answers, asks: answer.asks.length ? answer.asks : v.asks }].slice(-8);
+    l.vers = [...l.vers.slice(0, l.v + 1), { letter: answer.letter, answers: v.answers, asks: answer.asks.length ? answer.asks : v.asks, warn: answer.warnings }].slice(-8);
     l.v = l.vers.length - 1;
     l.changes++;
     Snag.form.fill(answer.letter);
