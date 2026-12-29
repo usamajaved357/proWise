@@ -18,10 +18,11 @@
     if (p.type === 'freelancer') Object.assign(who.profile, { portfolioCount: p.pieces.length, portfolioTitles: p.pieces.map((x) => [x.name, x.role, x.skills.length && `Skills: ${x.skills.join(', ')}`, x.about, x.url ? `URL: ${x.url}` : 'No link'].filter(Boolean).join(' | ')) });
     const snapshot = { ...who.profile };
     if (before) Object.assign(who.profile, { previousAudit: before.audit, profileChanges: changes(before.snapshot, snapshot) });
-    const { aim } = Snag.data.prefs, answer = await Snag.api('/ai/profile-audit', { id: crypto.randomUUID(), who, categories: p.fields, aim: { field: aim.field, rate: aim.rate || null } });
+    const { aim } = Snag.data.prefs, answer = await Snag.api('/ai/profile-audit', { id: crypto.randomUUID(), who, categories: p.fields, aim: { field: aim.field, rate: Snag.aimRate(p) } });
     if (answer.code) return answer;
     delete snapshot.portfolio; delete snapshot.portfolios;
-    Snag.data.audits[p.id] = { at: Date.now(), audit: answer.audit, done: {}, snapshot, before: before?.audit.overallScore ?? null };
+    const at = Date.now(), so = before?.history ?? (before ? [{ at: before.at, score: before.audit.overallScore }] : []);
+    Snag.data.audits[p.id] = { at, audit: answer.audit, done: {}, edits: {}, snapshot, before: before?.audit.overallScore ?? null, history: [...so, { at, score: answer.audit.overallScore }].slice(-12) };
     await Snag.save('audits');
     return answer;
   };
@@ -36,5 +37,56 @@
   Snag.auditScore = ({ audit, done }, type) => {
     const w = type === 'agency' ? WEIGHTS.agency : WEIGHTS;
     return Object.values(done).some(Boolean) ? Math.round(audit.sections.reduce((t, s) => t + Snag.sectionScore(s, done) * (w[s.id] ?? 0), 0) * 10) / 10 : audit.overallScore;
+  };
+
+  // ── What the page shows ────────────────────────────────────────────────
+  Snag.SECTIONS = {
+    freelancer: ['Title', 'Overview', 'Skills', 'Portfolio', 'Work history', 'Credibility', 'Certifications', 'Completeness', 'Rate and niche'],
+    agency: ['Tagline', 'Description', 'Skills', 'Services', 'Portfolio', 'Featured clients', 'Work history', 'Credibility', 'Team', 'Positioning']
+  };
+  /** Sections where a paste on Upwork is all it takes. The others need new work, clients or time. */
+  Snag.QUICK = ['title', 'bio', 'summary', 'description', 'skills', 'services', 'positioning'];
+  Snag.weightOf = (id, type) => (type === 'agency' ? WEIGHTS.agency : WEIGHTS)[id] ?? 0;
+  Snag.standing = (n) => [[9, 'Elite'], [7.5, 'Strong'], [6, 'Good'], [4.5, 'Average'], [3, 'Weak'], [0, 'Critical']].find(([from]) => n >= from)[1];
+  /** The rate the slider shows is the one the audit gets: what they set, or a fifth more than today. */
+  Snag.aimRate = (p) => Snag.data.prefs.aim.rate || Math.round((Snag.rateOf(p.raw) ?? 40) * 1.2);
+
+  /**
+   * A fix is advice with the text to paste in quotes, sometimes more than one. This takes it apart:
+   * `{ say }` is what to do, `{ paste }` is a text for the profile. Names and numbers in quotes, like "React Native" or "$30/hr", stay in the advice.
+   */
+  Snag.fixParts = (fix, id) => {
+    const out = [], tell = (s) => { const t = s.replace(/^[\s.,;:)]+/, '').replace(/[ \t]+/g, ' ').trim(); if (/[a-z]{3}/i.test(t)) out.push({ say: t[0].toUpperCase() + t.slice(1) }); };
+    const whole = ['title', 'bio', 'summary', 'description'].includes(id), text = (t) => (whole ? t.length >= 12 : /,\s/.test(t) || t.split(/\s+/).length >= 5);
+    let at = 0;
+    for (const m of fix.matchAll(/["“]([^"“”]*)["”]/g)) {
+      if (!text(m[1].trim())) continue;
+      tell(fix.slice(at, m.index)); out.push({ paste: m[1].trim() }); at = m.index + m[0].length;
+    }
+    tell(fix.slice(at));
+    return at || !whole ? out : [{ paste: fix.trim() }]; // these are all text, even without quotes
+  };
+
+  /** Free and at once: is the profile complete? Only about what the last sync saw, so what is missing is "not seen". [name, fine, what was found] */
+  Snag.basics = (p) => {
+    const r = p.raw, n = (x) => (Array.isArray(x) ? x.length : +x || 0), many = (k, one, most = `${one}s`) => `${k} ${k === 1 ? one : most}`, not = 'Not seen';
+    const title = String(r.title ?? '').trim(), about = String(r.bio ?? r.description ?? '').trim(), skills = n(r.skillsArr ?? r.skills), items = Math.max(p.pieces.length, p.total ?? 0), links = p.pieces.filter((x) => x.url).length;
+    const text = (name, t) => [name, t.length >= 300, t ? `${t.length < 300 ? 'Short: ' : ''}${t.length.toLocaleString('en-US')} characters` : not], some = (name, k, one, most) => [name, k > 0, k ? many(k, one, most) : not], has = (name, x) => [name, !!String(x ?? '').trim(), String(x ?? '').replace(/\s*\|\s*/g, ', ').trim() || not];
+    const common = [['Skills', skills >= 10, skills ? `${many(skills, 'skill')}${skills < 10 ? ', room for more' : ''}` : not], ['Portfolio', items >= 5, items ? `${many(items, 'project')}${items < 5 ? ', room for more' : ''}` : not], ['Project links', p.pieces.length > 0 && links === p.pieces.length, p.pieces.length ? `${links} of ${p.pieces.length} have a link` : 'No projects yet']];
+    if (p.type === 'agency') return [has('Tagline', r.summary), text('Description', about), ...common, some('Services', n(r.services), 'service'), some('Featured clients', n(r.featuredClients), 'client'), some('Team', n(r.members), 'member'), some('Awards', n(r.awards), 'award'), has('Languages', (r.languages ?? []).join?.(', ') ?? r.languages), has('Smallest project', r.minimumProjectSize), has('Year founded', r.agencyYearFounded)];
+    return [
+      ['Title', title.length > 0 && title.length <= 70, title ? `${title.length > 70 ? 'Too long: ' : ''}${title.length} of 70 characters` : not], text('Overview', about), ...common,
+      some('Experience', n(r.show?.work) || n(r.employmentCount), 'job'), some('Certifications', n(r.certificationCount), 'certificate'), some('Testimonials', n(r.testimonialCount), 'testimonial'),
+      ['Education', !!r.education, r.education ? 'Listed' : not], has('Languages', Array.isArray(r.languages) ? r.languages.join(', ') : r.languages), ['Intro video', !!r.hasVideoIntro, r.hasVideoIntro ? 'Added' : not], ['ID check', !!r.idVerified, r.idVerified ? 'Verified' : not]
+    ];
+  };
+
+  /** Sections whose part of the profile is different from what the audit read. */
+  Snag.changedSince = (p, { at, snapshot: was }) => {
+    if (!was || p.savedAt <= at) return [];
+    const flat = (x) => JSON.stringify(x ?? '').replace(/\\n|\s+/g, ' ').toLowerCase(), is = { ...p.raw, portfolioCount: p.pieces.length };
+    const reads = p.type === 'agency' ? { summary: ['summary'], description: ['description'], skills: ['skills', 'skillsArr'], services: ['services'], featuredClients: ['featuredClients'], team: ['members', 'managers'], positioning: ['minRate', 'maxRate', 'minimumProjectSize'] }
+      : { title: ['title'], bio: ['bio'], skills: ['skillsArr'], portfolio: ['portfolioCount'], credibility: ['idVerified', 'testimonialCount'], certificates: ['certificationCount'], completeness: ['hasVideoIntro', 'githubLinked', 'languages', 'availability'], positioning: ['hourlyRate'] };
+    return Object.entries(reads).filter(([, keys]) => keys.some((k) => k in was && k in is && flat(was[k]) !== flat(is[k]))).map(([id]) => id);
   };
 }
