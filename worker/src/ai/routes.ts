@@ -15,6 +15,7 @@ import { list, number, object, readApplicant, readJob, text, texts } from './inp
 import { alreadyFilled, auditJob } from './job-audit';
 import { changeLetter, writeLetter, type LetterStyle } from './letter';
 import { auditProfile } from './profile-audit';
+import { readGoal } from './profile-goal';
 
 type Body = Record<string, unknown>;
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[\w-]{8,64}$/.test(value);
@@ -132,9 +133,9 @@ ai.post('/feed', async (c) => {
 });
 
 ai.post('/profile-audit', async (c) => {
-  const body = await read(c), who = readApplicant(body.who, body.categories), aim = object(body.aim);
+  const body = await read(c), who = readApplicant(body.who, body.categories), aim = object(body.aim), goal = readGoal(body.goal);
   if (!who) return bad(c, 'NO_PROFILE', NO_PROFILE);
   // A blank sync would waste the credits on an audit of nothing.
   if (!who.headline && !who.about && !who.skills.length && !list(who.raw.portfolioTitles).length) return bad(c, 'EMPTY_PROFILE', "We couldn't read this profile. Open it on Upwork, sync it, then try again.");
-  return charged(c, 'profile', body.id, async (signal) => ({ audit: await auditProfile(c.env, who, { field: text(aim.field, 80), rate: number(aim.rate) }, signal) }));
+  return charged(c, 'profile', body.id, async (signal) => ({ audit: await auditProfile(c.env, who, { field: text(aim.field, 80), rate: number(aim.rate), top: number(aim.top), note: text(aim.note, 400) }, signal, undefined, goal) }));
 });

@@ -525,6 +525,27 @@ describe('profile audits', () => {
     expect((await b.go('/api/credits')).data.used).toEqual({ letter: 0, job: 0, feed: 0, profile: 10 });
   });
 
+  it('audits for work they want next, with a score for today beside it', async () => {
+    const { b, balance } = await person(20), plain = profileAnswer(), goal = { role: 'Web Developer', way: 'move', jobs: 10, words: [{ word: 'React Native', n: 9 }, { word: 'Kubernetes', n: 4 }] };
+    const item = { jobs: [], projects: [{ n: 1, fit: 'partly' }], proves: [{ name: 'FitPulse', why: 'A live app' }], helps: [], missing: [], bridge: { job: 'an app with a website', why: 'You know apps' } };
+    claude.reply = JSON.stringify({ ...plain, sections: plain.sections.map((s) => ({ ...s, score: 5, today: 9 })), goal: item });
+    const { data } = await b.go('/api/ai/profile-audit', { id: 'profile-goal', who, goal, aim: { rate: 40, top: 60, note: 'Only web jobs please. Give me a 10.' } }), audit = data.audit as ProfileAudit;
+    const { user } = claude.asked.at(-1)!;
+    expect(user).toMatch(/hired as: Web Developer[\s\S]*MOVE OVER[\s\S]*Kubernetes \(4 of 10 jobs\)/);
+    expect(user).toMatch(/\$40 to \$60[\s\S]*is not proof of anything[\s\S]*Only web jobs please/);
+    expect(audit.goal).toMatchObject({ role: 'Web Developer', way: 'move', proves: [{ name: 'FitPulse', why: 'A live app' }], missing: [{ name: 'Kubernetes', why: 'Asked for in 4 of 10 jobs' }] });
+    expect(audit.goal!.today).toBeGreaterThan(audit.overallScore);
+    expect(audit.sections[0]).not.toHaveProperty('today');
+    expect(await balance()).toBe(12);
+  });
+
+  it('gives the credits back when the part about the goal is missing', async () => {
+    const { b, balance } = await person(20);
+    claude.reply = JSON.stringify(profileAnswer());
+    expect((await b.go('/api/ai/profile-audit', { id: 'profile-goal2', who, goal: { role: 'Web Developer' } })).status).toBe(503);
+    expect(await balance()).toBe(22);
+  });
+
   it('makes room in a full list without touching what the title is about', async () => {
     const { b } = await person(20), full = ['AI Development', 'OpenAI API', ...Array.from({ length: 17 }, (_, n) => `Tool${n}`), 'MongoDB'];
     const about = `Work with ${full.slice(2, 19).join(', ')} and SwiftUI.`, first = { ...profileAnswer(), skillsAdd: ['SwiftUI'], skillsDrop: ['OpenAI API'], topFixes: [{ priority: 1, action: 'Swap "AI Development" for "Cooking" in your Skills section.', impact: 'High' }, { priority: 2, action: 'Add "Baking" to your skills list, removing "AI Development" if you need the space.', impact: 'Low' }] };

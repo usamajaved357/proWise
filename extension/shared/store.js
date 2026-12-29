@@ -4,7 +4,7 @@
 //   jobs      the last jobs opened on their own page, for Jobs for you and to compare with the filters in Alerts
 //   found     the jobs from the feed, each with the AI's answer, for Jobs for you: the newest 200, up to 30 days
 //   work      per job: its audit and its letters
-//   audits    per profile: the last profile audit
+//   audits    per profile: every audit, the newest first, each for the profile as it is or for a goal; `use` is what they said about words of a goal
 //   covers    per profile: small copies of the project pictures, by project name
 //   user, credits   the signed-in person, as the server last said
 {
@@ -12,7 +12,7 @@
     prefs: {
       preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, own: null, off: { past: true }, not: { type: [], level: [], span: [] }, away: [], range: {}, slack: 0, bad: ['unlimited revisions'], want: [], imp: {}, agreed: 0,
       letter: { tone: 'Friendly', price: 'rate', priceText: '', week: 30, free: false, weekly: false, always: '' },
-      aim: { field: '', rate: 0 }, low: 10, look: 'light', on: { skip: true }, side: 'Right'
+      goal: {}, low: 10, look: 'light', on: { skip: true }, side: 'Right'
     },
     profiles: [], active: null, jobs: [], found: [], work: {}, audits: {}, covers: {}, user: null, credits: null, pending: null
   };
@@ -30,6 +30,8 @@
     for (const k of ['ping', 'stay']) delete D.prefs[k]; // until 2.2 jobs were checked by themselves
     for (const k of ['panel', 'check', 'sound']) delete D.prefs.on[k];
     for (const p of D.profiles) p.fields = named(p.fields ?? []);
+    delete D.prefs.aim; // until 2.3 an audit had one aim; now each profile has its goals
+    for (const [id, a] of Object.entries(D.audits)) if (a.audit) D.audits[id] = { list: [{ id: `a${a.at}`, goal: null, ...a, history: undefined }], scores: (a.history ?? []).slice(0, -1), use: {} }; // and only the last audit was kept
     return D;
   };
   /** The same text for the same content: Chrome gives saved objects back with their keys in another order. */
