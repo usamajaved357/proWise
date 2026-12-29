@@ -115,7 +115,9 @@
   /** Whether the job passes. A few sliders may miss when the person allows it; the rest never. */
   Snag.judge = (v, text, prefs) => { const m = Snag.misses(v, text, prefs); return { m, ok: m.length <= prefs.slack && m.every((x) => x[3]) }; };
   Snag.wanted = (text, prefs) => said(prefs.want, text);
-  Snag.filterCount = (prefs) => [...Snag.FILTERS, ...Snag.CHECKS].filter((f) => !prefs.off[f[0]]).length + Snag.CHOICES.filter(([k]) => prefs.not[k]?.length).length + (prefs.away.length ? 1 : 0);
+  /** A slider set to "any" stops nothing, so it counts as switched off. */
+  Snag.filterOn = (f, prefs) => !prefs.off[f[0]] && (f[0] === 'wage' || !f[6] || f[6](prefs.lim[f[0]]) !== 'any');
+  Snag.filterCount = (prefs) => [...Snag.FILTERS, ...Snag.CHECKS].filter((f) => Snag.filterOn(f, prefs)).length + Snag.CHOICES.filter(([k]) => prefs.not[k]?.length).length + (prefs.away.length ? 1 : 0);
 
   const FIT = { Poor: 12, Moderate: 45, Good: 66, Strong: 84, Excellent: 96 };
   /** The five parts: [out of 100, one word, why]. `fit` is the AI's view of the skills, once there is an audit. */

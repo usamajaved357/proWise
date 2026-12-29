@@ -256,37 +256,39 @@
   };
 
   V.alerts = () => {
-    const prefs = P(), j = compared(), v = j?.values, parts = j && Snag.parts(v, j.audit?.profileFit);
+    const prefs = P(), last = compared(), j = S.cmp ? last : null, v = j?.values, parts = j && Snag.parts(v, j.audit?.profileFit);
     /** One filter on one line: its name, how it is set, the limit, what this job has, and its switch. */
-    const row = (mood, name, middle, limit, seen, toggle = '') => `<div class="fr ${mood}"><b>${name}</b><div class="fr-m ${limit === null ? 'wide' : ''}">${middle}</div>${limit === null ? '' : `<span class="fr-l">${limit}</span>`}<span class="fr-v" ${j && !seen ? 'title="Upwork does not show this for this job"' : ''}>${j ? seen || '–' : ''}</span>${toggle}</div>`;
+    const row = (mood, name, middle, limit, seen, toggle = '') => `<div class="fr ${mood}"><b>${name}</b><div class="fr-m ${limit === null ? 'wide' : ''}">${middle}</div>${limit === null ? '' : `<span class="fr-l">${limit}</span>`}${j ? `<span class="fr-v" ${seen ? '' : 'title="Upwork does not show this for this job"'}>${seen || '–'}</span>` : ''}${toggle}</div>`;
     /** What they charge, from the lowest to the highest. */
     const mine = Snag.range(), pays = v?.wage ?? null, rate = !mine ? '' : row(prefs.off.wage ? 'off' : pays === null ? '' : pays < mine[0] ? 'bad' : 'ok', 'My hourly rate', K.span('range', 'My hourly rate', 5, 200, 5, mine, pays), `$${mine[0]}–$${mine[1]}${mine[1] >= 200 ? '+' : ''}`, pays !== null ? `$${Math.round(pays)}/hr` : v?.fixed ? 'Fixed price' : '', sw('off', !prefs.off.wage, 'My hourly rate', 'wage'));
     const slider = (...keys) => keys.map((k) => {
-      const f = Snag.FILTERS.find((x) => x[0] === k), [, name, dir, min, max, step, says, reads] = f, lim = prefs.lim[k], off = prefs.off[k], has = v && v[k] !== null && v[k] !== undefined, any = says(lim) === 'any';
-      return row(off ? 'off' : !has || (j.fed && ['score', 'skill'].includes(k)) ? '' : Snag.passes(f, v, prefs) ? 'ok' : 'bad', name, K.track(`lim.${k}`, `${name} limit`, min, max, step, lim, { dir, pin: has ? v[k] : null }), any ? 'Any' : `<small>${dir}</small> ${says(lim)}`, has ? esc(reads(v[k], v)) : k === 'hire' && v?.fresh ? 'New client' : '', sw('off', !off, name, k));
+      const f = Snag.FILTERS.find((x) => x[0] === k), [, name, dir, min, max, step, says, reads] = f, lim = prefs.lim[k], off = !Snag.filterOn(f, prefs), has = v && v[k] !== null && v[k] !== undefined;
+      return row(off ? 'off' : !has || (j.fed && ['score', 'skill'].includes(k)) ? '' : Snag.passes(f, v, prefs) ? 'ok' : 'bad', name, K.track(`lim.${k}`, `${name} limit`, min, max, step, lim, { dir, pin: has ? v[k] : null }), off ? 'Any' : `<small>${dir}</small> ${says(lim)}`, has ? esc(reads(v[k], v)) : k === 'hire' && v?.fresh ? 'New client' : '', sw('off', !off, name, k));
     }).join('');
     const ABOUT = { pay: 'Only clients Upwork can charge', past: 'Skip new clients, who have no history yet', open: 'Skip jobs that are already filled', tier: 'Job success, earnings and talent type', place: 'Skip jobs limited to other countries' };
     const check = (k) => { const [, name, no] = Snag.CHECKS.find((c) => c[0] === k), x = v?.[k]; return row(prefs.off[k] ? 'off' : x === true ? 'ok' : x === false ? 'bad' : '', name, `<p>${ABOUT[k]}</p>`, null, x === true ? 'Yes' : x === false ? no : '', sw('off', !prefs.off[k], name, k)); };
     const choice = ([k, name, all]) => { const no = prefs.not[k], x = v && all.find((o) => o[0] === v[k]); return row(!x ? '' : no.includes(x[0]) ? 'bad' : 'ok', name, `<div class="opts" role="group" aria-label="${name}">${all.map(([id, t, full = t]) => `<button type="button" role="checkbox" title="${full}" ${a(`not:${k}`, id)} aria-checked="${!no.includes(id)}"><i>${icon('check', 3.2)}</i>${esc(t)}</button>`).join('')}</div>`, null, x ? esc(x[1]) : ''); };
     /** The skipped countries that fit on the line, and the way to the rest. */
     const lands = () => {
-      let room = 215, fit = 0;
+      let room = innerWidth > 960 && innerWidth < 1090 ? 240 : 320, fit = 0;
       for (const c of prefs.away) { room -= c.length * 6.6 + 34; if (room < 0 && fit) break; fit++; }
       return `<div class="lands">${prefs.away.length ? `${prefs.away.slice(0, fit).map((c) => `<span class="chip r"><span class="cut">${esc(c)}</span><button type="button" aria-label="Stop skipping ${esc(c)}" ${a('land', c)}>${icon('x', 2.6)}</button></span>`).join('')}${prefs.away.length > fit ? `<button type="button" class="rest" aria-label="All ${prefs.away.length} countries" ${a('lands')}>+${prefs.away.length - fit}</button>` : ''}` : '<p>None, every country is fine</p>'}<button type="button" class="tl" aria-haspopup="dialog" ${a('lands')}>${prefs.away.length ? 'Change' : 'Choose'}</button></div>`;
     };
-    const group = (i, name, ...rows) => `<section class="card bx"><div class="bx-h"><i>${icon(i)}</i><h2>${name}</h2><span class="fr-l">You accept</span><span class="fr-v">${j ? 'This job' : ''}</span></div>${rows.join('')}</section>`;
+    const heavy = (k) => ({ Low: 0.5, High: 2 }[prefs.imp[k]] ?? 1), share = (k) => Math.round(100 * heavy(k) / Snag.PARTS.reduce((t, [x]) => t + heavy(x), 0));
+    const group = (i, name, ...rows) => `<section class="card bx"><div class="bx-h"><i>${icon(i)}</i><h2>${name}</h2>${j ? '<span class="fr-l">You accept</span><span class="fr-v">This job</span>' : ''}</div>${rows.join('')}</section>`;
     /** Words in a box: each one can go, and typing adds the next. */
     const words = (k, hint, label, tone = '', list = '') => `<label class="tok">${prefs[k].map((w) => `<span class="chip ${tone}">${esc(w)}<button type="button" aria-label="Remove ${esc(w)}" ${a(`unword:${k}`, w)}>${icon('x', 2.6)}</button></span>`).join('')}<input data-i="${k}" maxlength="60" placeholder="${hint}" aria-label="${label}" ${list ? `list="${list}"` : ''} autocomplete="off"></label>`;
     return page('Only hear about jobs', 'worth your time.', 'Every job you check is held against this. It is free and stays in your browser.', `      <section class="card tool" aria-label="Filter settings"><h2>Filters<span>${Snag.filterCount(prefs)} on</span></h2>
         <div class="seg" role="group" aria-label="Filter preset">${[['Conservative', 'shield', 'Only the safest jobs'], ['Balanced', 'scale', 'A good middle for most people'], ['Aggressive', 'bolt', 'Almost every job'], ['Custom', 'gear', 'Your own limits. Moving a slider brings you here']].map(([t, i, tip]) => `<button type="button" title="${tip}" ${a('preset', t)} aria-pressed="${prefs.preset === t}">${icon(i)}${t}</button>`).join('')}</div>
         <div class="near" title="A job still passes when only this many sliders miss. Checks, kinds of job, countries and words always count."><span>Near misses</span>${seg('slack', [[0, 'None'], [1, '1'], [2, '2']], prefs.slack, 'Near misses allowed')}</div>
-        ${j ? `<button type="button" class="tool-j" title="${esc(j.t)}. The small arrows show this job. Click to see it in Jobs for you." ${a('toJob', j.id)}><i></i><span class="cut">${esc(j.t)}</span><em class="${j.says[0]}">${j.says[1]}</em>${icon('right')}</button>` : '<p>Check a job on Upwork to try these on it.</p>'}</section>
-      <div class="quad">${group('work', 'The job', slider('age', 'fixed'), ...Snag.CHOICES.map(choice))}
-        ${group('person', 'The client', slider('hire', 'rate', 'spent'), check('pay'), check('past'), row(!v?.from ? '' : j.m.some((x) => x[0] === 'Client is in') ? 'bad' : 'ok', 'Skip clients from', lands(), null, !v?.from ? '' : j.m.some((x) => x[0] === 'Client is in') ? 'Skipped' : 'Not skipped'))}
-        ${group('bars', 'Competition', slider('prop', 'int', 'inv', 'con'), check('open'))}
-        ${group('target', 'Your fit', rate, slider('score', 'skill'), check('tier'), check('place'))}</div>
-      <div class="also n2"><section class="card bx">${top('chat', 'Words in the post', '')}<div class="fl kinds"><div class="fl-top"><span>Warn me when it says</span></div>${words('bad', 'Add words, press Enter', 'Words to avoid', 'r')}</div><div class="fl kinds"><div class="fl-top"><span>Point it out when it says</span></div>${words('want', 'Add words, press Enter', 'Words you want')}</div></section>
-        <section class="card bx">${top('gauge', 'What matters most to you', Object.values(prefs.imp).some((x) => x !== 'Normal') ? `<button type="button" class="tl" ${a('imp0')}>Reset</button>` : '<span>Moves the match</span>')}<ul class="imp">${Snag.PARTS.map(([k, name]) => `<li><span>${name}</span>${parts ? `<i title="${esc(parts[k][2])}">${meter(parts[k][0], Snag.level(parts[k][0]))}</i>` : '<i></i>'}${seg(`imp:${k}`, ['Low', 'Normal', 'High'], prefs.imp[k] ?? 'Normal', `How much ${name.toLowerCase()} matters`)}</li>`).join('')}</ul></section>
+        ${last ? `<div class="try"><span>Try on a job</span><button type="button" class="sw" role="switch" aria-checked="${!!S.cmp}" aria-label="Try the filters on a job" ${a('cmp')}></button></div>` : '<p>Check a job on Upwork to try these on it.</p>'}
+        ${j ? `<button type="button" class="tool-j" title="${esc(j.t)}. Click to see it in Jobs for you." ${a('toJob', j.id)}><i></i><small>The arrows show</small><span class="cut">${esc(j.t)}</span><em class="${j.says[0]}">${j.says[1]}</em>${icon('right')}</button>` : ''}</section>
+      <div class="quad ${j ? '' : 'calm'}">${group('target', 'Your fit', rate, slider('score', 'skill'), check('tier'), check('place'))}
+        ${group('work', 'The job', slider('age', 'fixed'), ...Snag.CHOICES.map(choice))}
+        ${group('person', 'The client', slider('hire', 'rate', 'spent'), check('pay'), check('past'))}
+        ${group('bars', 'Competition', slider('prop', 'int', 'inv', 'con'), check('open'))}</div>
+      <div class="also n2"><section class="card bx">${top('ban', 'Countries and words', '')}<div class="wd"><b>Skip clients from</b>${lands()}</div><div class="wd"><b>Warn me about</b>${words('bad', 'Add words, press Enter', 'Words to avoid', 'r')}</div><div class="wd"><b>Point out</b>${words('want', 'Add words, press Enter', 'Words you want')}</div></section>
+        <section class="card bx">${top('gauge', 'What matters most to you', Object.values(prefs.imp).some((x) => x !== 'Normal') ? `<button type="button" class="tl" ${a('imp0')}>Reset</button>` : '<span>Share of the match</span>')}<ul class="imp">${Snag.PARTS.map(([k, name]) => `<li><span>${name}</span>${parts ? `<i title="${esc(parts[k][2])}">${meter(parts[k][0], Snag.level(parts[k][0]))}</i>` : `<i class="part-of" title="${share(k)}% of the match">${meter(share(k) * 2)}<em>${share(k)}%</em></i>`}${seg(`imp:${k}`, ['Low', 'Normal', 'High'], prefs.imp[k] ?? 'Normal', `How much ${name.toLowerCase()} matters`)}</li>`).join('')}</ul></section>
 </div>`);
   };
 
@@ -413,7 +415,10 @@
     },
     fieldsBack: async () => { const p = profile(); p.fields = [...p.raw.categories]; p.picked = false; await Snag.save('profiles'); },
     remove: async () => { const p = profile(); if (!confirm(`Remove ${p.raw.name} from Snag AI? Nothing changes on Upwork.`)) return; D.profiles = D.profiles.filter((x) => x.id !== p.id); delete D.audits[p.id]; delete D.covers[p.id]; D.active = D.profiles[0]?.id ?? null; await Snag.save('profiles', 'audits', 'covers', 'active'); },
-    tryOn: (id) => { S.job = id; location.hash = 'alerts'; }, allJobs: () => { S.allJobs = !S.allJobs; },
+    cmp: () => { S.cmp = !S.cmp; },
+    // Switching on a slider that was at "any" gives it a sensible limit.
+    off: (k) => { const f = Snag.FILTERS.find((x) => x[0] === k), on = f ? Snag.filterOn(f, P()) : !P().off[k]; P().off[k] = on; if (!on && f && !Snag.filterOn(f, P())) K.typed(`lim.${k}`, Snag.PRESETS.Balanced[k] < f[4] ? Snag.PRESETS.Balanced[k] : f[4] - f[5]); keep(); },
+    tryOn: (id) => { S.cmp = true; S.job = id; location.hash = 'alerts'; }, allJobs: () => { S.allJobs = !S.allJobs; },
     // From Alerts back to the job, wherever it is in the list.
     toJob: (id) => { Object.assign(S, { why: id, call: 'all', when: '30', shown: 200, skips: true, allJobs: true }); location.hash = 'jobs'; setTimeout(() => root.querySelector(`li[data-k="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'center' }), 60); },
     unjob: async (id) => { D.jobs = D.jobs.filter((x) => x.id !== id); await Snag.save('jobs'); }, // its audit and letters stay
@@ -442,7 +447,7 @@
   };
   const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; S.window = S.menu = ''; S.seen = {}; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
   route();
-  const draw = K.mount(root, () => V[S.view](), actions, (key, value) => { if (key === 'find') S.find = value; else K.typed(key, value); });
+  const draw = K.mount(root, () => V[S.view](), actions, (key, value) => { if (key === 'find') S.find = value; else { if (/^(lim|range)\./.test(key)) delete P().off[key.startsWith('range') ? 'wage' : key.slice(4)]; K.typed(key, value); } });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.window) { openWindow(); draw(); } });
   // An open menu closes with Escape or a click anywhere else, and the arrow keys walk through it.
   addEventListener('keydown', (e) => {
