@@ -9,13 +9,13 @@
     return [
       line('TITLE', was.title ?? was.summary, is.title ?? is.summary), `SKILLS ADDED: ${added.join(', ') || 'none'}`, `SKILLS REMOVED: ${removed.join(', ') || 'none'}`,
       line('BIO', was.bio ?? was.description, is.bio ?? is.description), line('RATE', was.rate ?? was.minRate, is.rate ?? is.minRate),
-      ...[['PORTFOLIO ITEMS', 'portfolioCount'], ['CERTIFICATIONS', 'certificationCount'], ['EMPLOYMENT HISTORY', 'employmentCount']].filter(([, k]) => k in is).map(([n, k]) => `${n}: ${was[k] === is[k] ? `unchanged (${is[k] ?? 0})` : `${was[k] ?? 0} before, ${is[k] ?? 0} now`}`)
+      ...[['PORTFOLIO ITEMS', 'portfolioTotal'], ['FINISHED UPWORK JOBS', 'completedJobs'], ['CERTIFICATIONS', 'certificationCount'], ['EMPLOYMENT HISTORY', 'employmentCount']].filter(([, k]) => k in is).map(([n, k]) => `${n}: ${was[k] === is[k] ? `unchanged (${is[k] ?? 0})` : `${was[k] ?? 0} before, ${is[k] ?? 0} now`}`)
     ].join('\n');
   }
 
   Snag.auditProfile = async (p) => {
     const before = Snag.data.audits[p.id], who = Snag.who(p, { all: true });
-    if (p.type === 'freelancer') Object.assign(who.profile, { portfolioCount: p.pieces.length, portfolioTitles: p.pieces.map((x) => [x.name, x.role, x.skills.length && `Skills: ${x.skills.join(', ')}`, x.about, x.url ? `URL: ${x.url}` : 'No link'].filter(Boolean).join(' | ')) });
+    if (p.type === 'freelancer') Object.assign(who.profile, { portfolioCount: p.pieces.length, portfolioTotal: Math.max(p.total ?? 0, p.pieces.length), portfolioTitles: p.pieces.map((x) => [x.name, x.role, x.skills.length && `Skills: ${x.skills.join(', ')}`, x.about, x.url ? `URL: ${x.url}` : 'No link'].filter(Boolean).join(' | ')) });
     const snapshot = { ...who.profile };
     if (before) Object.assign(who.profile, { previousAudit: before.audit, profileChanges: changes(before.snapshot, snapshot) });
     const { aim } = Snag.data.prefs, answer = await Snag.api('/ai/profile-audit', { id: crypto.randomUUID(), who, categories: p.fields, aim: { field: aim.field, rate: Snag.aimRate(p) } });
@@ -27,16 +27,15 @@
     return answer;
   };
 
-  // How much each section counts. The server uses the same numbers.
+  // How much each section counts. The server uses the same numbers, and sends them along with every new audit.
   const WEIGHTS = {
-    title: 0.08, bio: 0.15, skills: 0.08, portfolio: 0.15, history: 0.15, credibility: 0.08, certificates: 0.08, completeness: 0.08, positioning: 0.15,
-    agency: { summary: 0.1, description: 0.12, skills: 0.08, services: 0.08, portfolio: 0.15, featuredClients: 0.07, workHistory: 0.12, credibility: 0.1, team: 0.1, positioning: 0.08 }
+    title: 0.11, bio: 0.14, skills: 0.1, portfolio: 0.15, history: 0.19, credibility: 0.12, certificates: 0.02, completeness: 0.06, positioning: 0.11,
+    agency: { summary: 0.1, description: 0.12, skills: 0.08, services: 0.08, portfolio: 0.15, featuredClients: 0.05, workHistory: 0.16, credibility: 0.12, team: 0.07, positioning: 0.07 }
   };
   Snag.sectionScore = (s, done) => (done[s.id] ? Math.max(9, s.score) : s.score);
   /** The total, with fixed sections counted as 9 until the next audit. */
   Snag.auditScore = ({ audit, done }, type) => {
-    const w = type === 'agency' ? WEIGHTS.agency : WEIGHTS;
-    return Object.values(done).some(Boolean) ? Math.round(audit.sections.reduce((t, s) => t + Snag.sectionScore(s, done) * (w[s.id] ?? 0), 0) * 10) / 10 : audit.overallScore;
+    return Object.values(done).some(Boolean) ? Math.round(audit.sections.reduce((t, s) => t + Snag.sectionScore(s, done) * Snag.weightOf(s, type), 0) * 10) / 10 : audit.overallScore;
   };
 
   // ── What the page shows ────────────────────────────────────────────────
@@ -46,7 +45,7 @@
   };
   /** Sections where a paste on Upwork is all it takes. The others need new work, clients or time. */
   Snag.QUICK = ['title', 'bio', 'summary', 'description', 'skills', 'services', 'positioning'];
-  Snag.weightOf = (id, type) => (type === 'agency' ? WEIGHTS.agency : WEIGHTS)[id] ?? 0;
+  Snag.weightOf = (s, type) => s.weight ?? (type === 'agency' ? WEIGHTS.agency : WEIGHTS)[s.id] ?? 0;
   Snag.standing = (n) => [[9, 'Elite'], [7.5, 'Strong'], [6, 'Good'], [4.5, 'Average'], [3, 'Weak'], [0, 'Critical']].find(([from]) => n >= from)[1];
   /** The rate the slider shows is the one the audit gets: what they set, or a fifth more than today. */
   Snag.aimRate = (p) => Snag.data.prefs.aim.rate || Math.round((Snag.rateOf(p.raw) ?? 40) * 1.2);
@@ -76,7 +75,7 @@
     if (p.type === 'agency') return [has('Tagline', r.summary), text('Description', about), ...common, some('Services', n(r.services), 'service'), some('Featured clients', n(r.featuredClients), 'client'), some('Team', n(r.members), 'member'), some('Awards', n(r.awards), 'award'), has('Languages', (r.languages ?? []).join?.(', ') ?? r.languages), has('Smallest project', r.minimumProjectSize), has('Year founded', r.agencyYearFounded)];
     return [
       ['Title', title.length > 0 && title.length <= 70, title ? `${title.length > 70 ? 'Too long: ' : ''}${title.length} of 70 characters` : not], text('Overview', about), ...common,
-      some('Experience', n(r.show?.work) || n(r.employmentCount), 'job'), some('Certifications', n(r.certificationCount), 'certificate'), some('Testimonials', n(r.testimonialCount), 'testimonial'),
+      some('Upwork jobs', n(r.completedJobs) || n(r.jobs), 'finished job'), some('Experience', n(r.show?.work) || n(r.employmentCount), 'job'), some('Certifications', n(r.certificationCount), 'certificate'), 
       ['Education', !!r.education, r.education ? 'Listed' : not], has('Languages', Array.isArray(r.languages) ? r.languages.join(', ') : r.languages), ['Intro video', !!r.hasVideoIntro, r.hasVideoIntro ? 'Added' : not], ['ID check', !!r.idVerified, r.idVerified ? 'Verified' : not]
     ];
   };

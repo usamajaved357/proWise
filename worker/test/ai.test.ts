@@ -488,10 +488,31 @@ describe('profile audits', () => {
     const { b } = await person(20);
     claude.reply = JSON.stringify(profileAnswer());
     const { data } = await b.go('/api/ai/profile-audit', { id: 'profile-1', who });
-    expect(data).toMatchObject({ balance: 12, audit: { overallScore: 8, status: 'Strong' } });
+    expect(data).toMatchObject({ balance: 12, audit: { basis: { stage: 'established', projects: 1 } } });
+    const { sections, overallScore } = data.audit as ProfileAudit;
+    expect(overallScore).toBeCloseTo(sections.reduce((t, s) => t + s.score * s.weight!, 0), 1);
+    // Two skills and one project can't get a high score, whatever the AI says, and a badge can't be argued with.
+    expect(Object.fromEntries(sections.map((s) => [s.id, s.score]))).toMatchObject({ skills: 3, portfolio: 3.5, bio: 8, credibility: 7.5, completeness: 9.5 });
+    expect(sections.every((s) => s.proof!.length)).toBe(true);
     expect(claude.asked.at(-1)!.user).toContain('AVERAGE RATING: Unknown');
     expect(claude.asked.at(-1)!.user).toContain(`TODAY: ${new Date().toISOString().slice(0, 4)}`);
-    expect(claude.asked.at(-1)!.system).toContain('CHECKS TO RUN ON EVERY PROFILE');
+    expect(claude.asked.at(-1)!.system).toContain('NEVER SUGGEST');
+    expect(claude.asked.at(-1)!.user).toContain('FACTS WORKED OUT BY CODE');
+  });
+
+  it('has wrong advice rewritten once, and drops what is still wrong', async () => {
+    const { b } = await person(20), first = { ...profileAnswer(), skillsAdd: ['Bluetooth', 'React Native', 'Welding'], skillsDrop: [], topFixes: [{ priority: 1, action: 'Ask three clients for testimonials.', impact: 'High' }, { priority: 2, action: 'Add the skills "Welding" and "Cooking".', impact: 'Low' }] };
+    const at = (id: string) => first.sections.find((s) => s.id === id)!;
+    at('credibility').fix = 'Request two testimonials.'; at('title').fix = `"${'App developer for clinics '.repeat(4)}"`;
+    let calls = 0;
+    claude.reply = () => JSON.stringify(++calls === 1 ? first : { repairs: [{ id: 'credibility', finding: 'Fine.', fix: 'Verify your ID. Ask old clients for testimonials.' }, { id: 'title', finding: 'Too broad.', fix: '"App developer for clinics"' }] });
+    const { data } = await b.go('/api/ai/profile-audit', { id: 'profile-fix', who: { ...who, profile: { ...who.profile, bio: 'Apps with Bluetooth.' } } });
+    const of = (id: string) => (data.audit as ProfileAudit).sections.find((s) => s.id === id)!.fix;
+    expect(calls).toBe(2);
+    expect(claude.asked.at(-1)!.user).toMatch(/\[title\][\s\S]*70 at most[\s\S]*\[credibility\][\s\S]*no longer accepts new testimonial/);
+    expect([of('title'), of('credibility')]).toEqual(['"App developer for clinics"', 'Verify your ID.']);
+    expect(of('skills')).toBe('Add: "Bluetooth". Only if you really do this work, also add: "Welding".');
+    expect((data.audit as ProfileAudit).topFixes.map((f) => f.action)).toEqual([`Update your skills. ${of('skills')}`]);
   });
 
   it('aims the fixes, and only quotes lines that are really on the profile', async () => {
@@ -502,6 +523,15 @@ describe('profile audits', () => {
     expect(claude.asked.at(-1)!.user).toMatch(/Bluetooth devices[\s\S]*\$70/);
     expect(data.audit.sections.slice(0, 2).map((s: { now: string | null }) => s.now)).toEqual(['“App  Developer.”', null]);
     expect((await b.go('/api/credits')).data.used).toEqual({ letter: 0, job: 0, feed: 0, profile: 10 });
+  });
+
+  it('makes room in a full list without touching what the title is about', async () => {
+    const { b } = await person(20), full = ['AI Development', 'OpenAI API', ...Array.from({ length: 17 }, (_, n) => `Tool${n}`), 'MongoDB'];
+    const about = `Work with ${full.slice(2, 19).join(', ')} and SwiftUI.`, first = { ...profileAnswer(), skillsAdd: ['SwiftUI'], skillsDrop: ['OpenAI API'], topFixes: [{ priority: 1, action: 'Swap "AI Development" for "Cooking" in your Skills section.', impact: 'High' }, { priority: 2, action: 'Add "Baking" to your skills list, removing "AI Development" if you need the space.', impact: 'Low' }] };
+    claude.reply = JSON.stringify(first);
+    const { data } = await b.go('/api/ai/profile-audit', { id: 'profile-full', who: { ...who, profile: { ...who.profile, title: 'AI Developer', bio: about, skillsArr: full } } }), audit = data.audit as ProfileAudit;
+    expect(audit.sections.find((s) => s.id === 'skills')!.fix).toBe('Your list is full, so take out MongoDB. Add: "SwiftUI".');
+    expect(audit.topFixes.map((f) => f.action)).toEqual(['Update your skills. Your list is full, so take out MongoDB. Add: "SwiftUI".']);
   });
 
   it('refuses a profile it could not read, before charging', async () => {

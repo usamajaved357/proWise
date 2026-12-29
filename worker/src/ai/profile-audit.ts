@@ -1,22 +1,32 @@
 // Profile audits: every section of a freelancer or agency profile, scored and with a fix to paste.
 import type { Env } from '../env';
 import { AiFailed, askForJson } from './claude';
-import { list, number, object, text, texts, type Applicant } from './input';
+import { list, mentions, number, object, text, texts, type Applicant } from './input';
+import { factSheet, measure, proofs, verdicts, type Measured, type Proof, type Stage } from './profile-facts';
 import { PROFILE_AGENCY } from './prompts/profile-agency';
 import { PROFILE_FREELANCER } from './prompts/profile-freelancer';
 
-export interface Section { id: string; label: string; score: number; verdict: string; short: string; now: string | null; finding: string; fix: string | null }
+export interface Section { id: string; label: string; score: number; verdict: string; short: string; now: string | null; finding: string; fix: string | null;
+  /** What the score rests on, and how much it counts. A section that is too early to score counts for nothing. */
+  proof?: Proof[]; weight?: number; early?: boolean }
 /** What the person is aiming for, so the fixes point the right way. */
 export interface Aim { field: string; rate: number | null }
 export interface ProfileAudit {
   overallScore: number; status: string; headline: string; sections: Section[];
   topWins: string[]; topFixes: { priority: number; action: string; impact: string }[]; rateInsight: string;
+  /** Who they were judged as, so a newcomer isn't measured like a veteran. */
+  basis?: { stage: Stage; joined: string; first: string; finished: number; read: number; projects: number };
 }
+/** What the AI hands in: skills as lists, so code can check each one. */
+type Draft = ProfileAudit & { skillsAdd?: string[]; skillsDrop?: string[] };
 
-/** How much each section counts. The same numbers are in the prompts; each list adds up to 1. */
+/**
+ * How much each section counts: our own choice, because Upwork publishes no weights. It leans on what
+ * Upwork says it looks at (description, expertise, past performance, portfolio, feedback). The extension has the same numbers.
+ */
 export const WEIGHTS = {
-  freelancer: { title: 0.08, bio: 0.15, skills: 0.08, portfolio: 0.15, history: 0.15, credibility: 0.08, certificates: 0.08, completeness: 0.08, positioning: 0.15 },
-  agency: { summary: 0.1, description: 0.12, skills: 0.08, services: 0.08, portfolio: 0.15, featuredClients: 0.07, workHistory: 0.12, credibility: 0.1, team: 0.1, positioning: 0.08 }
+  freelancer: { title: 0.11, bio: 0.14, skills: 0.1, portfolio: 0.15, history: 0.19, credibility: 0.12, certificates: 0.02, completeness: 0.06, positioning: 0.11 },
+  agency: { summary: 0.1, description: 0.12, skills: 0.08, services: 0.08, portfolio: 0.15, featuredClients: 0.05, workHistory: 0.16, credibility: 0.12, team: 0.07, positioning: 0.07 }
 } as const;
 
 const STATUS: [number, string][] = [[9, 'Elite'], [7.5, 'Strong'], [6, 'Good'], [4.5, 'Average'], [3, 'Weak'], [0, 'Critical']];
@@ -24,8 +34,6 @@ const STATUS: [number, string][] = [[9, 'Elite'], [7.5, 'Strong'], [6, 'Good'], 
 const schemaFor = (ids: string[]) => ({
   type: 'object',
   properties: {
-    overallScore: { type: 'number' },
-    status: { type: 'string', enum: STATUS.map(([, name]) => name) },
     headline: { type: 'string' },
     sections: {
       type: 'array',
@@ -58,9 +66,11 @@ const schemaFor = (ids: string[]) => ({
         required: ['priority', 'action', 'impact'], additionalProperties: false
       }
     },
-    rateInsight: { type: 'string' }
+    rateInsight: { type: 'string' },
+    skillsAdd: { type: 'array', items: { type: 'string' }, description: 'Skills to add, as Upwork would name them. Only ones the contracts, projects or jobs show, and not on the list yet. Empty when none.' },
+    skillsDrop: { type: 'array', items: { type: 'string' }, description: 'Skills on their list that pull attention away from the work they want. Empty when none.' }
   },
-  required: ['overallScore', 'status', 'headline', 'sections', 'topWins', 'topFixes', 'rateInsight'], additionalProperties: false
+  required: ['skillsAdd', 'skillsDrop', 'headline', 'sections', 'topWins', 'topFixes', 'rateInsight'], additionalProperties: false
 });
 
 // ── What the profile says ────────────────────────────────────────────────
@@ -109,7 +119,7 @@ ${who.skills.join(', ') || 'None listed'}
 UMA AI-INFERRED "SKILLS USED" TAGS (context only — do NOT critique, do NOT suggest removing/replacing, do NOT imply the freelancer added these): Upwork auto-generates these tags from completed job history and displays them under the Work History summary. They are not part of the freelancer's editable Skills section and cannot be changed by the freelancer. Use them only to understand what kind of work the freelancer has completed, never as a finding or fix target:
 ${texts(p.umaSkillTags).join(', ') || 'None shown'}
 
-PORTFOLIO ITEMS: ${count(p.portfolioCount, p.portfolioTitles)}
+PORTFOLIO ITEMS READ: ${count(p.portfolioCount, p.portfolioTitles)} of ${Math.max(number(p.portfolioTotal) ?? 0, count(p.portfolioCount, p.portfolioTitles))}
 PORTFOLIO DETAILS: ${texts(p.portfolioTitles, 60, 1500).join('; ') || 'None'}
 
 PROJECT CATALOG ITEMS: ${count(p.projectCatalogCount, p.catalogTitles)}
@@ -118,7 +128,7 @@ PROJECT CATALOG: ${texts(p.catalogTitles, 40, 300).join('; ') || 'None'}
 WORK HISTORY REVIEWS (sample):
 ${orElse(p.reviewsText, 'None available', LONG)}
 
-TESTIMONIALS: ${orElse(p.testimonialCount, '0')}
+PUBLISHED TESTIMONIALS (no new ones are possible): ${orElse(p.testimonialCount, '0')}
 ${text(p.testimonials, 6000)}
 
 CERTIFICATIONS: ${orElse(p.certificationCount, '0')}
@@ -133,7 +143,7 @@ ${orElse(p.otherExperience, 'None listed', 4000)}
 EDUCATION: ${orElse(p.education, 'Not listed', 1500)}
 LANGUAGES: ${orElse(p.languages, 'Not listed')}
 RESPONSE TIME: ${orElse(p.responseTime, 'Unknown')}
-AVAILABILITY: ${orElse(p.availability, 'Unknown')}
+HOURS THEY OFFER: ${orElse(p.availability, 'Unknown')}
 VIDEO INTRO: ${yes(p.hasVideoIntro)}
 ID VERIFICATION: ${p.idVerified ? 'Verified' : 'Not verified'}
 GITHUB LINKED: ${yes(p.githubLinked)}
@@ -210,25 +220,98 @@ Score all 10 sections honestly. Be specific about findings and fixes.`;
 
 // ── The score ────────────────────────────────────────────────────────────
 /** The total is worked out here from the sections, because the AI's own arithmetic drifts. */
-export function score(audit: ProfileAudit, weights: Record<string, number>): ProfileAudit {
-  const seen = new Set<string>();
-  const sections = audit.sections.filter((s) => s.id in weights && !seen.has(s.id) && seen.add(s.id)).map((s) => ({ ...s, score: Math.min(10, Math.max(0, s.score)) }));
+export function score(audit: ProfileAudit, weights: Record<string, number>, fixed: ReturnType<typeof verdicts> = { scores: {}, caps: {} }): ProfileAudit {
+  const seen = new Set<string>(), early = (id: string) => fixed.scores[id] === null, counted = Object.entries(weights).reduce((t, [id, w]) => t + (early(id) ? 0 : w), 0);
+  const sections = audit.sections.filter((s) => s.id in weights && !seen.has(s.id) && seen.add(s.id)).map((s) => ({
+    ...s, score: Math.min(fixed.caps[s.id] ?? 10, Math.max(0, Math.min(10, fixed.scores[s.id] ?? s.score))), weight: early(s.id) ? 0 : Math.round((1000 * weights[s.id]!) / counted) / 1000, ...(early(s.id) ? { early: true } : {})
+  }));
   if (sections.length < Object.keys(weights).length) throw new AiFailed('AI_FAILED', `only ${sections.length} sections came back`);
-  const overallScore = Math.round(sections.reduce((sum, s) => sum + s.score * weights[s.id]!, 0) * 10) / 10;
+  const overallScore = Math.round(sections.reduce((sum, s) => sum + s.score * s.weight, 0) * 10) / 10;
   return { ...audit, sections, overallScore, status: STATUS.find(([from]) => overallScore >= from)![1], topWins: audit.topWins.slice(0, 3), topFixes: audit.topFixes.slice(0, 5) };
 }
 
+// ── Checking what the AI wrote ───────────────────────────────────────────
 const flat = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+/** Advice nobody can follow, and claims nobody can back up. [what is wrong, how to spot it] */
+const WRONG: [string, RegExp][] = [
+  ['Upwork no longer accepts new testimonial requests, so never suggest one.', /\b(?:ask|request|collect|get|gather|add|invite|send)\b[^.]{0,80}\btestimonials?\b|\btestimonials?\b[^.]{0,30}\b(?:from past|request)/i],
+  ['Specialized Profiles are gone, so never suggest one.', /\b(?:create|add|build|set up|use|make)\b[^.]{0,40}specialized profile/i],
+  ['"Available now" and "Open for work" are paid ads, so never suggest them as a step.', /\b(?:switch|turn|set|enable|activate|resume|unpause|add)\b[^.]{0,50}(?:available now|open for work|availability badge)/i],
+  ['Nobody outside Upwork knows what its algorithm rewards. Leave the claim out.', /\balgorithm\b|\b(?:rank(?:s|ing)?|search position)\b[^.]{0,30}\b(?:boost|higher|lower|drop|penal|improv)|\b(?:boost|improve|raise|lift|hurt)s?\b[^.]{0,30}\b(?:rank|ranking|search position|visibility)\b/i],
+  ['Closing contracts to raise the Job Success Score is not a known way to do it.', /\bclos(?:e|ing)\b[^.]{0,60}(?:job success|jss|score)/i],
+  ['You have no market data, so never quote market rates.', /\bmarket (?:rate|average|range)s?\b|\baverage rate (?:in|for)\b/i],
+  ['Never mention points, caps or the data block.', /\b(?:capped at|score cap|the facts say|worked out by code|fixed at \d)/i]
+];
+const quotes = (s: string | null) => [...(s ?? '').matchAll(/["“]([^"“”]*)["”]/g)].map((q) => q[1]!.trim());
 
-export async function auditProfile(env: Env, who: Applicant, aim: Aim, signal?: AbortSignal): Promise<ProfileAudit> {
-  const weights = who.agency ? WEIGHTS.agency : WEIGHTS.freelancer;
-  const profile = who.agency ? describeAgency(who) : describeFreelancer(who);
+interface Problem { id: string; field: 'finding' | 'fix'; why: string }
+/** Everything in the answer that isn't true, or can't be done. */
+export function problems(audit: ProfileAudit, who: Applicant, m: Measured, source: string): Problem[] {
+  const out: Problem[] = [], numbers = new Set(source.match(/\d[\d,.]*/g)?.map((n) => n.replace(/[,.]+$/, '').replace(/,/g, '')));
+  for (const s of audit.sections) {
+    for (const field of ['finding', 'fix'] as const) for (const [why, sign] of WRONG) if (s[field] && sign.test(s[field]!)) out.push({ id: s.id, field, why });
+    const texts = quotes(s.fix);
+    if (s.id === 'title' && !who.agency) for (const t of texts.filter((t) => t.split(/\s+/).length > 2 && t.length > 70)) out.push({ id: s.id, field: 'fix', why: `"${t}" has ${t.length} characters. A title can have 70 at most.` });
+    // A rate to test is a new number by nature; everything else has to come from the profile.
+    if (s.id !== 'positioning') for (const t of texts) for (const n of t.match(/\d[\d,.]*/g) ?? []) if (!numbers.has(n.replace(/[,.]+$/, '').replace(/,/g, ''))) out.push({ id: s.id, field: 'fix', why: `The number ${n} is nowhere on the profile. Leave it out.` });
+    if (s.id === 'portfolio' && m.read < m.total) for (const field of ['finding', 'fix'] as const) if (/\b(?:missing|none (?:of|show)|no (?:native|web|mobile|ios|android|\w+) (?:project|app|item)|add (?:a|an|another|your|one|two|more)\b[^.]{0,60}(?:project|item|case))/i.test(s[field] ?? '')) out.push({ id: s.id, field, why: `Only ${m.read} of ${m.total} projects were read, so you can't know what is missing. Talk about the ones you read.` });
+  }
+  return out;
+}
+
+/** Skills that can really be added or taken out, as one line to act on. What their title or aim is about never goes. */
+function skillsFix(draft: Draft, who: Applicant, source: string, aim: string): string | null {
+  const has = (s: string) => who.skills.some((x) => flat(x) === flat(s)), unique = (l: string[] = []) => [...new Map(l.map((s) => [flat(s), s.trim()])).values()].filter(Boolean);
+  const topics = flat(`${who.headline} ${aim}`).split(/[^a-z0-9+#.]+/).filter((w) => w.length > 1 && !/^(?:development|developer|engineer|integration|design|apps?|web|full|and|for|with|the|to|of|in)$/.test(w)), core = (s: string) => topics.some((w) => flat(s).includes(w)); // "AI" also keeps "OpenAI API"
+  // "Invoicing" is shown by "sent invoices". What the profile doesn't show at all is only for people who really do it.
+  const words = flat(source).match(/[a-z0-9+#.]{3,}/g) ?? [], stem = (w: string) => w.toLowerCase().slice(0, Math.max(4, w.length - 3)), small = /^(?:development|developer|management|integration|design|services?|and|for|with)$/i;
+  const proven = (s: string) => mentions(source, s) || (s.split(/[\s/-]+/).filter((w) => w.length > 2 && !small.test(w)).some((w) => words.some((x) => x.startsWith(stem(w)))));
+  const add = unique(draft.skillsAdd).filter((s) => !has(s)).sort((x, y) => Number(proven(y)) - Number(proven(x))).slice(0, 8), room = (who.agency ? 15 : 20) - who.skills.length;
+  // When the list is full, something has to go: what the AI named, or else a skill that nothing else on the profile mentions.
+  const told = `${who.about} ${who.projects.map((p) => `${p.name} ${p.description} ${p.skills}`).join(' ')} ${JSON.stringify(who.raw.contracts ?? '')} ${text(who.raw.employmentSummary, 8000)}`, idle = who.skills.filter((s) => !mentions(told, s));
+  const drop = unique([...(draft.skillsDrop ?? []), ...idle]).filter((s) => has(s) && !core(s)).slice(0, Math.max(0, Math.min(3, add.length - room))), fits = add.slice(0, Math.max(0, room + drop.length));
+  if (!add.length) return null;
+  if (!fits.length) return `Your list is full. Swap the skill that matters least for "${add[0]}".`;
+  const sure = fits.filter(proven), maybe = fits.filter((s) => !proven(s)), quote = (l: string[]) => `"${l.join(', ')}"`;
+  return [drop.length && `Your list is full, so take out ${drop.join(', ')}.`, sure.length && `Add: ${quote(sure)}.`, maybe.length && `Only if you really do this work, also add: ${quote(maybe)}.`].filter(Boolean).join(' ');
+}
+
+const repairSchema = { type: 'object', properties: { repairs: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, finding: { type: 'string' }, fix: { type: ['string', 'null'] } }, required: ['id', 'finding', 'fix'], additionalProperties: false } } }, required: ['repairs'], additionalProperties: false };
+/** The sentences without a wrong one. Empty when nothing is left. */
+const without = (s: string) => (s.match(/(?:"[^"]*"|[^.!?"])+[.!?]*\s*/g) ?? [s]).filter((part) => !WRONG.some(([, sign]) => sign.test(part))).join('').trim();
+
+/** The short list repeats fixes in other words. Skills there become the checked ones, and a title that is too long goes. */
+const tidy = (fixes: ProfileAudit['topFixes'], skills: string | null) => fixes.flatMap((f) => {
+  if (/\b(?:add|remove|drop|replace|swap|update|list)\b[^"“]{0,30}\bskills?\b|\byour skills? (?:list|section)\b|\b(?:to|from|in) your skills?\b/i.test(f.action)) return skills ? [{ ...f, action: `Update your skills. ${skills}` }] : [];
+  return /\btitle\b/i.test(f.action) && quotes(f.action).some((q) => q.length > 70 && !/[.!?]\s/.test(q)) ? [] : [f];
+}).filter((f, i, all) => all.findIndex((x) => x.action === f.action) === i);
+
+export async function auditProfile(env: Env, who: Applicant, aim: Aim, signal?: AbortSignal, today?: string): Promise<ProfileAudit> {
+  const weights = who.agency ? WEIGHTS.agency : WEIGHTS.freelancer, system = who.agency ? PROFILE_AGENCY : PROFILE_FREELANCER;
+  const m = measure(who, today), fixed = verdicts(who, m), profile = `${who.agency ? describeAgency(who) : describeFreelancer(who)}\n\n${factSheet(who, m)}`;
   const goal = [aim.field && `Work they want more of: ${aim.field}`, aim.rate && `Hourly rate they want to reach: $${aim.rate}`].filter(Boolean).join('\n');
-  const answer = await askForJson<ProfileAudit>({
-    env, job: 'profile', signal, cache: true, maxTokens: 16_000,
-    system: who.agency ? PROFILE_AGENCY : PROFILE_FREELANCER, user: goal ? `${profile}\n\nWHAT THEY ARE AIMING FOR — point every fix this way, but never claim work the profile does not show. Say so if the rate is not realistic yet:\n${goal}` : profile
-  }, schemaFor(Object.keys(weights)));
-  const result = score(answer, weights), shown = flat(profile);
-  // A quote is only shown as theirs when it really is on the profile.
-  return { ...result, sections: result.sections.map((s) => ({ ...s, now: s.now && shown.includes(flat(s.now).replace(/^["“]|["”.…]+$/g, '')) ? s.now : null })) };
+  const user = goal ? `${profile}\n\nWHAT THEY ARE AIMING FOR (point every fix this way, but never claim work the profile does not show; say so if the rate is not realistic yet):\n${goal}` : profile;
+  const draft = await askForJson<Draft>({ env, job: 'profile', signal, cache: true, maxTokens: 16_000, system, user }, schemaFor(Object.keys(weights)));
+
+  const { skillsAdd, skillsDrop, ...rest } = draft, lists = skillsFix({ ...rest, skillsAdd, skillsDrop }, who, profile, aim.field);
+  let audit = score(rest, weights, fixed);
+  audit.sections = audit.sections.map((s) => (s.id === 'skills' ? { ...s, fix: lists ?? (s.fix && !quotes(s.fix).length ? s.fix : null) } : s));
+
+  // One more try for the parts that aren't true or can't be done. What still is wrong after that goes.
+  const wrong = problems(audit, who, m, profile);
+  if (wrong.length) {
+    const ids = [...new Set(wrong.map((w) => w.id))], ask = ids.map((id) => { const s = audit.sections.find((x) => x.id === id)!; return `[${id}]\nfinding: ${s.finding}\nfix: ${s.fix}\nWRONG:\n${wrong.filter((w) => w.id === id).map((w) => `- ${w.why}`).join('\n')}`; }).join('\n\n');
+    const { repairs } = await askForJson<{ repairs: { id: string; finding: string; fix: string | null }[] }>({ env, job: 'profile', signal, cache: true, maxTokens: 8000, system, user: `${user}\n\nYou already wrote this audit. Rewrite only these sections so that what is WRONG is gone. Keep what was right.\n\n${ask}` }, repairSchema).catch(() => ({ repairs: [] }));
+    audit = { ...audit, sections: audit.sections.map((s) => { const now = ids.includes(s.id) && repairs.find((x) => x.id === s.id); return now ? { ...s, finding: now.finding || s.finding, fix: now.fix } : s; }) };
+    const still = problems(audit, who, m, profile);
+    audit.sections = audit.sections.map((s) => { const mine = still.filter((w) => w.id === s.id); return mine.length ? { ...s, finding: without(s.finding) || s.short, fix: mine.some((w) => w.field === 'fix') ? (mine.every((w) => WRONG.some(([why]) => why === w.why)) && s.fix && without(s.fix)) || null : s.fix } : s; });
+  }
+
+  const shown = flat(profile.split('FACTS WORKED OUT BY CODE')[0]!), points = proofs(who, m), fine = (s: string) => !WRONG.some(([, sign]) => sign.test(s));
+  return {
+    ...audit, topWins: audit.topWins.filter(fine), topFixes: tidy(audit.topFixes, lists).filter((f) => fine(f.action)), rateInsight: without(audit.rateInsight),
+    basis: { stage: m.stage, joined: m.joined, first: m.first, finished: m.finished, read: m.read, projects: m.total },
+    // A quote is only shown as theirs when it really is on the profile.
+    sections: audit.sections.map((s) => ({ ...s, proof: points[s.id] ?? [], now: s.now && !/^(?:URL:|https?:)/i.test(s.now.trim()) && shown.includes(flat(s.now).replace(/^["“]|["”.…]+$/g, '')) ? s.now : null }))
+  };
 }

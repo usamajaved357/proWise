@@ -109,6 +109,7 @@
   /** The profile for a letter or an audit. For letters, facts that are switched off never leave this browser. */
   Snag.who = (p, { picks = [], facts = false, all = false } = {}) => {
     const { show, categories, ...raw } = p.raw, range = !facts && !all && Snag.range(p); // for judging jobs; letters and profile audits use the rate on the profile
+    if (!all) for (const n of ['contracts', 'openContracts', 'memberSince', 'lastWorked', 'hireAgain', 'portfolioTotal', 'openForWork', 'profileBoost']) delete raw[n]; // only the profile audit needs these
     if (range) raw.rateRange = { from: range[0], to: range[1] };
     const first = (x) => (picks.includes(x.name) ? 2 : x.use === 'Always' ? 1 : 0);
     const chosen = all ? p.pieces : p.pieces.filter((x) => x.use !== 'Never').sort((a, b) => first(b) - first(a) || !!b.url - !!a.url);

@@ -49,6 +49,13 @@ Snag.pageData = {
 
       // ── Facts
       const year = (d) => String(d ?? '').slice(0, 4), month = (d) => (d ? new Date(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
+      const day = (d) => (/^\d{4}-\d\d-\d\d/.test(d ?? '') ? String(d).slice(0, 10) : ''), running = state.workHistory?.assignmentsInProgress ?? {};
+      /** One contract, as clients see it in the work history. What was paid stays out when they hide their earnings. */
+      const contract = (x) => ({
+        title: x.title ?? '', from: day(x.startedOn), to: day(x.endedOn), type: x.type ?? '', hours: Math.round(Number(x.totalHours) || 0), stars: Number(x.feedback?.score) || null, words: (x.feedback?.commentIsPublic !== false && x.feedback?.comment?.trim().length) || 0,
+        paid: v.hideEarnings ? null : Number(x.totalCharges?.amount ?? NaN) >= 0 ? Math.round(Number(x.totalCharges.amount)) : null, rate: Number(x.hourlyRate?.amount) || null,
+        skills: some(x.observedHardSkills?.hardSkills).map((s) => s.ontologyMetadata?.ontologyLabel).filter(Boolean).slice(0, 12)
+      });
       const done = state.workHistory?.assignmentsCompleted ?? {}, jobs = some(v.employmentHistory), certs = some(v.certificates).filter((x) => x.certificate?.name);
       const reviews = some(done.pageItems).filter(({ feedback: f }) => f?.comment && f.commentIsPublic !== false).slice(0, 10).map((x) => ({ ...x.feedback, job: x.title ?? '' }));
       const raw = {
@@ -66,7 +73,11 @@ Snag.pageData = {
         certifications: certs.map((x) => `${x.certificate.name} (${x.certificate.provider ?? 'no provider'})`).join('\n'), certificationCount: certs.length,
         education: some(v.education).map((x) => `${[x.degree, x.areaOfStudy, x.institutionName].filter(Boolean).join(', ')}${x.dateStarted ? ` (${year(x.dateStarted)}-${year(x.dateEnded)})` : ''}`).join(' | '),
         languages: some(v.languages).map((x) => [x.language?.englishName, x.proficiencyLevel?.proficiencyTitle].filter(Boolean).join(': ')).join(', '),
-        availability: v.availability?.capacity?.name, idVerified: p.idv?.isVerified === true, hasVideoIntro: !!v.video
+        availability: v.availability?.capacity?.name, idVerified: p.idv?.isVerified === true, hasVideoIntro: !!v.video,
+        // For the profile audit: how long they are here, and what clients really hired them for.
+        memberSince: day(stats.memberSince), lastWorked: day(stats.lastWorkedOn), portfolioTotal: total, hireAgain: stats.hireAgainPercentage ?? '',
+        contracts: [...some(done.pageItems ?? done.items).map(contract), ...some(running.pageItems ?? running.items).map((x) => ({ ...contract(x), open: true }))].slice(0, 40),
+        openContracts: running.totalItems ?? running.total ?? some(running.pageItems ?? running.items).length
       };
       if (raw.hourlyRate) raw.rate = `$${raw.hourlyRate}/hr`;
       // Only what is really there: a blank never replaces what was read from the screen.
