@@ -49,7 +49,7 @@
       differ('bio') && ['bio', 'Rewritten', 'Overview rewritten'], differ('description') && ['description', 'Rewritten', 'Description rewritten'],
       (added.length || removed.length) && ['skills', added.length ? `${added.length} added` : `${removed.length} removed`, [added.length && `Skills added: ${few(added)}`, removed.length && `${added.length ? 'taken out' : 'Skills taken out'}: ${few(removed)}`].filter(Boolean).join('; ')],
       more('portfolioTotal', 'project') && ['portfolio', more('portfolioTotal', 'project'), more('portfolioTotal', 'project')], more('completedJobs', 'job') && [agency ? 'workHistory' : 'history', more('completedJobs', 'job').replace('added', 'finished'), more('completedJobs', 'job').replace('added', 'finished')],
-      more('certificationCount', 'certificate') && ['certificates', more('certificationCount', 'certificate'), more('certificationCount', 'certificate')], (differ('hourlyRate') || differ('minRate') || differ('maxRate')) && ['positioning', 'New rate', `New rate: ${agency ? `$${is.minRate} to $${is.maxRate}` : flat(is.hourlyRate)}`]
+      more('certificationCount', 'certificate') && ['certificates', more('certificationCount', 'certificate'), more('certificationCount', 'certificate')], (differ('hourlyRate') || differ('minRate') || differ('maxRate')) && ['positioning', 'New rate', `New rate: ${agency ? `$${is.minRate} to $${is.maxRate}` : `$${Snag.rateOf(is)} an hour`}`]
     ].filter(Boolean);
   };
 

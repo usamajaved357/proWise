@@ -38,17 +38,17 @@
   const core = (role) => { const w = plain(role).trim().split(' '), own = w.filter((x) => !KIND.test(x)); return own.length ? own : w.slice(0, -1).length ? w.slice(0, -1) : w; };
   const known = (role) => all.find((r) => plain(r.name) === plain(role));
   /** Is this job or project that kind of work? Its title says so, or enough of the words are there. */
-  const like = (role, words, title, skills, more = '') => {
+  const like = (role, words, title, skills, more = '', enough = 3) => {
     const t = plain(title), tags = skills.map(plain), text = `${t} ${tags.join(' ')} ${plain(more)}`, hits = words.filter((w) => inside(text, w)).length, tagged = words.filter((w) => tags.some((x) => x.includes(plain(w)))).length;
-    return core(role).every((w) => t.includes(` ${w} `)) || hits >= 3 || (tagged >= 2 && tagged * 2 >= skills.length);
+    return core(role).every((w) => t.includes(` ${w} `)) || hits >= enough || (tagged >= 2 && tagged * 2 >= skills.length);
   };
 
   /** Up to four roles to choose from: what their title says, their categories, and what their work shows. */
   Snag.rolesFor = (p) => {
     const title = plain(p.raw.title ?? p.raw.summary), show = (n, one) => (n ? `${n} ${one}${n === 1 ? '' : 's'}` : '');
     return all.map((r) => {
-      const jobs = (p.raw.contracts ?? []).filter((c) => like(r.name, r.words, c.title ?? '', c.skills ?? [])).length, pieces = p.pieces.filter((x) => like(r.name, r.words, x.name, x.skills ?? [], x.about)).length, mine = p.fields.includes(r.from), said = core(r.name).every((w) => title.includes(` ${w} `));
-      return { ...r, icon: icon(r), proof: [show(jobs, 'job'), show(pieces, 'project')].filter(Boolean).join(', ') || (mine ? 'From your categories' : 'New for you'), rank: (said ? 40 : 0) + (mine ? 20 : 0) + Math.min(15, jobs * 2 + pieces) };
+      const jobs = (p.raw.contracts ?? []).filter((c) => like(r.name, r.words, c.title ?? '', c.skills ?? [])).length, pieces = p.pieces.filter((x) => like(r.name, r.words, x.name, x.skills ?? [], x.about, 2)).length, mine = p.fields.includes(r.from), at = core(r.name).map((w) => title.indexOf(` ${w} `)), said = at.every((n) => n >= 0) ? 60 - Math.min(20, Math.max(...at) / 3) : 0; // what a title names first is what they are
+      return { ...r, icon: icon(r), proof: [show(jobs, 'job'), show(pieces, 'project')].filter(Boolean).join(', ') || (mine ? 'From your categories' : 'New for you'), rank: said + (mine ? 20 : 0) + Math.min(15, jobs * 2 + pieces) };
     }).filter((r) => r.rank > 3).sort((x, y) => y.rank - x.rank).slice(0, 4);
   };
 
