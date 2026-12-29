@@ -10,7 +10,7 @@
   const profile = () => Snag.profile(), P = () => D.prefs;
 
   const frame = (inside) => `<div class="sn ${Snag.dark() ? 'dark' : ''} dash"><div class="top" ${S.window ? 'inert' : ''}><div class="wrap"><div class="brand"><img class="lg" src="../icons/logo.svg" alt="">Snag AI</div><nav class="tabs" aria-label="Pages">${NAV.map((n) => `<button type="button" ${a('go', n[0])} class="${S.view === n[0] ? 'cur' : ''}" ${S.view === n[0] ? 'aria-current="page"' : ''}><span>${icon(n[2])}${n[1]}</span></button>`).join('')}</nav>${D.user ? K.credits('go', 'credits') : `<button type="button" class="btn p s" ${a('site', 'sign-in.html')}>Sign in</button>`}</div></div>
-    <div class="view" tabindex="-1" ${S.window ? 'inert' : ''}><main class="wrap pg" data-k="${S.view}">${inside}</main>${S.view === 'audits' ? paper() : ''}</div>${S.window ? picker() : ''}</div>`;
+    <div class="view" tabindex="-1" ${S.window ? 'inert' : ''}><main class="wrap pg" data-k="${S.view}">${inside}</main>${S.view === 'audits' ? A.paper() : ''}</div>${S.window ? picker() : ''}</div>`;
   const page = (t, g, d, body, act = '') => frame(`<div class="pg-h"><div><h1>${t} <span class="grad">${g}</span></h1><p>${d}</p></div>${act}</div>${body}`);
   const empty = (t, d, b) => `<div class="card empty"><div class="h3">${t}</div><p>${d}</p>${b}</div>`;
   /** A small button that shows the choice made, and opens the others under it: [value, name, what is said behind it]. */
@@ -72,13 +72,13 @@
   const urlForm = (label) => `<div class="row" style="gap:8px;max-width:620px;margin:0 auto"><input class="inp" data-i="openUrl" placeholder="https://www.upwork.com/freelancers/~..." aria-label="Your Upwork profile link"><button type="button" class="btn p" ${a('openUrl')}>${label}</button></div>`;
   /** The profile audit in one line: its price before, its score and next step after. */
   const auditLine = (p) => {
-    const kept = saved(), left = D.credits ?? 0, line = (mark, title, text, button) => `<div class="ck-a">${mark}<div class="grow"><b>${title}</b><span>${text}</span></div>${button}</div>`, tile = `<i class="ck-i">${icon('gauge')}</i>`;
-    const get = !D.user ? `<button type="button" class="btn g s" ${a('site', 'sign-in.html')}>Sign in</button>` : left < 10 ? `<button type="button" class="btn g s" ${a('go', 'credits')}>Get credits</button>` : `<button type="button" class="btn p s" ${a('audit')}>Audit · 10 credits</button>`;
-    if (S.busy) return line(`<i class="ck-i spin">${icon('sync')}</i>`, 'Auditing your profile', 'About 45 seconds. You can keep working here.', '');
+    const kept = Snag.lastAudit(p), left = D.credits ?? 0, line = (mark, title, text, button) => `<div class="ck-a">${mark}<div class="grow"><b>${title}</b><span>${text}</span></div>${button}</div>`, tile = `<i class="ck-i">${icon('gauge')}</i>`;
+    const get = !D.user ? `<button type="button" class="btn g s" ${a('site', 'sign-in.html')}>Sign in</button>` : left < 10 ? `<button type="button" class="btn g s" ${a('go', 'credits')}>Get credits</button>` : `<button type="button" class="btn p s" ${a('auditNew')}>Audit · 10 credits</button>`;
+    if (S.busy) return line(`<i class="ck-i spin">${icon('sync')}</i>`, 'Auditing your profile', 'About a minute. You can keep working here.', '');
     if (S.problem) return line(tile, 'The audit did not run', S.problem, get);
     if (!kept) return line(tile, 'See your profile the way a client does', D.user && left < 10 ? `An audit needs 10 credits. You have ${left}.` : `${p.type === 'agency' ? 10 : 9} sections scored, each with a fix to paste.`, get);
-    const { audit, done } = kept, open = audit.sections.filter((x) => !done[x.id]), next = nextUp(p, kept), fixed = audit.sections.length - open.length, score = Snag.auditScore(kept, p.type);
-    return line(`<span class="is-${level(score)}">${mini(score)}</span>`, `Profile score ${score} of 10`, next ? `${fixed ? `${fixed} of ${audit.sections.length} fixed. ` : ''}Next: ${esc(next.label)}, ${esc(next.short.charAt(0).toLowerCase() + next.short.slice(1))}` : 'Everything is fixed. Audit again to see your real score.', `<button type="button" class="btn g s" ${a('fixes', next?.id ?? '')}>See all fixes</button>`);
+    const { audit, done } = kept, open = audit.sections.filter((x) => !done[x.id]), next = A.nextUp(p, kept), fixed = audit.sections.length - open.length, score = Snag.auditScore(kept, p.type);
+    return line(`<span class="is-${level(score)}">${mini(score)}</span>`, `${kept.goal ? `Ready for ${esc(kept.goal.role)}: ${score}` : `Profile score ${score}`} of 10`, next ? `${fixed ? `${fixed} of ${audit.sections.length} fixed. ` : ''}Next: ${esc(next.label)}, ${esc(next.short.charAt(0).toLowerCase() + next.short.slice(1))}` : 'Everything is fixed. Audit again to see your real score.', `<button type="button" class="btn g s" ${a('fixes', next?.id ?? '')}>See all fixes</button>`);
   };
   /** Small things that hold letters back, each with one click to solve it. */
   const attention = (p) => {
@@ -326,73 +326,9 @@
   };
 
   // ── Profile audit ──────────────────────────────────────────────────────
-  const level = (n) => (n >= 7.5 ? 'ok' : n >= 5.5 ? 'warn' : 'bad'), saved = () => D.audits[profile()?.id];
-  const one = (n) => (Math.round(n * 10) / 10).toFixed(1);
-  /** The sections in the order to work on them: what only needs a paste first, and within that what counts most. */
-  const plan = (p, { audit, done }) => {
-    const gain = (s) => Math.max(0, 9 - s.score) * Snag.weightOf(s, p.type), order = (list) => [...list].sort((x, y) => gain(y) - gain(x));
-    const open = audit.sections.filter((s) => !done[s.id] && !s.early && level(s.score) !== 'ok'), quick = open.filter((s) => Snag.QUICK.includes(s.id));
-    return { gain, quick: order(quick), later: order(open.filter((s) => !quick.includes(s))), good: order(audit.sections.filter((s) => !done[s.id] && !s.early && !open.includes(s))), early: audit.sections.filter((s) => s.early && !done[s.id]), fixed: audit.sections.filter((s) => done[s.id]) };
-  };
-  const nextUp = (p, kept) => { const { quick, later } = plan(p, kept); return quick[0] ?? later[0]; };
-  /** The fix as pieces: what to do, and each text to paste, with what the person made of it. */
-  const pieces = (kept, s) => Snag.fixParts(s.fix, s.id).map((x, i) => (x.paste ? { ...x, key: `${s.id}:${i}`, text: kept.edits?.[`${s.id}:${i}`] ?? x.paste } : x));
-  V.audits = () => {
-    const p = profile(), kept = saved(), aim = P().aim, head = ['Fix the profile', 'clients actually read.'], left = D.credits ?? 0;
-    if (!p) return page(...head, 'A score and a ready fix for every section.', needProfile());
-    const r = p.raw, agency = p.type === 'agency', now = Snag.rateOf(r), goal = Snag.aimRate(p), old = Date.now() - p.savedAt > 14 * 86_400_000, names = Snag.SECTIONS[agency ? 'agency' : 'freelancer'];
-    const initials = esc((r.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()), face = p.photo ? `<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">` : `<span class="ava">${initials}</span>`;
-    const run = (look, words) => (!D.user ? `<button type="button" class="btn ${look} s" ${a('site', 'sign-in.html')}>Sign in to audit</button>` : left < 10 ? `<button type="button" class="btn ${look} s" title="An audit uses 10 credits and you have ${left}" ${a('go', 'credits')}>Get credits to audit</button>` : `<button type="button" class="btn ${look} s" ${a('audit')} ${S.busy ? 'disabled' : ''}>${words} · 10 credits</button>`);
-    const synced = `<div class="au-s"><span>Synced ${ago(p.savedAt)}</span><button type="button" class="btn g s" title="Opens your profile on Upwork, where you press Sync" ${a('sync')}>${icon('sync')}Sync</button>${kept && !S.busy ? `<button type="button" class="btn g s" ${a('pdf')}>${icon('down')}PDF</button>` : ''}</div>`;
-    const note = S.problem ? `<div class="note bad au-n">${mark('bad')}<div>${S.problem}</div></div>` : old ? `<div class="note au-n">${mark('warn')}<div>Your profile was synced ${ago(p.savedAt)}. Sync it first, so the audit sees your latest changes.</div></div>` : '';
-
-    if (S.busy) return page(...head, 'You can leave this page open and do something else.', `<section class="card au-b" aria-live="polite">${ring(70, 104, '<img src="../icons/logo.svg" width="40" height="40" alt="">', '')}<div><h2>Reading ${esc(r.name)}'s profile</h2><p>About 45 seconds. Every section gets a score, the reasons behind it, and a fix you can paste.</p><ul class="au-c">${names.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div></section>`);
-
-    // What can be seen without the AI: free, at once, and only about what the last sync read.
-    const basics = Snag.basics(p), fine = basics.filter((x) => x[1]).length;
-    const check = `<section class="card bx au-k">${top('check', 'Free check', `<span>${fine} of ${basics.length} in place</span>`)}<ul>${[...basics].sort((x, y) => x[1] - y[1]).map(([name, ok, says]) => `<li>${mark(ok ? 'ok' : 'warn').replace('<svg', `<svg class="is-${ok ? 'ok' : 'warn'}"`)}<b>${name}</b><span class="cut" title="${esc(says)}">${esc(says)}</span></li>`).join('')}</ul></section>`;
-
-    // The title and the first lines are all that shows in search.
-    const secs = kept?.audit.sections ?? [], fixOf = (...ids) => { const s = secs.find((x) => ids.includes(x.id)); return s?.fix ? pieces(kept, s).find((x) => x.paste)?.text : ''; };
-    const better = { title: fixOf('title', 'summary'), bio: fixOf('bio', 'description') }, canSwap = !!(better.title || better.bio), swap = canSwap && S.after;
-    const title = (swap && better.title) || r.title || r.summary || '', bio = ((swap && better.bio) || r.bio || r.description || '').replace(/\s+/g, ' ').trim(), jss = String(r.jss ?? r.jobSuccessScore ?? '').replace('%', '');
-    const seen = [now && `$${now}/hr`, jss && `${esc(jss)}% job success`, r.tier && esc(r.tier), r.country && esc(r.country)].filter(Boolean);
-    const first = `<section class="card bx au-v">${top('search', 'What a client sees first', canSwap ? seg('after', [['now', 'Now'], ['fix', 'With the fixes']], S.after ? 'fix' : 'now', 'Which version to show') : '<span>Before they open your profile</span>')}<div class="au-p" data-k="v${+!!swap}"><div class="au-p1">${face}<div class="grow"><b>${esc(r.name)}</b><h3>${title ? `${esc(title.slice(0, agency ? 200 : 70))}${!agency && title.length > 70 ? `<s title="Upwork cuts a title at 70 characters">${esc(title.slice(70))}</s>` : ''}` : 'No title yet'}</h3></div></div>${seen.length ? `<p class="au-f">${seen.map((x) => `<span>${x}</span>`).join('')}</p>` : ''}<p class="au-o">${bio ? `${esc(bio.length > 250 ? bio.slice(0, 250).replace(/[\s.,;:]+$/, '') : bio)}${bio.length > 250 ? '<span>… more</span>' : ''}` : 'No overview yet'}</p></div><small>Search shows only about the first 250 characters of your ${agency ? 'description' : 'overview'}.</small></section>`;
-
-    const picks = p.fields.slice(0, 3), aims = `<div class="fr lr"><b>Work you want</b><input class="inp" data-i="aim.field" maxlength="80" value="${esc(aim.field)}" placeholder="For example mobile apps" aria-label="Work you want more of"></div>${picks.length ? `<div class="au-q">${picks.map((x) => `<button type="button" class="chip" ${a('aimAt', x)} aria-pressed="${aim.field === x}">${esc(x)}</button>`).join('')}</div>` : ''}`;
-    const wish = `<div class="fr lr ok"><b>Rate you want</b>${K.track('aim.rate', 'Rate you want', 5, Math.max(150, Math.ceil((now ?? 0) * 2)), 1, goal, { pin: now })}<span class="lr-v"><b>$${goal}/hr</b>${now ? `<small>now $${now}</small>` : ''}</span></div>`;
-
-    if (!kept) return page(...head, 'A score and a ready fix for every section.', `${note}<section class="card au-h"><div class="au-h1"><i class="ck-i">${icon('gauge')}</i><div class="grow"><h2>See your profile the way a client does</h2><p>The AI scores ${names.length} sections, from your ${agency ? 'tagline' : 'title'} to your ${agency ? 'team' : 'rate'}, and writes the text to paste for each one that needs it.</p></div>${run('p', 'Audit my profile')}</div><div class="au-2 au-t"><div>${aims}</div><div>${wish}<p>Both are optional. Every fix points this way.</p></div></div></section>
-      <div class="lw au-l au-1">${check}${first}</div>`, synced);
-
-    const { audit, done } = kept, { gain, quick, later, good, early, fixed } = plan(p, kept), x = secs.find((s) => s.id === S.section) ?? quick[0] ?? later[0] ?? secs[0], score = Snag.auditScore(kept, p.type), of = (s) => level(Snag.sectionScore(s, done));
-    const changed = Snag.changedSince(p, kept), reach = quick.length ? Snag.auditScore({ audit, done: { ...done, ...Object.fromEntries(quick.map((s) => [s.id, true])) } }, p.type) : 0, times = kept.history ?? [];
-    const base = audit.basis, who = base && `${{ new: 'New on Upwork', early: 'First jobs done', established: 'Established' }[base.stage]}${base.finished ? `, ${base.finished} finished job${base.finished === 1 ? '' : 's'}${base.first ? ` since ${base.first.slice(0, 4)}` : ''}` : ''}${base.joined ? `, joined ${base.joined.slice(0, 4)}` : ''}`;
-    const word = Snag.standing(score), before = kept.before === null || kept.before === undefined ? '' : `<span class="${audit.overallScore >= kept.before ? 'up' : 'dn'}">${one(kept.before)} last time</span>`;
-    const line = times.length > 1 ? (() => { const t = times.slice(-8), all = t.map((h) => h.score), low = Math.min(...all), span = Math.max(1.5, Math.max(...all) - low), at = (h, i) => [4 + (i * 92) / (t.length - 1), 25 - ((h.score - low) / span) * 20]; return `<svg class="au-g" viewBox="0 0 100 30" role="img" aria-label="Scores so far: ${t.map((h) => one(h.score)).join(', ')}"><path d="M${t.map((h, i) => at(h, i).join(' ')).join('L')}"/>${t.map((h, i) => `<circle cx="${at(h, i)[0]}" cy="${at(h, i)[1]}" r="2.6"><title>${one(h.score)} on ${day(h.at)}</title></circle>`).join('')}</svg>`; })() : '';
-    const sum = `<section class="card au-h"><div class="au-h1">${ring(score * 10, 92, one(score), '', fixed.length ? 'estimate' : 'of 10')}<div class="grow"><h2>${esc(audit.headline)}</h2><p><span class="badge ${level(score)}">${word}</span>${who ? `<span title="You are measured against this stage, not against everyone">Judged as: <b>${esc(who)}</b></span>` : ''}${before}${reach > score ? `<span title="If each quick win reaches 9 of 10">Quick wins take it to about <b>${one(reach)}</b></span>` : ''}${fixed.length ? '<span>Audit again to see your real score</span>' : ''}</p></div>${line}${run('g', 'Audit again')}</div></section>`;
-    const row = (s) => { const g = gain(s); return `<li data-k="r-${s.id}"><button type="button" class="au-r is-${of(s)}" ${a('section', s.id)} aria-pressed="${s === x}">${s.early ? mini(0, '–') : mini(Snag.sectionScore(s, done))}<span class="grow"><b class="cut">${esc(s.label)}</b><span class="cut">${done[s.id] ? 'Fixed by you' : changed.includes(s.id) ? '<em>Changed since the audit</em>' : esc(s.short)}</span></span>${!done[s.id] && g >= 0.05 ? `<i title="What a 9 here adds to your score">+${one(g)}</i>` : ''}</button></li>`; };
-    const group = (name, about, list) => (list.length ? `<section data-k="g-${name}"><h3>${name}<em>${list.length}</em><span>${about}</span></h3><ul>${list.map(row).join('')}</ul></section>` : '');
-    const all = [...quick, ...later, ...good, ...early, ...fixed], turn = (n) => all[(all.indexOf(x) + n + all.length) % all.length].id, parts = x.fix ? pieces(kept, x) : [];
-    const part = (y) => (!y.paste ? `<p class="au-y">${icon('arrow')}<span>${esc(y.say)}</span></p>` : `<div class="au-x" data-k="x-${y.key}-${S.redo}"><textarea data-i="fix:${y.key}" rows="1" aria-label="Text for ${esc(x.label)}, change it as you like">${esc(y.text)}</textarea><div><span class="${x.id === 'title' && y.text.length > 70 ? 'over' : ''}">${y.text.length}${x.id === 'title' ? ' of 70' : ''} characters</span>${y.text !== y.paste ? `<button type="button" class="tl" ${a('unfix', y.key)}>${icon('undo')}Undo my changes</button>` : ''}<button type="button" class="btn g s" ${a('copyFix', y.key)}>${icon('copy')}Copy</button></div></div>`);
-    const detail = `<section class="card au-d" aria-label="${esc(x.label)}"><header class="is-${of(x)}">${x.early ? mini(0, '–') : mini(Snag.sectionScore(x, done))}<div class="grow"><h2>${esc(x.label)}</h2><p>${x.early ? "Too early to judge, so it isn't counted" : `${Math.round(Snag.weightOf(x, p.type) * 100)}% of your score`}${!done[x.id] && gain(x) >= 0.05 ? `, up to <b>+${one(gain(x))}</b> here` : ''}</p></div><button type="button" class="xb" aria-label="Previous section" ${a('section', turn(-1))}>${icon('left')}</button><button type="button" class="xb" aria-label="Next section" ${a('section', turn(1))}>${icon('right')}</button></header>
-      <div class="au-e" data-k="d-${x.id}">${!done[x.id] && changed.includes(x.id) ? `<p class="au-z">${mark('ok')}<span>You changed this on Upwork after the audit. If it is done, mark it as fixed.</span></p>` : ''}${x.now ? `<h3>${changed.includes(x.id) ? 'When it was audited' : 'On your profile now'}</h3><blockquote>${esc(x.now)}</blockquote>` : ''}<h3>${x.early || level(x.score) === 'ok' ? 'What we found' : 'What holds it back'}</h3><p>${esc(x.finding)}</p>${x.proof?.length ? `<h3>How we know<small>Checked by code, not by the AI</small></h3><ul class="au-j">${x.proof.map((y) => `<li>${y.mood === 'info' ? `<i class="dot"></i>` : ic(y.mood)}<span>${esc(y.text)}${y.by && /^https:\/\//.test(y.url ?? '') ? ` <button type="button" class="tl" title="Opens the source" ${a('openJob', y.url)}>${y.by === 'Upwork' ? 'Upwork says' : esc(y.by)}${icon('out')}</button>` : ''}</span></li>`).join('')}</ul>` : ''}${parts.length ? `<h3>${parts.some((y) => y.paste) ? 'Use this instead' : 'What to do'}${parts.some((y) => y.paste) ? '<small>Change the words if you like, then copy</small>' : ''}</h3>${parts.map(part).join('')}` : ''}</div>
-      <footer>${x.fix ? `<button type="button" class="btn ${done[x.id] ? 'g' : 'p'} s" ${a('done', x.id)}>${icon(done[x.id] ? 'undo' : 'check', 2.4)}${done[x.id] ? 'Not done yet' : 'I fixed this'}</button>` : ''}<button type="button" class="btn g s" ${a('openJob', p.url)}>${icon('out')}Open my profile</button></footer></section>`;
-    const wins = `<section class="card bx au-w">${top('star', 'What already works', '')}<ul>${audit.topWins.map((w) => `<li>${ic('ok')}<span>${esc(w)}</span></li>`).join('')}${audit.rateInsight ? `<li class="au-i"><i>${icon('dollar')}</i><span><b>Your rate</b>${esc(audit.rateInsight)}</span></li>` : ''}</ul></section>`;
-    return page(...head, `${esc(r.name)}, checked ${ago(kept.at)}. ${fixed.length ? `${fixed.length} of ${secs.length} fixed.` : `${quick.length + later.length} of ${secs.length} sections to work on.`}`, `${note}${sum}
-      <div class="au-m"><nav class="card au-a" aria-label="Sections">${group('Quick wins', 'Just paste', quick)}${group('Takes longer', 'Worth planning', later)}${group('Already good', '', good)}${group('Too early to judge', 'Not counted', early)}${group('Fixed', '', fixed)}</nav>${detail}</div>
-      <div class="lw au-l"><div class="lw-c">${first}<section class="card bx au-t">${top('target', 'Aim the next audit', '<span>Points every fix this way</span>')}${aims}${wish}</section></div><div class="lw-c">${wins}${check}</div></div>
-      <footer class="end"><p>${audit.basis ? 'Upwork keeps its exact ranking formula secret. This audit uses what Upwork has confirmed, what your profile shows, and our own advice, and tells you which is which.' : 'This audit is from an older version. Sync your profile and audit again for the stricter one, with the reasons behind every score.'}</p></footer>`, synced);
-  };
-  /** The same audit on paper. Shown only when printing. */
-  function paper() {
-    const p = profile(), kept = saved();
-    if (!kept) return '';
-    const { audit, done } = kept;
-    return `<div class="paper"><div class="row sb"><div class="brand"><img class="lg" src="../icons/logo.svg" alt="">Snag AI</div><span>${day(kept.at)}</span></div><h1 style="margin:26px 0 4px;font-size:30px;letter-spacing:-.03em">${esc(p.raw.name)}: ${one(audit.overallScore)} out of 10</h1><p style="margin-bottom:16px;font-size:15px">${esc(audit.headline)}</p>
-      ${audit.topWins.length ? `<article><b style="font-size:16px">What already works</b>${audit.topWins.map((w) => `<p style="margin:4px 0">${esc(w)}</p>`).join('')}</article>` : ''}${audit.topFixes?.length ? `<article><b style="font-size:16px">Do these first</b>${audit.topFixes.map((f, i) => `<p style="margin:4px 0">${i + 1}. ${esc(f.action)}</p>`).join('')}</article>` : ''}
-      ${audit.sections.map((s) => `<article><div class="row sb"><b style="font-size:16px">${esc(s.label)}${done[s.id] ? ' (fixed)' : ''}</b><b>${s.score} / 10</b></div><p style="margin:6px 0">${esc(s.finding)}</p>${s.fix ? pieces(kept, s).map((x) => (x.paste ? `<div class="now"><span style="white-space:pre-line">${esc(x.text)}</span></div>` : `<p style="margin:8px 0">${esc(x.say)}</p>`)).join('') : ''}</article>`).join('')}${audit.rateInsight ? `<article><b style="font-size:16px">Your rate</b><p style="margin:4px 0">${esc(audit.rateInsight)}</p></article>` : ''}</div>`;
-  }
+  // In a file of its own: audit-view.js.
+  const A = Snag.auditView({ D, S, page, needProfile, top, ago, day, profile, toast, draw: () => draw(), begin: () => begin() }), level = A.level;
+  V.audits = A.view;
 
   // ── Credits ────────────────────────────────────────────────────────────
   const KIND = { letter: 'Cover letter', job: 'Job audit', feed: 'Jobs for you', profile: 'Profile audit', back: 'Given back', bought: 'Credits bought', refund: 'Refund', welcome: 'Free credits to start' };
@@ -434,7 +370,7 @@
     say: async (key) => { const p = profile(), off = p.hide ?? []; p.hide = off.includes(key) ? off.filter((x) => x !== key) : [...off, key]; await Snag.save('profiles'); },
     skip: async (key) => { const p = profile(); p.skip = [...(p.skip ?? []), key]; await Snag.save('profiles'); },
     fix: (name) => { S.editing = name; setTimeout(() => { const box = root.querySelector('.pj-l input'); box?.closest('.pj').scrollIntoView({ block: 'center', behavior: 'smooth' }); box?.focus({ preventScroll: true }); }, 60); },
-    fixes: (id) => { S.section = id || null; location.hash = 'audits'; },
+    fixes: (id) => { A.show(id); location.hash = 'audits'; }, auditNew: () => { A.choose(); location.hash = 'audits'; },
     active: async (id) => { D.active = id; S.editing = null; S.rev = 0; await Snag.save('active'); }, fact: async (k) => { const { facts } = profile(); facts[k] = !facts[k]; await Snag.save('profiles'); },
     use: async (v, name) => { profile().pieces.find((x) => x.name === name).use = v; await Snag.save('profiles'); }, edit: (n) => { S.editing = S.editing === n ? null : n; },
     link: async (n, _, el) => { const name = n ?? el.dataset.name, box = el.closest('.row').querySelector('input'), url = link(box.value); if (!url) return toast('That is not a link yet. It looks like https://...'); Object.assign(profile().pieces.find((x) => x.name === name), { url, mine: true }); S.editing = null; await Snag.save('profiles'); toast('Saved. Letters can use it now.'); },
@@ -473,28 +409,14 @@
     feedOpen: async () => { D.pending = { type: 'feed', go: Date.now() }; await Snag.save('pending'); window.open('https://www.upwork.com/nx/find-work/', '_blank'); }, openJob: (url) => { window.open(url, '_blank'); }, call: (k) => { S.call = k; S.shown = 10; }, when: (d) => { S.when = d; S.shown = 10; S.menu = ''; }, sort: (k) => { S.sort = k; S.menu = ''; }, moreJobs: () => { S.shown += 20; }, skips: () => { S.skips = !S.skips; }, why: (id) => { S.why = S.why === id ? null : id; },
     gone: async (id) => { for (const x of D.found) if (x.id === id && x.for === profile().id) x.gone = true; await Snag.save('found'); },
     unword: (w, k) => { P()[k] = P()[k].filter((x) => x !== w); keep(); },
-    // On a small window the section opens under the list, so go there.
-    section: (id) => { S.section = id; if (innerWidth <= 960) setTimeout(() => root.querySelector('.au-d')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 40); },
-    done: async (id) => { const { done } = saved(); done[id] = !done[id]; S.section = done[id] ? null : id; await Snag.save('audits'); if (done[id]) toast('Marked as fixed.'); }, pdf: () => window.print(),
-    after: (v) => { S.after = v === 'fix'; }, aimAt: (x) => { P().aim.field = P().aim.field === x ? '' : x; keep(); },
-    copyFix: (key) => { const kept = saved(), s = kept.audit.sections.find((x) => x.id === key.split(':')[0]); return actions.copy(pieces(kept, s).find((x) => x.key === key).text); },
-    unfix: async (key) => { delete saved().edits[key]; S.redo++; await Snag.save('audits'); },
-    audit: async () => {
-      S.problem = ''; S.busy = true; draw();
-      const r = await Snag.auditProfile(profile());
-      S.busy = false; S.section = null;
-      if (typeof r.balance === 'number') D.credits = r.balance;
-      if (r.code) S.problem = { SIGN_IN: 'Sign in first, then try again.', NO_CREDITS: `A profile audit uses 10 credits and you have ${D.credits ?? 0}. You can get more on the Credits page.`, AI_BUSY: 'The AI is busy. Nothing was charged. Please try again in a minute.', AI_FAILED: 'That did not work. Nothing was charged. Please try again.' }[r.code] ?? esc(r.error);
-    },
+    pdf: () => window.print(), ...A.actions,
     buy: async (pack) => { if (!D.user) return Snag.open('site', 'sign-up.html'); const r = await Snag.api('/credits/buy', { pack }); if (r.url) window.open(r.url, '_blank'); else toast(r.error); },
     on: (k) => { P().on[k] = !P().on[k]; keep(); }, side: (v) => { P().side = v; keep(); }, 
     forget: async () => { if (!confirm('Forget every job, with its audit and letters?')) return; D.jobs = []; D.found = []; D.work = {}; await Snag.save('jobs', 'found', 'work'); toast('Forgotten.'); }
   };
-  /** Someone's own words for a fix, kept with the audit. */
-  const reword = (() => { let t; return (key, text) => { const kept = saved(); kept.edits = { ...kept.edits, [key]: text }; clearTimeout(t); t = setTimeout(() => Snag.save('audits'), 400); }; })();
   const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; S.window = S.menu = ''; S.seen = {}; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
   route();
-  const draw = K.mount(root, () => V[S.view](), actions, (key, value) => { if (key === 'find') S.find = value; else if (key.startsWith('fix:')) reword(key.slice(4), value); else { if (/^(lim|range)\./.test(key)) delete P().off[key.startsWith('range') ? 'wage' : key.slice(4)]; K.typed(key, value); } });
+  const draw = K.mount(root, () => V[S.view](), actions, (key, value) => { if (key === 'find') S.find = value; else if (!A.typed(key, value)) { if (/^(lim|range)\./.test(key)) delete P().off[key.startsWith('range') ? 'wage' : key.slice(4)]; K.typed(key, value); } });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.window) { openWindow(); draw(); } });
   // An open menu closes with Escape or a click anywhere else, and the arrow keys walk through it.
   addEventListener('keydown', (e) => {
