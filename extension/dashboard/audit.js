@@ -67,6 +67,8 @@
     freelancer: ['Title', 'Overview', 'Skills', 'Portfolio', 'Work history', 'Credibility', 'Certifications', 'Completeness', 'Rate and niche'],
     agency: ['Tagline', 'Description', 'Skills', 'Services', 'Portfolio', 'Featured clients', 'Work history', 'Credibility', 'Team', 'Positioning']
   };
+  /** The same sections by id, in the same order. */
+  Snag.SECTION_IDS = { freelancer: Object.keys(WEIGHTS).filter((k) => k !== 'agency'), agency: Object.keys(WEIGHTS.agency) };
   /** Sections where a paste on Upwork is all it takes. The others need new work, clients or time. */
   Snag.QUICK = ['title', 'bio', 'summary', 'description', 'skills', 'services', 'positioning'];
   Snag.weightOf = (s, type) => s.weight ?? (type === 'agency' ? WEIGHTS.agency : WEIGHTS)[s.id] ?? 0;
