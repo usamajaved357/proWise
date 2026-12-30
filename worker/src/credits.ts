@@ -104,7 +104,7 @@ export async function used(env: Env, userId: string, days = 30): Promise<Record<
   return { letter: 0, job: 0, feed: 0, profile: 0, ...Object.fromEntries(results.map((r) => [r.kind, r.total])) };
 }
 
-export async function history(env: Env, userId: string, limit = 8): Promise<Entry[]> {
+export async function history(env: Env, userId: string, limit = 60): Promise<Entry[]> {
   const { results } = await env.DB.prepare(
     'select kind, amount, createdAt as at from credit_entry where userId = ? and amount <> 0 order by id desc limit ?'
   ).bind(userId, limit).all<Entry>();

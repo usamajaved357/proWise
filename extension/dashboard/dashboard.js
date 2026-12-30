@@ -331,13 +331,8 @@
   V.audits = A.view;
 
   // ── Credits ────────────────────────────────────────────────────────────
-  const KIND = { letter: 'Cover letter', job: 'Job audit', feed: 'Jobs for you', profile: 'Profile audit', back: 'Given back', bought: 'Credits bought', refund: 'Refund', welcome: 'Free credits to start' };
-  V.credits = () => {
-    const left = D.credits ?? 0, u = { letter: 0, job: 0, feed: 0, profile: 0, ...S.used }, most = Math.max(1, ...Object.values(u));
-    return page('Buy once.', 'Use them on anything.', 'They never expire, and there is no subscription.', `<div class="plans">${Snag.PACKS.map((p) => `<div class="card plan ${p.popular ? 'pro' : ''}"><div class="pl-t"><div class="nm">${p.credits.toLocaleString('en-US')} credits${p.popular ? '<em>Popular</em>' : ''}</div><div class="pr">$${p.price}</div></div><div class="pl-b">${meter(p.credits / 25)}<p>${p.for}<br>${((p.price / p.credits) * 100).toFixed(1)}¢ a credit, plus tax where it applies</p><button type="button" class="btn ${p.popular ? 'p' : 'g'}" ${a('buy', p.id)}>Buy</button></div></div>`).join('')}</div>
-      ${D.user ? `<div class="g2" style="grid-template-columns:330px minmax(0,1fr);margin-top:30px"><div class="card" style="overflow:hidden"><div class="pad" style="background:linear-gradient(160deg,var(--soft),var(--glow1))"><div class="mut">Credits left</div><div style="margin:8px 0 10px;font-size:58px;font-weight:600;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums">${left.toLocaleString('en-US')}</div><div class="mut">${left} letter${left === 1 ? '' : 's'} or job audits${left >= 10 ? `, or ${Math.floor(left / 10)} profile audit${left < 20 ? '' : 's'}` : ''}</div></div><div style="padding:6px 22px 14px"><div class="fl plain"><div class="fl-top"><span>Tell me at</span><b>${P().low ? `${P().low} left` : 'never'}</b></div>${K.track('low', 'Tell me when this many credits are left', 0, 100, 5, P().low)}</div></div></div>
-      <div class="card"><div class="hd"><div class="h3">Where they went</div><span class="mut" style="font-size:13px">Last 30 days</span></div><div style="padding:8px 20px 16px">${[['pen', 'Cover letters', u.letter], ['spark', 'Jobs for you', u.feed], ['search', 'Job audits', u.job], ['gauge', 'Profile audits', u.profile]].map((x) => `<div class="set" style="border:0"><span class="tile">${icon(x[0])}</span><div class="grow"><div class="row sb" style="margin-bottom:7px"><b>${x[1]}</b><b>${x[2]} credit${x[2] === 1 ? '' : 's'}</b></div>${meter((x[2] / most) * 100)}</div></div>`).join('')}</div>${S.history.length ? `<div style="padding:4px 20px 12px;border-top:1px solid var(--ln2)">${S.history.slice(0, 6).map((h) => set(KIND[h.kind] ?? h.kind, day(h.at), `<b style="${h.amount > 0 ? 'color:var(--okT)' : ''}">${h.amount > 0 ? '+' : ''}${h.amount}</b>`)).join('')}</div>` : ''}<div class="ft">When a letter or an audit fails, its credits are given back.</div></div></div>` : `<div style="margin-top:30px">${empty('Sign in to see your credits.', 'New accounts get 2 free credits to try it out.', `<button type="button" class="btn p" ${a('site', 'sign-in.html')}>Sign in</button> <button type="button" class="btn g" ${a('site', 'sign-up.html')}>Create an account</button>`)}</div>`}`);
-  };
+  const C = Snag.creditsView({ D, S, page, top, draw: () => draw(), toast });
+  V.credits = C.view;
 
   // ── Settings ───────────────────────────────────────────────────────────
   V.settings = () => {
@@ -352,7 +347,7 @@
   const word = (k) => () => { const box = field(k), w = box.value.trim(); if (w && !P()[k].some((x) => x.toLowerCase() === w.toLowerCase())) P()[k] = [...P()[k], w]; box.value = ''; keep(); };
   async function account() {
     await Snag.whoAmI();
-    if (D.user) { const { history, used } = await Snag.api('/credits'); Object.assign(S, { history: history ?? [], used }); }
+    if (D.user) { const { history, used } = await Snag.api('/credits'); S.offline = !history; if (history) { Object.assign(S, { history, used }); C.fresh(); } }
     await Snag.save('user', 'credits');
     draw();
   }
@@ -410,7 +405,7 @@
     gone: async (id) => { for (const x of D.found) if (x.id === id && x.for === profile().id) x.gone = true; await Snag.save('found'); },
     unword: (w, k) => { P()[k] = P()[k].filter((x) => x !== w); keep(); },
     pdf: () => window.print(), ...A.actions,
-    buy: async (pack) => { if (!D.user) return Snag.open('site', 'sign-up.html'); const r = await Snag.api('/credits/buy', { pack }); if (r.url) window.open(r.url, '_blank'); else toast(r.error); },
+    ...C.actions, 'cd.check': account,
     on: (k) => { P().on[k] = !P().on[k]; keep(); }, side: (v) => { P().side = v; keep(); }, 
     forget: async () => { if (!confirm('Forget every job, with its audit and letters?')) return; D.jobs = []; D.found = []; D.work = {}; await Snag.save('jobs', 'found', 'work'); toast('Forgotten.'); }
   };

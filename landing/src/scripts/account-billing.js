@@ -16,7 +16,7 @@ async function load() {
   const { balance, history } = await api('/credits');
   $('bl-total').textContent = number(balance);
   $('bl-history').hidden = !history.length;
-  $('bl-history').querySelector('ul').replaceChildren(...history.map((entry) => {
+  $('bl-history').querySelector('ul').replaceChildren(...history.slice(0, 8).map((entry) => {
     const li = document.createElement('li'), what = document.createElement('span'), when = document.createElement('small'), amount = document.createElement('b');
     what.textContent = KINDS[entry.kind] ?? entry.kind;
     when.textContent = new Date(entry.at).toLocaleDateString('en', { day: 'numeric', month: 'short' });
