@@ -327,7 +327,7 @@
 
   // ── Profile audit ──────────────────────────────────────────────────────
   // In a file of its own: audit-view.js.
-  const A = Snag.auditView({ D, S, page, needProfile, top, ago, day, profile, toast, draw: () => draw(), begin: () => begin() }), level = A.level;
+  const A = Snag.auditView({ D, S, page, needProfile, top, ago, day, profile, toast, draw: () => draw(), begin: () => begin(), picture }), level = A.level;
   V.audits = A.view;
 
   // ── Credits ────────────────────────────────────────────────────────────

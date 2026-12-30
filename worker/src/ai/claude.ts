@@ -22,8 +22,8 @@ export class AiFailed extends Error {
   constructor(public code: 'AI_OFF' | 'AI_BUSY' | 'AI_FAILED', reason: string) { super(reason); }
 }
 
-/** `maxTokens` covers the thinking too, so leave plenty of room: only what is used is paid for. */
-export interface Ask { env: Env; job: Job; system: string; user: string; maxTokens: number; signal?: AbortSignal; cache?: boolean }
+/** `maxTokens` covers the thinking too, so leave plenty of room: only what is used is paid for. `hear` gets the answer while it is being written. */
+export interface Ask { env: Env; job: Job; system: string; user: string; maxTokens: number; signal?: AbortSignal; cache?: boolean; hear?: (soFar: string) => void }
 
 const TIMEOUT = 90_000;
 function clientFor(env: Env) {
@@ -63,9 +63,23 @@ export const askForText = (ask: Ask) => guarded(async () => {
 
 /** An answer in a fixed shape. Claude's API makes sure it fits the schema. */
 export const askForJson = <T>(ask: Ask, schema: Record<string, unknown>) => guarded(async () => {
-  const reply = await clientFor(ask.env).messages.parse(
-    { ...requestFor(ask), output_config: { effort: MODELS[ask.job].effort, format: jsonSchemaOutputFormat(schema as never) } }, { signal: ask.signal });
+  const request = { ...requestFor(ask), output_config: { effort: MODELS[ask.job].effort, format: jsonSchemaOutputFormat(schema as never) } }, { hear } = ask;
+  const reply = hear ? await listen() : await clientFor(ask.env).messages.parse(request, { signal: ask.signal });
   finished(reply.stop_reason);
   if (!reply.parsed_output) throw new AiFailed('AI_FAILED', 'empty answer');
   return reply.parsed_output as T;
+
+  async function listen() {
+    // The client's own time limit ends when the first words arrive, so the whole answer gets one here.
+    const late = AbortSignal.timeout(TIMEOUT), stream = clientFor(ask.env).messages.stream(request, { signal: ask.signal ? AbortSignal.any([ask.signal, late]) : late });
+    stream.on('text', (_, soFar) => hear!(soFar));
+    try {
+      return await stream.finalMessage();
+    } catch (error) {
+      // Trouble in the middle of an answer comes without a status, only with its kind.
+      const busy = error instanceof Anthropic.APIError && !error.status && ['overloaded_error', 'rate_limit_error', 'api_error'].includes(error.type ?? '');
+      if (busy || (late.aborted && !ask.signal?.aborted)) throw new AiFailed('AI_BUSY', error instanceof Error ? error.message : String(error));
+      throw error;
+    }
+  }
 });

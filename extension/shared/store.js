@@ -79,12 +79,16 @@
     return { t: job.title, pay, m: [pay, (job.skills ?? []).slice(0, 2).join(', ')].filter(Boolean).join(' · ') };
   };
 
-  /** Our server, through the background part. Always answers; `code` is set when something is wrong. */
-  Snag.api = async (path, body) => {
+  /** Our server, through the background part. Always answers; `code` is set when something is wrong. `onStep` hears what the AI is on, while it works. */
+  Snag.api = async (path, body, onStep) => {
+    const hear = (m, from) => { if (from.id === chrome.runtime.id && m.type === 'step' && m.id === body.id) onStep(m.now); };
     try {
+      if (onStep) chrome.runtime.onMessage.addListener(hear);
       return (await chrome.runtime.sendMessage({ type: 'api', path, body })) ?? { code: 'FAILED', error: 'No answer. Please try again.' };
     } catch {
       return { code: 'RELOAD', error: 'Snag AI was updated. Reload this page to go on.' };
+    } finally {
+      if (onStep && chrome.runtime?.id) chrome.runtime.onMessage.removeListener(hear);
     }
   };
   Snag.open = async (page, view) => { try { await chrome.runtime.sendMessage({ type: 'open', page, view }); } catch { /* cut off: the page says so */ } };

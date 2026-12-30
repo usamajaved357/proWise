@@ -1,6 +1,6 @@
 // The Profile audit page: choose what an audit is for, then its fixes, keywords, plan and history.
 // `ctx` is what the dashboard shares: D (saved), S (what is open now), page, top, toast, draw and a few more.
-Snag.auditView = ({ D, S, page, needProfile, top, ago, day, profile, toast, draw, begin }) => {
+Snag.auditView = ({ D, S, page, needProfile, top, ago, day, profile, toast, draw, begin, picture }) => {
   const K = Snag.kit, { esc, icon, ic, mark, a, seg, ring, mini } = K;
   /** Open now: which goal ('' is the profile as it is), which tab, and an older audit when one is. */
   const V = { pid: null, goal: '', tab: 'fixes', choose: false, old: null, brief: false, kw: 'all', sort: 'most', show: 'all', hist: 'all', open: null, cmp: [], tip: null, copied: null, word: '' };
@@ -219,12 +219,58 @@ Snag.auditView = ({ D, S, page, needProfile, top, ago, day, profile, toast, draw
   };
 
   // ── The page ───────────────────────────────────────────────────────────
+  /** Upwork's own words about how clients find people, each with its page. */
+  const HELP = 'https://support.upwork.com/hc/en-us/articles/', UMA = 'https://www.upwork.com/blog/uma-recruiter-how-we-built-an-agentic-solution-to-talent-matching-and-hiring';
+  const KNOW = { freelancer: [['Search shows only about the first 250 characters of your overview.', `${HELP}360016252373`]], agency: [['An agency needs a tagline, a rate and at least one service to be found in search.', `${HELP}46529030789267`]], both: [["Upwork's Uma Recruiter picks the past jobs most like the client's, not your whole history.", UMA], ['Upwork uses the skills on your profile to match you with jobs.', 'https://www.upwork.com/resources/why-are-my-proposals-not-being-viewed'], ["Search results depend on each client's price range and hiring history, so nobody has one fixed rank.", 'https://www.upwork.com/resources/how-upwork-search-feature-helps-clients-freelancers-quickly-connect']] };
+  const ICONS = { title: 'pen', summary: 'pen', bio: 'lines', description: 'lines', skills: 'tools', services: 'bolt', portfolio: 'layers', history: 'work', workHistory: 'work', featuredClients: 'heart', credibility: 'shield', certificates: 'star', completeness: 'check', team: 'person', positioning: 'dollar' }, LOOK = 2.7;
+  /** A part of the profile the way the last sync read it, to look at while Snag and the AI go through it. */
+  const scene = (p, g, id, read) => {
+    const r = p.raw, name = (x) => esc(typeof x === 'string' ? x : x?.name ?? x?.title ?? x?.clientName ?? ''), under = (t) => `<small>${t}</small>`, chips = (l, n = 18) => `<ul class="ch">${l.slice(0, n).map((x) => `<li>${name(x)}</li>`).join('')}${l.length > n ? `<li class="mo">${l.length - n} more</li>` : ''}</ul>`, stat = (i, big, small) => `<li><i>${icon(i)}</i><b class="cut">${big}</b><span>${small}</span></li>`, none = `<p class="no">${esc(read[id] ?? 'Nothing yet')}</p>`;
+    const list = (l) => [l ?? []].flat().filter((x) => name(x)), about = String(r.bio ?? r.description ?? '').replace(/\s+/g, ' ').trim(), title = String(r.title ?? r.summary ?? '').trim(), jobs = r.contracts ?? list(r.workHistory?.items), jss = String(r.jss ?? r.jobSuccessScore ?? '').replace('%', ''), basics = Snag.basics(p), rate = Snag.rateOf(r);
+    switch (id) {
+      case 'title': case 'summary': return title ? `<div class="me2">${p.photo ? `<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">` : `<span class="ava">${esc((r.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase())}</span>`}<div><b>${esc(r.name)}</b><span>${[r.country, r.tier].filter(Boolean).map(esc).join(', ')}</span></div></div><h3 class="ti">${esc(title)}</h3>${under(read[id])}` : none;
+      case 'bio': case 'description': return about ? `<p class="ab"><mark>${esc(about.slice(0, 250))}</mark>${esc(about.slice(250, 620))}${about.length > 620 ? '…' : ''}</p>${under(id === 'bio' ? 'The marked part is what search shows' : read[id])}` : none;
+      case 'skills': return list(r.skillsArr ?? r.skills).length ? chips(list(r.skillsArr ?? r.skills), 20) + under(read[id]) : none;
+      case 'services': case 'featuredClients': return list(r[id]).length ? chips(list(r[id])) + under(read[id]) : none;
+      case 'team': return list(r.members).length ? chips(list(r.members)) + under(read[id]) : none;
+      case 'portfolio': return p.pieces.length ? `<ul class="pc">${p.pieces.slice(0, 6).map((x, i) => { const src = picture(D.covers[p.id]?.[x.name]); return `<li>${src ? `<img src="${src}" alt="">` : `<span>${K.tile(x, i)}</span>`}<b class="cut">${esc(Snag.shortName(x.name))}</b></li>`; }).join('')}</ul>${under(`${read[id]}, ${p.pieces.filter((x) => x.url).length} with a link`)}` : none;
+      case 'history': case 'workHistory': return jobs.length ? `<ul class="jb2">${jobs.slice(0, 5).map((x) => `<li>${icon('work')}<b class="cut">${name(x)}</b><span>${x.stars ?? x.rating ? `${icon('star')}${Number(x.stars ?? x.rating).toFixed(1)}` : x.open ? 'Running' : 'No review'}</span></li>`).join('')}</ul>${under(read[id])}` : none;
+      case 'credibility': return `<ul class="st3">${[r.tier && stat('shield', esc(r.tier), 'Badge'), jss && stat('gauge', `${esc(jss)}%`, 'Job Success'), r.avgRating && stat('star', esc(r.avgRating), 'Average rating'), r.idVerified && stat('check', 'Verified', 'ID check')].filter(Boolean).slice(0, 3).join('') || stat('shield', 'No badge yet', 'Too early')}</ul>`;
+      case 'certificates': { const l = String(r.certifications ?? '').split('\n').map((x) => x.trim()).filter(Boolean); return l.length ? `<ul class="jb2">${l.slice(0, 5).map((x) => `<li>${icon('star')}<b class="cut">${esc(x)}</b></li>`).join('')}</ul>${under(read[id])}` : `<p class="no">${esc(read[id])}</p>`; }
+      case 'completeness': return `<ul class="ch ck2">${basics.map(([n, ok]) => `<li class="is-${ok ? 'ok' : 'warn'}">${mark(ok ? 'ok' : 'warn')}${n}</li>`).join('')}</ul>${under(read[id])}`;
+      case 'positioning': return `<ul class="st3">${stat('dollar', rate ? `$${rate}` : r.minRate ? `$${r.minRate} to $${r.maxRate}` : 'Not set', 'An hour now')}${stat('target', `$${g.from} to $${g.to}`, 'What you want')}</ul>`;
+      default: return `<ul class="st3">${stat(ICONS[id] ?? 'check', esc(read[id] ?? 'Read'), 'On your profile')}</ul>`;
+    }
+  };
+  /** What someone says about themselves, next to what their jobs or projects are about. */
+  const versus = (p) => {
+    const r = p.raw, count = new Map(), jobs = r.contracts ?? []; for (const c of jobs) for (const x of new Set(c.skills ?? [])) count.set(x, (count.get(x) ?? 0) + 1);
+    if (!count.size) for (const x of p.pieces) for (const y of new Set(x.skills ?? [])) count.set(y, (count.get(y) ?? 0) + 1);
+    const top = [...count].sort((x, y) => y[1] - x[1]).slice(0, 7), said = [r.skillsArr ?? r.skills ?? []].flat().slice(0, 7).map((x) => (typeof x === 'string' ? x : x.name)), proven = (x) => [...count.keys()].some((y) => Snag.names(y, x) || Snag.names(x, y));
+    return `<div class="vs"><div><small>You say</small><b>${esc(r.title ?? r.summary ?? 'No title yet')}</b><ul class="ch">${said.map((x) => `<li class="${proven(x) ? 'is-ok' : ''}">${proven(x) ? mark('ok') : ''}${esc(x)}</li>`).join('')}</ul></div><i>${icon('scale')}</i><div><small>${jobs.length ? 'Your jobs show' : 'Your projects show'}</small><b>${jobs.length ? many(jobs.length, 'job') : many(p.pieces.length, 'project')} on your profile</b><ul class="ch">${top.map(([x, n]) => `<li>${esc(x)}<em>${n}</em></li>`).join('') || '<li>Nothing yet</li>'}</ul></div></div>`;
+  };
+  /**
+   * While the AI works. First Snag shows what it read itself, one part after the other. Then the server says which
+   * section the AI is writing, and each one before it is really done. Nothing here is a guess at progress.
+   */
+  const waiting = (p, g) => {
+    const kind = p.type === 'agency' ? 'agency' : 'freelancer', ids = Snag.SECTION_IDS[kind], names = Snag.SECTIONS[kind], read = Snag.readFor(p), { began, now } = V.run, sec = (Date.now() - began) / 1000, goal = g.ask === 'target', role = wanted(g);
+    const on = now.at(-1), written = ids.includes(on) ? now.slice(0, -1).filter((x) => ids.includes(x)) : on ? ids : [], seen = on ? ids.length : Math.min(ids.length, Math.floor(sec / LOOK)), at = on ?? ids[seen], i = ids.indexOf(at), name = names[i]?.toLowerCase(), state = (id, k) => (written.includes(id) ? 'dn2' : id === at ? 'wk-on' : k < seen ? 'sn2' : '');
+    const [title, says] = on === 'check' ? ['Checking every fix', "What your profile doesn't show gets written again."] : on === 'sum' ? ['Putting the best fixes first', 'Every section has its score.'] : on ? [`Writing your ${name} fix`, `${written.length} of ${ids.length} sections ready`] : at ? [`Looking at your ${name}`, `${seen + 1} of ${ids.length}, as your last sync read it`] : ['Weighing it all together', goal ? `Does your work fit ${esc(role)}?` : 'Does your work show what you say?'];
+    const n = ids.length, part = 100 / n, dial = `<div class="lv-d"><svg viewBox="0 0 200 200" fill="none" aria-hidden="true"><defs><linearGradient id="lvg" x1="30" y1="170" x2="170" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#4E48E8"/><stop offset="1" stop-color="#918DFF"/></linearGradient></defs>${ids.map((id, k) => `<circle class="${state(id, k)}" cx="100" cy="100" r="80" pathLength="100" stroke-dasharray="${(part - 4).toFixed(2)} 100" stroke-dashoffset="${(-(k * part + 2)).toFixed(2)}"/>`).join('')}</svg><i class="or"></i><img src="../icons/logo.svg" width="66" height="66" alt=""></div>`;
+    const ghost = (m) => `<ul class="gh">${[82, 64, 73].map((w, k) => `<li><i>${m === 'check' ? icon('shield') : k + 1}</i><span style="width:${w}%"></span></li>`).join('')}</ul>`, [fact, url] = [...KNOW[kind], ...KNOW.both][Math.floor(sec / 9) % 4], clock = Math.floor(sec);
+    const stage = i >= 0 ? `<header><i>${icon(ICONS[at])}</i><b>${names[i]}</b><span>${Math.round(Snag.weightOf({ id: at }, p.type) * 100)}% of your score</span></header><div class="pv ${on ? 'wr' : 'lk'}">${scene(p, g, at, read)}</div>${on ? '<div class="sk"><i></i><div aria-hidden="true"><b>Score and fix</b><span style="width:94%"></span><span style="width:78%"></span></div></div>' : ''}` : `<header><i>${icon(on === 'check' ? 'shield' : on ? 'star' : 'scale')}</i><b>${on === 'check' ? 'Is every fix true?' : on ? 'What pays off most?' : 'What you say, what you show'}</b></header><div class="pv">${on ? ghost(on) : versus(p)}</div>`;
+    return `<section class="card tg-lv"><div class="lv-a">${dial}<div aria-live="polite"><h2 data-k="lt-${at ?? 'all'}">${title}</h2><p>${says}</p></div><div class="lv-t" role="timer"><b>${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, '0')}</b><span>${clock > 80 ? 'A little longer than usual' : 'Usually about a minute'}</span></div></div>
+      <div class="lv-b"><div class="lv-w" data-k="ls-${on ? 'w' : 'l'}-${at ?? 'all'}">${stage}</div></div>
+      <ol class="lv-s" style="--n:${n}">${ids.map((id, k) => { const m = state(id, k); return `<li class="${m}" data-k="lp-${id}"><i>${icon(m === 'dn2' || m === 'sn2' ? 'check' : ICONS[id], m === 'dn2' || m === 'sn2' ? 3 : 2)}</i><span>${names[k]}</span></li>`; }).join('')}</ol>
+      <footer>${icon('spark')}<p data-k="lf-${Math.floor(sec / 9) % 4}">${fact}</p><button type="button" class="tl" title="Opens the source" ${a('openJob', url)}>Upwork says${icon('out')}</button></footer></section>`;
+  };
   const view = () => {
     const p = profile(), head = ['Fix the profile', 'clients actually read.'];
     if (!p) return page(...head, 'A score and a ready fix for every section.', needProfile());
     if (V.pid !== p.id) Object.assign(V, { pid: p.id, goal: all(p)[0] ? keyOf(all(p)[0]) : '', tab: 'fixes', choose: false, old: null, cmp: [], open: null, hist: 'all', tip: null });
-    const names = Snag.SECTIONS[p.type === 'agency' ? 'agency' : 'freelancer'], g = pick();
-    if (S.busy) return page(...head, 'You can leave this page open and do something else.', `<section class="card au-b" aria-live="polite">${ring(70, 104, '<img src="../icons/logo.svg" width="40" height="40" alt="">', '')}<div><h2>Reading ${esc(p.raw.name)}'s profile${g.ask === 'target' ? ` for ${esc(wanted(g))}` : ''}</h2><p>About a minute. Every section gets a score, the reasons behind it, and a fix you can paste.</p><ul class="au-c">${names.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div></section>`);
+    const g = pick();
+    if (S.busy) return page(...head, 'You can leave this page open and do something else.', waiting(p, g));
     if (V.goal && !Snag.lastAudit(p, V.goal)) V.goal = all(p)[0] ? keyOf(all(p)[0]) : '';
     const kept = open(); if (V.choose || !kept) return start();
     if (!kept.goal && ['keys', 'plan'].includes(V.tab)) V.tab = 'fixes'; if (V.tab === 'keys' && !kept.goal.words.length) V.tab = 'fixes';
@@ -270,9 +316,10 @@ Snag.auditView = ({ D, S, page, needProfile, top, ago, day, profile, toast, draw
     run: async () => {
       if (S.busy) return;
       const p = profile(), g = pick(), role = wanted(g), w = g.ask === 'target' ? words(g) : null, wish = { note: g.note.trim(), from: g.from, to: g.to }; if (w && !role) return;
-      S.problem = ''; S.busy = true; draw(); begin();
-      const r = await Snag.auditProfile(p, w ? { role, way: g.way, jobs: w.counted ? w.jobs : 0, words: w.kept.map(({ word, n, own }) => ({ word, n, ...(own ? { own } : {}) })) } : null, wish);
-      S.busy = false; if (typeof r.balance === 'number') D.credits = r.balance;
+      S.problem = ''; S.busy = true; V.run = { began: Date.now(), now: [] }; draw(); begin();
+      const run = V.run, beat = setInterval(() => { if (S.view === 'audits') draw(); }, 450);
+      const r = await Snag.auditProfile(p, w ? { role, way: g.way, jobs: w.counted ? w.jobs : 0, words: w.kept.map(({ word, n, own }) => ({ word, n, ...(own ? { own } : {}) })) } : null, wish, (now) => { if (!run.now.includes(now)) run.now.push(now); if (S.view === 'audits') draw(); });
+      clearInterval(beat); S.busy = false; if (typeof r.balance === 'number') D.credits = r.balance;
       if (r.code) { V.choose = true; S.problem = { SIGN_IN: 'Sign in first, then try again.', NO_CREDITS: `A profile audit uses ${COST} credits and you have ${D.credits ?? 0}. You can get more on the Credits page.`, AI_BUSY: 'The AI is busy. Nothing was charged. Please try again in a minute.', AI_FAILED: 'That did not work. Nothing was charged. Please try again.' }[r.code] ?? esc(r.error); return; }
       latest(keyOf(r.kept)); Object.assign(V, { tab: 'fixes', open: r.kept.id, cmp: all(p).filter((x) => keyOf(x) === keyOf(r.kept)).slice(0, 2).map((x) => x.id), brief: false }); if (V.cmp.length < 2) V.cmp = [];
       if (S.view === 'audits') setTimeout(begin);

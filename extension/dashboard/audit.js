@@ -24,12 +24,12 @@
   const MOST = 24;
 
   /** `goal` is null for the profile as it is, or { role, way, words: [{ word, n }], jobs }. `wish` is { note, from, to }. */
-  Snag.auditProfile = async (p, goal, wish) => {
+  Snag.auditProfile = async (p, goal, wish, onStep) => {
     const key = Snag.goalKey(goal), before = Snag.lastAudit(p, key), who = Snag.who(p, { all: true }), use = Snag.auditsOf(p).use ?? {};
     if (p.type === 'freelancer') Object.assign(who.profile, { portfolioCount: p.pieces.length, portfolioTotal: Math.max(p.total ?? 0, p.pieces.length), portfolioTitles: p.pieces.map((x) => [x.name, x.role, x.skills.length && `Skills: ${x.skills.join(', ')}`, x.about, x.url ? `URL: ${x.url}` : 'No link'].filter(Boolean).join(' | ')) });
     const snapshot = { ...who.profile, names: p.pieces.map((x) => x.name) };
     if (before) Object.assign(who.profile, { previousAudit: before.audit, profileChanges: changes(before.snapshot, snapshot) });
-    const answer = await Snag.api('/ai/profile-audit', { id: crypto.randomUUID(), who, categories: p.fields, aim: { rate: wish.from, top: wish.to, note: wish.note }, ...(goal ? { goal: { ...goal, uses: goal.words.map((w) => w.word).filter((w) => use[Snag.plainWord(w)] === 'y') } } : {}) });
+    const answer = await Snag.api('/ai/profile-audit', { id: crypto.randomUUID(), who, categories: p.fields, aim: { rate: wish.from, top: wish.to, note: wish.note }, ...(goal ? { goal: { ...goal, uses: goal.words.map((w) => w.word).filter((w) => use[Snag.plainWord(w)] === 'y') } } : {}) }, onStep);
     if (answer.code) return answer;
     delete snapshot.portfolio; delete snapshot.portfolios;
     const at = Date.now(), { list, ...rest } = Snag.auditsOf(p), seen = new Set([key]);
@@ -101,6 +101,14 @@
       some('Upwork jobs', n(r.completedJobs) || n(r.jobs), 'finished job'), some('Experience', n(r.show?.work) || n(r.employmentCount), 'job'), some('Certifications', n(r.certificationCount), 'certificate'), 
       ['Education', !!r.education, r.education ? 'Listed' : not], has('Languages', Array.isArray(r.languages) ? r.languages.join(', ') : r.languages), ['Intro video', !!r.hasVideoIntro, r.hasVideoIntro ? 'Added' : not], ['ID check', !!r.idVerified, r.idVerified ? 'Verified' : not]
     ];
+  };
+
+  /** What the last sync read for each section, in a few words. Shown while the AI works. */
+  Snag.readFor = (p) => {
+    const r = p.raw, l = Snag.basics(p), of = (name) => l.find((x) => x[0] === name)?.[2], jss = String(r.jss ?? r.jobSuccessScore ?? '').replace('%', ''), agency = p.type === 'agency', closed = +r.workHistory?.closedTotal || 0;
+    const trust = [r.tier, jss && `${jss}% job success`].filter(Boolean).join(', ') || (r.idVerified ? 'ID verified' : 'No badge yet'), skills = [r.skillsArr ?? r.skills ?? []].flat().length, rate = Snag.rateOf(r), some = (n, w) => (n ? `${n} ${w}${n === 1 ? '' : 's'}` : 'None yet');
+    return agency ? { summary: r.summary ? `${r.summary.length} characters` : 'None yet', description: of('Description'), skills: some(skills, 'skill'), services: of('Services'), portfolio: of('Portfolio'), featuredClients: of('Featured clients'), workHistory: some(closed, 'finished job'), credibility: trust, team: of('Team'), positioning: r.minRate ? `$${r.minRate} to $${r.maxRate} an hour` : 'No rate seen' }
+      : { title: of('Title'), bio: of('Overview'), skills: some(skills, 'skill'), portfolio: of('Portfolio'), history: of('Upwork jobs'), credibility: trust, certificates: of('Certifications'), completeness: `${l.filter((x) => x[1]).length} of ${l.length} basics in place`, positioning: rate ? `$${rate} an hour now` : 'No rate seen' };
   };
 
   /** Sections whose part of the profile is different from what the audit read. */

@@ -15,7 +15,7 @@ import { Browser, SITE, member } from './helpers';
 const env = testEnv as unknown as Env;
 
 // ── A pretend Claude ─────────────────────────────────────────────────────
-const claude = { asked: [] as { model: string; system: string; user: string }[], reply: '' as string | (() => string | Promise<string>), stop: 'end_turn', status: 200 };
+const claude = { asked: [] as { model: string; system: string; user: string }[], reply: '' as string | (() => string | Promise<string>), stop: 'end_turn', status: 200, breaks: false };
 const realFetch = globalThis.fetch;
 vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
   if (!String(input instanceof Request ? input.url : input).startsWith('https://api.anthropic.com/')) return realFetch(input, init);
@@ -23,6 +23,15 @@ vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
   claude.asked.push({ model: body.model, system: typeof body.system === 'string' ? body.system : body.system[0].text, user: body.messages[0].content });
   if (claude.status !== 200) return Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'pretend trouble' } }, { status: claude.status, headers: { 'x-should-retry': 'false' } });
   const text = typeof claude.reply === 'string' ? claude.reply : await claude.reply();
+  if (body.stream) {
+    const event = (type: string, more: object) => `event: ${type}\ndata: ${JSON.stringify({ type, ...more })}\n\n`, pieces = text.match(/[\s\S]{1,37}/g) ?? [];
+    return new Response([
+      event('message_start', { message: { id: 'msg_1', type: 'message', role: 'assistant', model: body.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } }),
+      event('content_block_start', { index: 0, content_block: { type: 'text', text: '' } }),
+      ...pieces.slice(0, claude.breaks ? pieces.length / 2 : undefined).map((t) => event('content_block_delta', { index: 0, delta: { type: 'text_delta', text: t } })),
+      ...(claude.breaks ? [event('error', { error: { type: 'overloaded_error', message: 'pretend trouble halfway' } })] : [event('content_block_stop', { index: 0 }), event('message_delta', { delta: { stop_reason: claude.stop, stop_sequence: null }, usage: { output_tokens: 1 } }), event('message_stop', {})])
+    ].join(''), { headers: { 'content-type': 'text/event-stream' } });
+  }
   return Response.json({ id: 'msg_1', type: 'message', role: 'assistant', model: body.model, content: [{ type: 'text', text }], stop_reason: claude.stop, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } });
 });
 vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -75,7 +84,7 @@ async function person(credits = 0) {
   if (credits) await addBought(env, user.id, `test${count}`, credits);
   return { b, balance, letter: (id: string, more = {}) => b.go('/api/ai/letter', { id, job, who, ...more }) };
 }
-beforeEach(() => Object.assign(claude, { asked: [], reply: LETTER, stop: 'end_turn', status: 200 }));
+beforeEach(() => Object.assign(claude, { asked: [], reply: LETTER, stop: 'end_turn', status: 200, breaks: false }));
 
 describe('cover letters', () => {
   it('writes the letter and answers every question for one credit', async () => {
@@ -566,6 +575,25 @@ describe('profile audits', () => {
     const half = profileAnswer();
     claude.reply = JSON.stringify({ ...half, sections: half.sections.slice(0, 5) });
     expect((await b.go('/api/ai/profile-audit', { id: 'profile-3', who })).status).toBe(503);
+    expect(await balance()).toBe(22);
+  });
+
+  it('says which section it is on, and the audit comes last', async () => {
+    const { b } = await person(20), { headline, sections, ...rest } = profileAnswer(), first = { headline, sections, ...rest }, lines = (text: string) => text.trim().split('\n').map((l) => JSON.parse(l));
+    first.sections.find((s) => s.id === 'credibility')!.fix = 'Request two testimonials.';
+    first.sections[0]!.finding = 'They wrote "id": "bio" and "topWins": here.'; // words of a profile are never a step
+    let calls = 0;
+    claude.reply = () => JSON.stringify(++calls === 1 ? first : { repairs: [{ id: 'credibility', finding: 'Fine.', fix: 'Verify your ID.' }] });
+    const said = lines((await b.go('/api/ai/profile-audit', { id: 'profile-steps', who }, { 'x-reply': 'steps' })).data);
+    expect(said.slice(0, -1).map((x) => x.now)).toEqual([...first.sections.map((s) => s.id), 'sum', 'check']);
+    expect(said.at(-1)).toMatchObject({ balance: 12, audit: { sections: { length: 9 } } });
+  });
+
+  it('gives the credits back when the AI breaks off halfway', async () => {
+    const { b, balance } = await person(20);
+    claude.reply = JSON.stringify(profileAnswer()); claude.breaks = true;
+    const last = JSON.parse(String((await b.go('/api/ai/profile-audit', { id: 'profile-half', who }, { 'x-reply': 'steps' })).data).trim().split('\n').at(-1)!);
+    expect(last).toMatchObject({ code: 'AI_BUSY', balance: 22 });
     expect(await balance()).toBe(22);
   });
 

@@ -14,7 +14,7 @@ import { checkFeed, MOST } from './feed';
 import { list, number, object, readApplicant, readJob, text, texts } from './input';
 import { alreadyFilled, auditJob } from './job-audit';
 import { changeLetter, writeLetter, type LetterStyle } from './letter';
-import { auditProfile } from './profile-audit';
+import { auditProfile, type Tell } from './profile-audit';
 import { readGoal } from './profile-goal';
 
 type Body = Record<string, unknown>;
@@ -29,7 +29,8 @@ const bad = (c: Context<App>, code: string, error: string) => c.json({ code, err
 const left = (c: Context<App>) => balance(c.env, c.get('user'));
 
 /** Take the credits, do the work, and give them back if it fails or the person has gone. */
-async function charged(c: Context<App>, use: Use, id: unknown, work: (signal: AbortSignal) => Promise<object>) {
+type Work = (signal: AbortSignal, tell?: Tell) => Promise<object>;
+async function charged(c: Context<App>, use: Use, id: unknown, work: Work) {
   if (!isId(id)) return bad(c, 'BAD_ID', 'Something is missing. Reload the page and try again.');
   const user = c.get('user'), taken = await spend(c.env, user, use, id);
   if (taken === 'repeat') return c.json({ code: 'REPEAT', error: 'This was already sent.' }, 409);
@@ -37,11 +38,13 @@ async function charged(c: Context<App>, use: Use, id: unknown, work: (signal: Ab
   return answer(c, work, () => giveBack(c.env, user.id, id));
 }
 
-function answer(c: Context<App>, work: (signal: AbortSignal) => Promise<object>, undo: () => Promise<void>) {
-  const { signal } = c.req.raw;
+function answer(c: Context<App>, work: Work, undo: () => Promise<void>) {
+  const { signal } = c.req.raw, wants = c.req.header('x-reply'), open = wants === 'early' || wants === 'steps';
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>(), writer = writable.getWriter(), bytes = new TextEncoder();
+  const send = (part: string) => writer.write(bytes.encode(part)).catch(() => {}); // the person may have gone
   const task = (async () => {
     try {
-      const result = await work(signal);
+      const result = await work(signal, wants === 'steps' ? (now) => void send(`${JSON.stringify({ now })}\n`) : undefined);
       if (signal.aborted) throw new AiFailed('AI_FAILED', 'the person left before it was ready');
       return c.json({ ...result, balance: await left(c) });
     } catch (error) {
@@ -53,13 +56,13 @@ function answer(c: Context<App>, work: (signal: AbortSignal) => Promise<object>,
   })();
   // Finish even if the page is closed, so the credits always go back.
   c.executionCtx.waitUntil(task);
-  if (c.req.header('x-reply') !== 'early') return task;
+  if (!open) return task;
   // Chrome gives up on an extension's request after 30 seconds without a reply. So the reply
   // starts now with a space, which JSON allows, and the answer follows. Errors are read from `code`.
-  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>(), writer = writable.getWriter(), bytes = new TextEncoder();
+  // With "steps", lines like {"now":"title"} come before the answer, which is always the last line.
   c.executionCtx.waitUntil((async () => {
-    await writer.write(bytes.encode(' '));
-    await writer.write(bytes.encode(await (await task).text()));
+    await send(' ');
+    await send(await (await task).text());
     await writer.close();
   })().catch(() => {}));
   return c.body(readable, 200, { 'Content-Type': 'application/json' });
@@ -137,5 +140,5 @@ ai.post('/profile-audit', async (c) => {
   if (!who) return bad(c, 'NO_PROFILE', NO_PROFILE);
   // A blank sync would waste the credits on an audit of nothing.
   if (!who.headline && !who.about && !who.skills.length && !list(who.raw.portfolioTitles).length) return bad(c, 'EMPTY_PROFILE', "We couldn't read this profile. Open it on Upwork, sync it, then try again.");
-  return charged(c, 'profile', body.id, async (signal) => ({ audit: await auditProfile(c.env, who, { field: text(aim.field, 80), rate: number(aim.rate), top: number(aim.top), note: text(aim.note, 400) }, signal, undefined, goal) }));
+  return charged(c, 'profile', body.id, async (signal, tell) => ({ audit: await auditProfile(c.env, who, { field: text(aim.field, 80), rate: number(aim.rate), top: number(aim.top), note: text(aim.note, 400) }, signal, undefined, goal, tell) }));
 });
