@@ -34,5 +34,4 @@
 
   /** Every job on this page, each once. */
   Snag.readFeed = () => [...new Map([...document.querySelectorAll(CARDS)].map(card).filter(Boolean).map((job) => [job.id, job])).values()];
-  Snag.isFeed = (path) => /^\/nx\/(s\/)?find-work(\/|$)|^\/nx\/search\/jobs(\/|$)|^\/ab\/find-work(\/|$)/.test(path);
 }

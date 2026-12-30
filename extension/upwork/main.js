@@ -2,7 +2,7 @@
 // the job feed or a search, a job, the proposal form, or a profile. Then only the small Snag
 // button appears: a page is read when the person presses it. Upwork changes pages without reloading.
 {
-  const kind = (path) => (Snag.isFeed(path) ? 'showFeed' : /\/proposals\/job\/~\w+\/apply/.test(path) ? 'showForm' : /^\/jobs\/[^/]*~\w+/.test(path) ? 'showJob' : /^\/(freelancers|agencies|ag|fl)\/[^/]+\/?$/.test(path) ? 'showProfile' : null);
+  const kind = (path) => ({ feed: 'showFeed', form: 'showForm', job: 'showJob', profile: 'showProfile' })[Snag.pageKind(path)];
   let started, at = '';
 
   async function look() {
@@ -18,4 +18,10 @@
   setInterval(look, 600);
   // Back from signing in or paying in another tab.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && started && kind(location.pathname)) Snag.whoAmI().then(() => Snag.save('user', 'credits')); });
+  // The button in the toolbar popup does the same as the small button on this page.
+  chrome.runtime.onMessage.addListener((message, from, reply) => {
+    if (from.id !== chrome.runtime.id || message.type !== 'show') return;
+    look().then(() => started && Snag.openPanel()).then((open) => reply(!!open), () => reply(false));
+    return true;
+  });
 }

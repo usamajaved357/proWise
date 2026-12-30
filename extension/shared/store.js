@@ -156,6 +156,9 @@
     await Snag.save('covers').catch(() => {}); // a full browser store must not lose the profile itself
     return profile;
   };
+  /** What an Upwork page is to Snag: the job feed or a search, the proposal form, a job, a profile, or nothing. */
+  Snag.isFeed = (path) => /^\/nx\/(s\/)?find-work(\/|$)|^\/nx\/search\/jobs(\/|$)|^\/ab\/find-work(\/|$)/.test(path);
+  Snag.pageKind = (path) => (Snag.isFeed(path) ? 'feed' : /\/proposals\/job\/~\w+\/apply/.test(path) ? 'form' : /^\/jobs\/[^/]*~\w+/.test(path) ? 'job' : /^\/(freelancers|agencies|ag|fl)\/[^/]+\/?$/.test(path) ? 'profile' : null);
   /** upwork.com/freelancers/~012 or /agencies/123: the same page always gives the same id. */
   Snag.profileId = (url) => {
     const m = /upwork\.com\/(freelancers|agencies|ag|fl)\/([^/?#]+)/i.exec(url);

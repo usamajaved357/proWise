@@ -334,6 +334,8 @@
     // Came from the Sync button in the dashboard, so read it straight away.
     if (saved && asked && Date.now() - (D.pending.go ?? 0) < 45_000) Promise.resolve(gate(saveProfile)).then(draw);
   };
+  /** A press in the toolbar popup. False when there is nothing to open here (yet). */
+  Snag.openPanel = async () => { if (!S.kind) return false; await actions.open(); draw(); return true; };
   Snag.clearPanel = () => { run++; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, fresh()); draw(); };
 
   Snag.startPanel = async () => {
