@@ -20,8 +20,7 @@ Snag.creditsView = ({ D, S, page, top, draw, toast }) => {
     const cell = (i, big, small) => `<li><i>${icon(i)}</i><b>${big}</b><span>${small}</span></li>`;
     return `<section class="card cd-b"><div class="cd-n"><span class="cd-c"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.200l2.200 5.600 5.600 2.200-5.600 2.200L12 19.800l-2.200-5.600L4.200 12l5.600-2.200z"/></svg></span><div><small>Credits left</small><b>${num(n)}</b></div><span class="badge ${n ? (tight ? 'warn' : 'ok') : 'bad'}">${n ? (tight ? 'Running low' : 'Ready to use') : 'Empty'}</span></div>
       <div class="cd-e"><small>Enough for</small><ul>${cell('pen', num(Math.floor(n / COSTS.letter)), `letter${Math.floor(n / COSTS.letter) === 1 ? '' : 's'}`)}${cell('spark', num(Math.floor(n / COSTS.feed)), `page${Math.floor(n / COSTS.feed) === 1 ? '' : 's'} of jobs`)}${cell('gauge', num(Math.floor(n / COSTS.profile)), `profile audit${Math.floor(n / COSTS.profile) === 1 ? '' : 's'}`)}</ul></div>
-      <div class="cd-p"><small>At your pace</small><b>${!used ? 'No use yet' : n ? up(span(days)) : 'Used up'}</b><span>${used ? `You used ${num(used)} in the last 30 days` : 'Nothing used in the last 30 days'}</span></div>
-      <div class="cd-r"><small>Warn me at</small><div class="tg-sp" role="group" aria-label="Warn me when this many credits are left"><button type="button" aria-label="Lower" ${a('cd.low', -5)}>–</button><label><b>${low ? `${low} left` : 'Never'}</b></label><button type="button" aria-label="Higher" ${a('cd.low', 5)}>${icon('plus', 2.4)}</button></div></div></section>`;
+      <div class="cd-p"><small>At your pace</small><b>${!used ? 'No use yet' : n ? up(span(days)) : 'Used up'}</b><span>${used ? `You used ${num(used)} in the last 30 days` : 'Nothing used in the last 30 days'}</span></div></section>`;
   };
 
   const shop = () => {
@@ -57,7 +56,6 @@ Snag.creditsView = ({ D, S, page, top, draw, toast }) => {
   const actions = {
     'cd.pack': (id) => { V.pack = id; }, 'cd.show': (v) => { V.show = v; }, 'cd.reset': () => { V.week = null; },
     'cd.week': (by, k) => { V.week = { ...week(), [k]: Math.max(0, Math.min(k === 'audit' ? 20 : 200, week()[k] + +by)) }; },
-    'cd.low': (by) => { D.prefs.low = Math.max(0, Math.min(100, D.prefs.low + +by)); Snag.kit.keepPrefs(); },
     buy: async (pack) => {
       if (S.buying) return;
       S.buying = true; V.came = null; draw();

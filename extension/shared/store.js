@@ -21,6 +21,8 @@
   const fill = (saved, usual) => (isObject(usual) && isObject(saved) ? { ...usual, ...Object.fromEntries(Object.entries(saved).map(([k, v]) => [k, k in usual ? fill(v, usual[k]) : v])) } : saved ?? usual);
 
   const D = Snag.data = structuredClone(DEFAULTS);
+  /** Every setting the way a new person gets it. */
+  Snag.firstPrefs = () => structuredClone(DEFAULTS.prefs);
   /** Sub-categories spelled the way Upwork spells them. */
   const named = (list) => list.map((x) => Object.values(Snag.CATEGORIES).flat().find((c) => c.toLowerCase() === x.toLowerCase()) ?? x).slice(0, Snag.MOST_CATEGORIES);
   Snag.load = async () => {

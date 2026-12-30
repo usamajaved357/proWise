@@ -12,9 +12,9 @@
   }
   const view = () => `<div class="sn ${Snag.dark() ? 'dark' : ''} pop"><div class="ph"><img src="../icons/logo.svg" alt=""><div class="grow"><b>Snag AI</b><span class="d">${esc(Snag.profile()?.raw.name ?? D.user?.email ?? 'For Upwork')}</span></div><button type="button" class="xb" aria-label="Settings" ${a('dash', 'settings')}>${icon('gear')}</button></div>${hero()}
     <div class="sec row sb">${D.user ? `<div><b style="font-size:26px;letter-spacing:-.04em;line-height:1.1">${(D.credits ?? 0).toLocaleString('en-US')}</b> <span class="mut">credits left</span></div><button type="button" class="btn g s" ${a('dash', 'credits')}>Buy more</button>` : `<span class="mut">You are not signed in.</span><button type="button" class="btn g s" ${a('site', 'sign-in.html')}>Sign in</button>`}</div>
-    <div class="sec f">${K.seg('look', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']], D.prefs.look, 'Look')}<div class="row sb" style="margin-top:12px"><button type="button" class="tl" ${a('dash', 'profile')}>Open dashboard</button><button type="button" class="tl" ${a('dash', 'alerts')}>My filters</button></div></div></div>`;
+    <div class="sec f"><div class="row sb"><button type="button" class="tl" ${a('dash', 'profile')}>Open dashboard</button><button type="button" class="tl" ${a('dash', 'alerts')}>My filters</button></div></div></div>`;
   const away = (go) => (v) => { go(v); window.close(); };
-  const draw = K.mount(document.getElementById('app'), view, { ...K.choices, dash: away((v) => Snag.open('dashboard', v)), site: away((v) => Snag.open('site', v)), find: away(() => chrome.tabs.create({ url: 'https://www.upwork.com/nx/find-work/' })) });
+  const draw = K.mount(document.getElementById('app'), view, { dash: away((v) => Snag.open('dashboard', v)), site: away((v) => Snag.open('site', v)), find: away(() => chrome.tabs.create({ url: 'https://www.upwork.com/nx/find-work/' })) });
   Snag.watch(draw);
   await Snag.whoAmI();
   await Snag.save('user', 'credits');

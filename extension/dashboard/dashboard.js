@@ -18,7 +18,7 @@
     const open = S.menu === key, name = items.find((x) => x[0] === cur)[1];
     return `<div class="mn"><button type="button" class="mn-b" aria-haspopup="menu" aria-expanded="${open}" aria-label="${label}: ${name}" ${a('menu', key)}>${icon(i)}<span>${name}</span>${icon('down1', 2.4)}</button>${open ? `<div class="mn-l" role="menu" aria-label="${label}">${items.map(([v, t, more = '']) => `<button type="button" role="menuitemradio" aria-checked="${v === cur}" ${a(key, v)}><span>${t}</span><em>${more}</em>${v === cur ? icon('check', 2.8) : '<i></i>'}</button>`).join('')}</div>` : ''}</div>`;
   };
-  const needProfile = () => empty('Save your Upwork profile first.', 'Everything here is built on it. It takes about a minute.', `<button type="button" class="btn p" ${a('go', 'profile')}>Go to Profile</button>`);
+  const needProfile = () => `<div class="card empty first">${ring(8, 104, '<img src="../icons/logo.svg" width="40" height="40" alt="">', '')}<div class="h3">Save your Upwork profile first.</div><p>Everything here is built on it. It takes about a minute.</p><button type="button" class="btn p" ${a('go', 'profile')}>Go to Profile</button></div>`;
   // Pictures get a short address once, so drawing the page again doesn't load them again.
   const shown = new Map();
   const picture = (data) => {
@@ -295,7 +295,7 @@
   // ── Letters ────────────────────────────────────────────────────────────
   V.letters = () => {
     const p = profile(), l = P().letter;
-    if (!p) return page('Your letters.', 'Your way.', 'Set it once.', needProfile());
+    if (!p) return page('Your letters,', 'your way.', 'Set it once, and every letter starts from it.', needProfile());
     const parts = Snag.sampleLetter(p, l), count = Snag.letterLength(parts.map((x) => x[2])), ready = Snag.linked(p), always = ready.filter((x) => x.use === 'Always').length, rate = p.facts.rate && Snag.rateOf(p.raw);
     const row = (name, middle, end = '') => `<div class="fr lr"><b>${name}</b>${middle}${end}</div>`;
     const price = { rate: rate ? `$${rate}/hr from your profile` : `<button type="button" class="tl" ${a('go', 'profile')}>Switched off in Profile</button>`, other: '', none: 'No price in the letter' }[l.price];
@@ -335,12 +335,8 @@
   V.credits = C.view;
 
   // ── Settings ───────────────────────────────────────────────────────────
-  V.settings = () => {
-    const { on } = P();
-    return page('Make it', 'yours.', 'Changes save by themselves.', `<div class="g2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="st"><div class="card pad"><div class="lbl" style="margin-bottom:12px">Look</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${[['light', 'Light', '#E9E7FF', '#fff', '#101828'], ['dark', 'Dark', '#0F111C', '#22253B', '#F3F4FC'], ['auto', 'Same as computer', '#8E8FB4', '#fff', '#101828']].map((t) => `<button type="button" class="th" ${a('look', t[0])} aria-pressed="${P().look === t[0]}"><svg viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="72" fill="${t[2]}"/><rect x="16" y="12" width="88" height="70" rx="8" fill="${t[3]}"/><circle cx="34" cy="34" r="9" fill="none" stroke="#5B5BF7" stroke-width="4" stroke-dasharray="44 60"/><rect x="50" y="26" width="38" height="6" rx="3" fill="${t[4]}"/><rect x="50" y="37" width="26" height="5" rx="2.500" fill="${t[4]}" opacity=".35"/><rect x="26" y="52" width="68" height="11" rx="4" fill="#5B5BF7"/></svg>${t[1]}</button>`).join('')}</div></div>
-      <div class="card"><div class="hd"><div class="h3">Your account</div>${D.user ? `<button type="button" class="btn g s" ${a('site', 'account.html')}>Manage</button>` : `<button type="button" class="btn p s" ${a('site', 'sign-in.html')}>Sign in</button>`}</div><div style="padding:4px 20px 8px">${D.user ? set(D.user.email, 'The same sign-in as snagai.pro', ic('ok')) : set('Not signed in', 'Letters and audits need an account', ic('warn'))}${set('Forget my jobs', 'Jobs for you, the jobs you checked, and their audits and letters', `<button type="button" class="btn g s" ${a('forget')}>Clear</button>`)}${set('Help', 'Questions, answers and support', `<button type="button" class="btn g s" ${a('site', '#faq')}>Open</button>`)}${set('Privacy policy and terms', '', `<span class="row"><button type="button" class="tl" ${a('site', 'privacy.html')}>Privacy</button><button type="button" class="tl" ${a('site', 'terms.html')}>Terms</button></span>`)}</div></div></div>
-      <div class="card"><div class="hd"><div class="h3">On Upwork</div></div><div style="padding:4px 20px 14px">${set('Ask before writing for a filled job', 'Saves your credits and connects', sw('on', on.skip, 'Ask before writing for a filled job', 'skip'))}<div class="set" style="display:block"><b>Which side</b><div style="margin-top:9px">${seg('side', ['Left', 'Right'], P().side, 'Which side')}</div></div></div></div></div>`);
-  };
+  const T = Snag.settingsView({ D, page, toast });
+  V.settings = T.view;
 
   // ── What the buttons do ────────────────────────────────────────────────
   const keep = K.keepPrefs, field = (name) => root.querySelector(`[data-i="${name}"]`), link = (s) => { const t = s.trim(), u = /^https?:\/\//i.test(t) ? t : `https://${t}`; try { return new URL(u).hostname.includes('.') ? u : ''; } catch { return ''; } };
@@ -406,8 +402,7 @@
     unword: (w, k) => { P()[k] = P()[k].filter((x) => x !== w); keep(); },
     pdf: () => window.print(), ...A.actions,
     ...C.actions, 'cd.check': account,
-    on: (k) => { P().on[k] = !P().on[k]; keep(); }, side: (v) => { P().side = v; keep(); }, 
-    forget: async () => { if (!confirm('Forget every job, with its audit and letters?')) return; D.jobs = []; D.found = []; D.work = {}; await Snag.save('jobs', 'found', 'work'); toast('Forgotten.'); }
+    on: (k) => { P().on[k] = !P().on[k]; keep(); }, side: (v) => { P().side = v; keep(); }, ...T.actions
   };
   const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; S.window = S.menu = ''; S.seen = {}; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
   route();
@@ -424,7 +419,7 @@
   });
   addEventListener('click', (e) => { if (S.menu && !e.target.closest?.('.mn')) { S.menu = ''; setTimeout(draw); } }, true);
   // A new page starts at the top, and the arrow keys scroll it, unless someone is moving through the tabs by keyboard.
-  const begin = () => { const view = root.querySelector('.view'); view.scrollTop = 0; if (!document.activeElement?.matches(':focus-visible')) view.focus({ preventScroll: true }); };
+  const begin = () => { const view = root.querySelector('.view'), tab = root.querySelector('.tabs .cur'); view.scrollTop = 0; tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2; if (!document.activeElement?.matches(':focus-visible')) view.focus({ preventScroll: true }); };
   begin();
   addEventListener('hashchange', () => { route(); draw(); begin(); });
   Snag.watch(draw);
