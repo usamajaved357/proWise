@@ -22,6 +22,10 @@
   K.sw = (act, on, label, arg) => `<button type="button" class="sw" role="switch" aria-checked="${!!on}" aria-label="${esc(label)}" ${a(act, arg)}></button>`;
   K.set = (t, d, c) => `<div class="set"><div class="grow"><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</div>${c}</div>`;
   K.ring = (v, size, big, small, sub = '') => `<div class="ring" style="--s:${size}px"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><defs><linearGradient id="rg" x1="14" y1="100" x2="100" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#4E48E8"/><stop offset=".55" stop-color="#5B5BF7"/><stop offset="1" stop-color="#918DFF"/></linearGradient></defs><circle cx="60" cy="60" r="53" stroke="var(--ringT)" stroke-width="11"/><circle class="v" cx="60" cy="60" r="53" stroke="url(#rg)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${v} 100" ${v > 0 ? '' : 'style="opacity:0"'}/></svg><div><b>${big}${small ? `<small>${small}</small>` : ''}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</div></div>`;
+  /** The card the popup and the window on Upwork are built from: a dial, what it is about, and what to do. */
+  K.dial = (inside, fill = 0) => K.ring(fill, 46, inside, '');
+  K.scored = (n) => `<span class="po-m is-${Snag.level(n)}">${K.mini(n / 10, n)}</span>`;
+  K.say = (dial, title, says, more = '', cls = '') => `<section class="po-c ${cls}"><div class="po-t">${dial}<div><strong>${title}</strong><p>${says}</p></div></div>${more}</section>`;
   K.mini = (n, text = n) => `<span class="mini"><svg viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="19.500" stroke="var(--track)" stroke-width="4"/><circle class="v" cx="22" cy="22" r="19.500" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${n * 10} 100" ${n > 0 ? '' : 'style="opacity:0"'}/></svg><b>${text}</b></span>`;
   K.meter = (pct, k = '') => `<div class="meter ${k && `is-${k}`}"><i style="width:${pct}%"></i></div>`;
   /** A track with what is accepted, a handle to drag, and a marker for the job's own value. */

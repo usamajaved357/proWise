@@ -8,9 +8,7 @@
 
   const LOGO = '<img src="../icons/logo.svg" alt="">', main = (act, i, word) => `<button type="button" class="btn p po-go" ${act}>${i ? icon(i) : ''}${word}</button>`;
   const days = (t) => { const n = Math.floor((Date.now() - t) / DAY); return n < 1 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`; };
-  /** One thing to do: a dial, what it is about, and one button. */
-  const card = (dial, title, says, button, cls = '') => `<section class="po-c ${cls}"><div class="po-t">${dial}<div><strong>${title}</strong><p>${says}</p></div></div>${button}</section>`;
-  const dial = (i, fill = 0) => ring(fill, 46, i === 'logo' ? LOGO : icon(i, 1.9), '');
+  const card = K.say, dial = (i, fill) => K.dial(i === 'logo' ? LOGO : icon(i, 1.9), fill);
 
   // ── What to do first ───────────────────────────────────────────────────
   const setup = () => {
@@ -24,7 +22,7 @@
     const w = D.work[id], known = w?.job, form = kind === 'form';
     if (!known) return form ? card(dial('pen'), 'Ready to write?', 'Snag needs to read the job first.', main(a('show'), 'arrow', 'Open Snag')) : card(dial('search'), 'Does this job fit you?', 'See your match. It is free.', main(a('show'), 'bolt', 'Check this job'));
     const kept = w.audit?.for === p.id ? w.audit : null, n = Snag.score(Snag.parts(Snag.values(known, p), kept?.profileFit), D.prefs.imp, kept?.verdict), call = Snag.call(n), { pay } = Snag.jobLabel(known), props = known.jobStats?.proposalsText;
-    return card(`<span class="po-m is-${call.k}">${K.mini(n / 10, n)}</span>`, call.match, `<span class="po-j" title="${esc(known.title)}">${esc(known.title)}</span>${[pay, props && `${esc(props)} proposals`].filter(Boolean).join(' · ')}`, main(a('show'), 'pen', w.letters ? 'Open your letter' : form ? 'Write the letter' : 'Open Snag'), 'job');
+    return card(K.scored(n), call.match, `<span class="po-j" title="${esc(known.title)}">${esc(known.title)}</span>${[pay, props && `${esc(props)} proposals`].filter(Boolean).join(' · ')}`, main(a('show'), 'pen', w.letters ? 'Open your letter' : form ? 'Write the letter' : 'Open Snag'), 'job');
   };
   const page = (p) => {
     if (stuck) return stuck === 'old' ? card(dial('sync'), 'Reload this page', 'Snag was updated after you opened it.', main(a('reload'), 'sync', 'Reload page')) : card(dial('sync', 30), 'Not ready yet', 'Upwork is still loading this page.', main(a('show'), '', 'Try again'));
