@@ -7,13 +7,14 @@ import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { COSTS } from '../../../landing/src/data/credits.js';
 import type { App } from '../app';
-import { balance, freeChange, giveBack, spend, undoFreeChange, type Use } from '../credits';
+import { balance, freeChange, freeTry, giveBack, spend, undoFreeChange, type Use } from '../credits';
 import { fromUs, signedIn } from '../guards';
 import { AiFailed } from './claude';
 import { checkFeed, MOST } from './feed';
 import { list, number, object, readApplicant, readJob, text, texts } from './input';
 import { alreadyFilled, auditJob } from './job-audit';
 import { changeLetter, writeLetter, type LetterStyle } from './letter';
+import { learn, readOwn, SHORTEST_OWN } from './my-way';
 import { auditProfile, type Tell } from './profile-audit';
 import { readGoal } from './profile-goal';
 
@@ -82,7 +83,7 @@ function style(body: Body): LetterStyle {
     tone: text(s.tone, 20), note: text(s.note, 450), must: texts(s.must, 2, 200), only: s.only === true, priceText,
     price: price === 'none' || (price === 'other' && priceText) ? price : 'rate',
     week: Math.min(80, Math.max(5, Math.round(number(s.week) ?? 30))),
-    free: s.free === true, weekly: s.weekly === true,
+    free: s.free === true, weekly: s.weekly === true, own: readOwn(s.own),
     earlier: list(body.earlier, 6).map(object).map((x) => ({ shape: text(x.shape, 20), letter: text(x.letter, 2500) })).filter((x) => x.letter)
   };
 }
@@ -94,8 +95,35 @@ ai.post('/letter', async (c) => {
   const body = await read(c), job = readJob(body.job), who = readApplicant(body.who, body.categories);
   if (!job) return bad(c, 'NO_JOB', NO_JOB);
   if (!who) return bad(c, 'NO_PROFILE', NO_PROFILE);
-  const questions = texts(body.questions, 10, 1000).map((q) => q.replace(/^\d+[.)]\s*/, ''));
-  return charged(c, 'letter', body.id, (signal) => writeLetter(c.env, job, who, style(body), questions, signal));
+  const questions = texts(body.questions, 10, 1000).map((q) => q.replace(/^\d+[.)]\s*/, '')), write = (signal: AbortSignal) => writeLetter(c.env, job, who, style(body), questions, signal);
+  // The same job written the other way, my way or Snag's, is free once for each letter.
+  const user = c.get('user'), { switchOf, id } = body;
+  if (isId(switchOf) && isId(id)) {
+    const free = await freeChange(c.env, user.id, switchOf, id, 'switch');
+    if (free === 'repeat') return c.json({ code: 'REPEAT', error: 'This was already sent.' }, 409);
+    if (free === 'ok') return answer(c, write, () => undoFreeChange(c.env, user.id, switchOf, 'switch'));
+  }
+  return charged(c, 'letter', id, write);
+});
+
+const TOO_MANY = 'You tried this 15 times today. Come back tomorrow, or write a real letter.';
+/** Read somebody's own letter: how they write, and what changes for every job. Free. */
+ai.post('/letter/read', async (c) => {
+  const body = await read(c), own = text(body.text, 5000);
+  if (own.length < SHORTEST_OWN) return bad(c, 'TOO_SHORT', 'That is too short to learn from. Paste a whole letter.');
+  if (!(await freeTry(c.env, c.get('user').id))) return c.json({ code: 'SLOW_DOWN', error: TOO_MANY }, 429);
+  return answer(c, (signal) => learn(c.env, own, signal), async () => {});
+});
+
+/** The job every example letter is for. */
+export const PRACTICE = { title: 'Fix double bookings in our dog grooming app', description: 'We run four grooming salons and take bookings in our own app. When two people book the last slot at the same moment, both get a confirmation, and one of them has to be sent home. We need somebody to find out why and fix it for good. After that we would like reminders by text message the day before.', skills: 'Web Development, Mobile App Development, API Development', clientName: 'Rosa', budget: '', jobStats: { jobType: 'hourly' } };
+/** The same writer as for a real job, on a made-up one, so people see their style before using a credit. Free. */
+ai.post('/letter/example', async (c) => {
+  const body = await read(c), who = readApplicant(body.who, body.categories), job = readJob(PRACTICE)!, chosen = style(body);
+  if (!who) return bad(c, 'NO_PROFILE', NO_PROFILE);
+  if (!chosen.own) return bad(c, 'TOO_SHORT', 'That is too short to learn from. Paste a whole letter.');
+  if (!(await freeTry(c.env, c.get('user').id))) return c.json({ code: 'SLOW_DOWN', error: TOO_MANY }, 429);
+  return answer(c, (signal) => writeLetter(c.env, job, who, { ...chosen, must: [] }, [], signal), async () => {});
 });
 
 /** Change a letter. The first change to each letter is free. Answers to questions are never touched. */

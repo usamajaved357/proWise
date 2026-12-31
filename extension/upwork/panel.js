@@ -66,8 +66,19 @@
       <div class="pf">${writeButton()}${go(a('step', 'match'), 'Back', '', 'g')}</div>`;
   }
 
+  /** The same when letters follow one of their own. */
+  function ownPlan(x) {
+    const keep = x.mode === 'keep', open = x.gaps.filter((g) => !g.keep).length;
+    return `<div class="pb">${say(dial('pen'), 'Ready when you are', keep ? 'Snag keeps your words and fills in what is new for this client.' : 'Snag reads the post and writes it the way you write.')}
+      <div class="sec"><div class="sh"><h2>Your letter</h2><button type="button" class="tl" ${a('dash', 'letters')}>Change</button></div><ul>
+        ${fact('mail', 'pri', 'My way', keep ? 'Your own words stay as they are' : 'New sentences in your voice', esc(x.name))}
+        ${fact(keep ? 'copy' : 'spark', 'pri', keep ? 'Changes for this job' : 'Like yours', keep ? 'The parts you marked' : 'Greeting, order, length and ending', keep ? `${open} part${open === 1 ? '' : 's'}` : `About ${Math.round(x.text.length / 10) * 10} characters`)}</ul></div></div>
+      <div class="pf">${go(a('write'), 'Write it my way · 1 credit', 'pen')}${letters() && S.kind === 'apply' ? go(a('back'), 'Back', '', 'g') : ''}</div>`;
+  }
   /** Before the letter: how it will be written. Nothing to choose here, the choices live on the Letters page. */
   function plan() {
+    const x = Snag.style();
+    if (x) return ownPlan(x);
     const l = D.prefs.letter, p = Snag.profile(), usable = Snag.linked(p), always = usable.filter((x) => x.use === 'Always'), rate = Snag.rateOf(p.raw), names = always.slice(0, 2).map((x) => Snag.shortName(x.name)).join(' and ');
     return `<div class="pb">${say(dial('pen'), 'Ready when you are', 'Snag reads the post and writes it for this client.')}
       <div class="sec"><div class="sh"><h2>Your letter</h2><button type="button" class="tl" ${a('dash', 'letters')}>Change</button></div><ul>
@@ -78,6 +89,19 @@
       <div class="pf">${go(a('write'), 'Write cover letter · 1 credit', 'pen')}${letters() && S.kind === 'apply' ? go(a('back'), 'Back', '', 'g') : ''}</div>`;
   }
 
+  /** A version by its style, with a number when there are more of the same: "My way", "My way 2". */
+  const WAYS = { mine: 'My way', snag: "Snag's way" };
+  const wayOf = (v) => (v.way === 'mine' ? 'mine' : 'snag');
+  const versName = (l, i) => {
+    const v = l.vers[i], real = l.vers.filter((x) => !x.own), both = new Set(real.map(wayOf)).size > 1;
+    if (v.own) return 'Yours';
+    if (!both) return `v${real.indexOf(v) + 1}`;
+    const n = real.filter((x) => wayOf(x) === wayOf(v)).indexOf(v);
+    return `${WAYS[wayOf(v)]}${n ? ` ${n + 1}` : ''}`;
+  };
+  /** The other way to write this letter, when there is one: free once for each letter. */
+  const other = (l) => { const has = new Set(l.vers.filter((x) => !x.own).map(wayOf)); return !D.styles.length || has.size > 1 || !has.size ? null : has.has('mine') ? 'snag' : 'mine'; };
+
   const CHANGES = [['short', 'Shorter', 'lines'], ['bold', 'More confident', 'bolt'], ['warm', 'Warmer', 'heart'], ['hook', 'Better hook', 'spark'], ['rate', '', 'dollar'], ['swap', 'Swap project', 'redo']];
   const priced = (s) => /\$\d/.test(s.normalize('NFKC'));
   function letterStep() {
@@ -86,9 +110,11 @@
     return `<div class="pb">${say(dial('check', 100), v.own ? 'Your own text is back' : 'Your letter is in the form', `${plainText.trim().length} characters${count ? ` and ${count} answer${count > 1 ? 's' : ''}` : ''}. Read it, then submit it yourself.`)}
       ${notes.length ? `<div class="sec">${notes.map(([title, all]) => `<div class="note">${mark('warn')}<div><b>${title}</b>${all.map((x) => `<span style="display:block;margin-top:5px">${esc(x)}</span>`).join('')}</div></div>`).join('')}</div>` : ''}
       <div class="sec">${head('What the client sees first')}<div class="quote">${esc(plainText.replace(/\s+/g, ' ').slice(0, 160))}<span class="mut">...</span></div></div>
+      ${v.fit?.length ? `<div class="sec">${head('Like your letter')}<ul class="fit">${v.fit.map((x) => `<li>${ic(x.ok ? 'ok' : 'warn')}<b>${esc(x.name)}</b><span class="cut" title="${esc(x.text)}">${esc(x.text)}</span></li>`).join('')}</ul></div>` : ''}
       ${asks.length ? `<div class="sec">${head('What they asked for', `<em>${asks.filter((x) => x.covered).length} of ${asks.length} covered</em>`)}<ul class="why">${asks.map((x) => `<li>${ic(x.covered ? 'ok' : 'warn')}<span class="grow">${esc(x.text[0].toUpperCase() + x.text.slice(1))}</span>${x.covered ? '' : `<button type="button" class="tl" ${a('cover', x.text)}>${icon('plus')}Add</button>`}</li>`).join('')}</ul></div>` : ''}
-      <div class="sec">${head('Change it', `<em>${v.own || l.changes ? '1 credit each' : 'First one is free'}</em>`)}<div class="pills">${CHANGES.map(([k, n, i]) => `<button type="button" class="pill ${S.busy === k ? 'on' : ''}" ${a('refine', k)} ${S.busy ? 'disabled' : ''}>${icon(i)}${S.busy === k ? 'Changing...' : n || (priced(v.letter) ? 'Drop the price' : 'Add my rate')}</button>`).join('')}</div></div>
-      <div class="sec f"><div class="sh" style="margin:0">${l.vers.length > 1 ? `<div class="vers grow" role="group" aria-label="Versions">${l.vers.map((x, i) => `<button type="button" ${a('version', i)} aria-pressed="${l.v === i}">${x.own ? 'Yours' : `v${i + 1 - (l.vers[0].own ? 1 : 0)}`}</button>`).join('')}</div>` : ''}<button type="button" class="tl" ${a('plan')}>${icon('pen')}Start a new letter</button></div></div></div>
+      ${other(l) ? `<div class="sec"><button type="button" class="sww" ${S.busy ? 'disabled' : a('other')}>${other(l) === 'mine' ? `<i class="wy-i">${icon('pen')}</i>` : logo(28)}<span class="grow"><b>${other(l) === 'mine' ? 'See it my way too' : "See it Snag's way too"}</b><small>Keep both and pick the one you like</small></span><em>${l.switched ? '1 credit' : 'Free'}</em></button></div>` : ''}
+      <div class="sec">${head('Change it', `<em>${v.own || l.changes ? '1 credit each' : 'First one is free'}</em>`)}<div class="pills">${CHANGES.map((x) => (v.way === 'mine' && x[0] === 'hook' ? ['like', 'More like me', 'pen'] : x)).map(([k, n, i]) => `<button type="button" class="pill ${S.busy === k ? 'on' : ''}" ${a('refine', k)} ${S.busy ? 'disabled' : ''}>${icon(i)}${S.busy === k ? 'Changing...' : n || (priced(v.letter) ? 'Drop the price' : 'Add my rate')}</button>`).join('')}</div></div>
+      <div class="sec f"><div class="sh" style="margin:0">${l.vers.length > 1 ? `<div class="vers grow" role="group" aria-label="Versions">${l.vers.map((x, i) => `<button type="button" ${a('version', i)} aria-pressed="${l.v === i}">${versName(l, i)}</button>`).join('')}</div>` : ''}<button type="button" class="tl" ${a('plan')}>${icon('pen')}Start a new letter</button></div></div></div>
       <div class="pf">${K.ask('ask', S.busy === 'ask' ? 'Changing...' : 'Ask for any change', 'Send')}</div>`;
   }
 
@@ -210,11 +236,28 @@
     await Snag.save('work');
   }
 
-  const settings = (p) => {
+  const settings = (p, way = Snag.style() ? 'mine' : 'snag') => {
     const l = D.prefs.letter, always = p.pieces.filter((x) => x.use === 'Always' && x.url).map((x) => x.name);
-    return { tone: l.tone.toLowerCase(), price: l.price, priceText: l.priceText, week: l.week, free: l.free, weekly: l.weekly, note: l.always.trim().replace(/\.$/, ''), must: always.slice(0, 2), only: false };
+    return { tone: l.tone.toLowerCase(), price: l.price, priceText: l.priceText, week: l.week, free: l.free, weekly: l.weekly, note: l.always.trim().replace(/\.$/, ''), must: always.slice(0, 2), only: false, own: way === 'mine' ? Snag.styleForServer(Snag.style() ?? D.styles.find((x) => x.id === l.style) ?? D.styles[0]) : undefined };
   };
   const tipOf = (r) => r.tips?.[0] ?? '';
+
+  const version = (answer) => ({ way: answer.way, fit: answer.fit, shape: answer.shape, letter: answer.letter, answers: answer.answers.filter(Boolean).length ? answer.answers : [], asks: answer.asks, tip: tipOf(answer), notes: answer.notes ?? [], warn: answer.warnings });
+  const ask = (id, way, more) => { const p = Snag.profile(), job = S.job; return Snag.api('/ai/letter', { id, job: Snag.jobForServer(job), who: Snag.who(p, { facts: true }), settings: settings(p, way), categories: p.fields, questions: Snag.form.questions(), earlier: way === 'mine' ? [] : Snag.lastLetters(job.id), ...more }); };
+  /** The same letter the other way, next to the one that is there. */
+  async function writeOther() {
+    const l = letters(), way = l && other(l), current = Snag.form.letter().trim();
+    if (!way || !Snag.form.there()) return;
+    if (current && current !== now().letter) l.vers[l.v] = { ...now(), letter: current };
+    const answer = await long('letter', 4500, () => ask(crypto.randomUUID(), way, { switchOf: l.id }));
+    if (!good(answer, 'other')) return;
+    l.vers = [...l.vers, version(answer)].slice(-8);
+    l.v = l.vers.length - 1;
+    l.switched = true;
+    Snag.form.fill(answer.letter, answer.answers);
+    S.step = 'letter';
+    await Snag.save('work');
+  }
 
   async function write(anyway) {
     const p = Snag.profile(), job = S.job;
@@ -227,9 +270,9 @@
     }
     if (!Snag.form.there()) return toast('The letter box is not on this page yet.');
     const typed = Snag.form.letter().trim(), before = letters()?.vers[0]?.own ? [letters().vers[0]] : typed && !letters() ? [{ own: true, letter: typed, answers: [], asks: [] }] : [], id = crypto.randomUUID();
-    const answer = await long('letter', 4500, () => Snag.api('/ai/letter', { id, job: Snag.jobForServer(job), who: Snag.who(p, { facts: true }), settings: settings(p), categories: p.fields, questions: Snag.form.questions(), earlier: Snag.lastLetters(job.id) }));
+    const answer = await long('letter', 4500, () => ask(id, Snag.style() ? 'mine' : 'snag'));
     if (!good(answer, 'write')) return;
-    const vers = [...before, { shape: answer.shape, letter: answer.letter, answers: answer.answers.filter(Boolean).length ? answer.answers : [], asks: answer.asks, tip: tipOf(answer), notes: answer.notes ?? [], warn: answer.warnings }];
+    const vers = [...before, version(answer)];
     D.work[job.id] = { ...D.work[job.id], letters: { id, vers, v: vers.length - 1, changes: 0, at: Date.now() } };
     Snag.form.fill(answer.letter, answer.answers);
     S.step = 'letter';
@@ -239,6 +282,7 @@
   const REQUEST = {
     short: (v) => `Make it clearly shorter: about ${Math.max(50, words(v.letter) - 30)} words in total. Keep the opening, the strongest project with its link, and the sign-off.`,
     bold: () => 'Make it more confident and direct. No hedging and no filler.', warm: () => 'Make it warmer and more personal, without getting longer.',
+    like: () => 'Make it sound more like the letter of their own: their kind of sentences, their small phrases, their order. Keep every fact.',
     hook: () => 'Write a different, stronger first sentence about their problem or risk. Keep everything else.', swap: () => 'Replace one of the projects with a different one from the portfolio list that also fits. Keep everything else.',
     rate: (v) => (priced(v.letter) ? 'Take the price, the rate and the timeline out. Keep everything else.' : 'Add the hourly rate naturally in one short sentence. Keep everything else.')
   };
@@ -249,11 +293,11 @@
     const me = ++run;
     S.busy = kind;
     draw();
-    const answer = await Snag.api('/ai/letter/change', { id: crypto.randomUUID(), letterId: v.own ? undefined : l.id, letter: current, request, asks: (v.asks ?? []).map((x) => x.text), job: Snag.jobForServer(job), who: Snag.who(p, { facts: true }), settings: settings(p), categories: p.fields });
+    const answer = await Snag.api('/ai/letter/change', { id: crypto.randomUUID(), letterId: v.own ? undefined : l.id, letter: current, request, asks: (v.asks ?? []).map((x) => x.text), job: Snag.jobForServer(job), who: Snag.who(p, { facts: true }), settings: settings(p, wayOf(v)), categories: p.fields });
     if (me !== run) return;
     S.busy = null;
     if (!good(answer)) return;
-    l.vers = [...l.vers.slice(0, l.v + 1), { shape: v.shape, letter: answer.letter, answers: v.answers, asks: answer.asks.length ? answer.asks : v.asks, warn: answer.warnings }].slice(-8);
+    l.vers = [...l.vers.slice(0, l.v + 1), { way: v.way, shape: v.shape, letter: answer.letter, answers: v.answers, asks: answer.asks.length ? answer.asks : v.asks, warn: answer.warnings }].slice(-8);
     l.v = l.vers.length - 1;
     l.changes++;
     Snag.form.fill(answer.letter);
@@ -302,13 +346,13 @@
     reload: () => location.reload(), open: () => (Snag.cutOff() ? void (S.closed = false) : gate(() => (S.kind === 'feed' ? openFeed() : S.kind === 'job' && !S.job ? openJob() : (S.closed = false)))), close: () => { Object.assign(S, { closed: true, ask: null }); },
     agree: async () => { const go = S.ask; D.prefs.agreed = Date.now(); await Snag.save('prefs'); Object.assign(S, { ask: null, closed: S.kind !== 'profile' }); await go?.(); }, rules: () => { window.open('https://support.upwork.com/hc/en-us/articles/43342677368467-Use-bots-and-other-automation-properly', '_blank'); },
     look: openFeed, feed: checkFeed, see: (url) => { window.open(url, '_blank'); }, 'part-open': (k) => { S.part = S.part === k ? '' : k; },
-    'job-page': () => { window.open(`https://www.upwork.com/jobs/${S.job.id}`, '_blank'); }, dash: (v) => Snag.open('dashboard', v), site: (v) => { Snag.open('site', v); }, clear: () => { S.problem = null; }, again: () => { const { again } = S.problem; S.problem = null; return again === 'audit' ? doAudit() : again === 'feed' ? checkFeed() : write(true); },
+    'job-page': () => { window.open(`https://www.upwork.com/jobs/${S.job.id}`, '_blank'); }, dash: (v) => Snag.open('dashboard', v), site: (v) => { Snag.open('site', v); }, clear: () => { S.problem = null; }, again: () => { const { again } = S.problem; S.problem = null; return again === 'audit' ? doAudit() : again === 'feed' ? checkFeed() : again === 'other' ? writeOther() : write(true); },
     step: (k) => {
       if (S.busy) { run++; S.busy = null; }
       S.problem = null;
       S.step = k === 'letter' ? (S.kind === 'apply' && letters() ? 'letter' : 'plan') : k;
     },
-    audit: doAudit, write: (v) => write(v === 'anyway'), plan: () => { S.step = 'plan'; }, back: () => { S.step = 'letter'; },
+    audit: doAudit, other: writeOther, write: (v) => write(v === 'anyway'), plan: () => { S.step = 'plan'; }, back: () => { S.step = 'letter'; },
     version: async (i) => { const l = letters(), current = Snag.form.letter().trim(); if (current && current !== now().letter) l.vers[l.v] = { ...now(), letter: current }; l.v = +i; Snag.form.fill(now().letter, now().answers); await Snag.save('work'); },
     refine: (k) => change(k, REQUEST[k](now())), cover: (x) => change('ask', `Also cover this, in one short sentence: "${x}". If the profile doesn't show it, say honestly how the sender would handle it.`),
     ask: async (_, __, el) => { const box = el.closest('.ask').querySelector('input'), wish = box.value.trim(); if (!wish) return box.focus(); await change('ask', wish); if (!S.problem) box.value = ''; },

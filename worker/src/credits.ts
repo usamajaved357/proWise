@@ -59,9 +59,10 @@ export async function giveBack(env: Env, userId: string, id: string): Promise<vo
 /**
  * The first change to a letter is free. "ok" claims it, "used" means it is gone (or this
  * isn't a letter they paid for), "repeat" means this same click already claimed it.
+ * Seeing the same letter written the other way is free once too: that is the "switch".
  */
-export async function freeChange(env: Env, userId: string, letterId: string, id: string): Promise<'ok' | 'used' | 'repeat'> {
-  const letter = `use:${userId}:${letterId}`, ref = `free:${letter}`;
+export async function freeChange(env: Env, userId: string, letterId: string, id: string, what: 'free' | 'switch' = 'free'): Promise<'ok' | 'used' | 'repeat'> {
+  const letter = `use:${userId}:${letterId}`, ref = `${what}:${letter}`;
   const claimed = await env.DB.prepare(
     `insert into credit_entry (userId, ref, kind, amount, createdAt)
      select userId, ?1, ?2, 0, ?3 from credit_entry
@@ -74,8 +75,18 @@ export async function freeChange(env: Env, userId: string, letterId: string, id:
 }
 
 /** The free change failed, so it is still there to use. */
-export async function undoFreeChange(env: Env, userId: string, letterId: string): Promise<void> {
-  await env.DB.prepare('delete from credit_entry where ref = ? and amount = 0').bind(`free:use:${userId}:${letterId}`).run();
+export async function undoFreeChange(env: Env, userId: string, letterId: string, what: 'free' | 'switch' = 'free'): Promise<void> {
+  await env.DB.prepare('delete from credit_entry where ref = ? and amount = 0').bind(`${what}:use:${userId}:${letterId}`).run();
+}
+
+/** Reading an own letter and trying it out costs nothing, so it has a limit for each day. */
+export const TRIES = 15;
+export async function freeTry(env: Env, userId: string): Promise<boolean> {
+  const now = Date.now();
+  return !!(await env.DB.prepare(
+    `insert into credit_entry (userId, ref, kind, amount, createdAt)
+     select ?1, ?2, 'try', 0, ?3 where (select count(*) from credit_entry where userId = ?1 and kind = 'try' and createdAt > ?4) < ?5 returning id`
+  ).bind(userId, `try:${userId}:${crypto.randomUUID()}`, now, now - 86_400_000, TRIES).first());
 }
 
 /** Credits somebody paid for. Only called with what Stripe confirmed (see billing.ts). */

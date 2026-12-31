@@ -327,7 +327,7 @@
       const open = S.read === x.id, lines = x.text.split(/\n+/).map((t) => t.trim()).filter(Boolean), start = lines.find((t, i) => i > 0 || t.split(' ').length > 4) ?? '';
       return `<li data-k="${esc(x.id)}" class="is-pri ${open ? 'open' : ''}"><div class="jb-r"><button type="button" class="jb wr" aria-expanded="${open}" title="${open ? 'Close' : 'Read it'}" ${a('read', x.id)}><i class="wr-i">${icon('mail')}</i><span class="jb-t"><b class="cut">${esc(x.job.title)}</b><span class="cut">${esc(start)}</span></span><span class="wr-n">${Snag.countWords(x.text)} words${x.n > 1 ? ` · ${x.n} versions` : ''}<br>${since(x.at)}</span><span class="jb-o">${icon('down1', 2.4)}</span></button><button type="button" class="jb-u" aria-label="Copy the letter for ${esc(x.job.title)}" title="Copy" ${a('copy', x.text)}>${icon('copy')}</button><button type="button" class="jb-u" aria-label="Open ${esc(x.job.title)} on Upwork" title="Open the job on Upwork" ${a('openJob', x.job.url ?? `https://www.upwork.com/jobs/${x.id}`)}>${icon('out')}</button></div>${open ? `<div class="wr-t">${esc(x.text)}</div>` : ''}</li>`;
     };
-    return page('Your letters,', 'your way.', 'Every letter starts from these choices. You can still change them for a single job.', `<div class="lw"><div class="lw-c">
+    return page('Your letters,', 'your way.', "Pick whose style letters are written in. After writing one, you can see it the other way too.", `${W.ways()}${l.way === 'mine' ? W.mine() : `<div class="lw"><div class="lw-c">
         <section class="card bx">${top('gear', 'How it reads', '')}${row('Tone', seg('tone', K.TONES, l.tone, 'Tone'))}
           ${row('Price', `<div class="lr-p">${seg('price', [['rate', 'If they ask'], ['other', 'My own words'], ['none', 'Never']], l.price, 'Price')}${l.price === 'other' ? `<input class="inp" data-i="letter.priceText" value="${esc(l.priceText)}" maxlength="120" placeholder="For example $2,400 fixed" aria-label="Your price">` : `<span>${price}</span>`}</div>`)}
           ${row('My week', K.track('letter.week', 'Hours you work in a week', 5, 60, 5, l.week), `<span class="lr-v"><b>${l.week}</b> hours<small>Used for timelines</small></span>`)}</section>
@@ -335,10 +335,13 @@
           ${row('Your own line', `<input class="inp" data-i="letter.always" value="${esc(l.always)}" maxlength="140" placeholder="For example: I work in your time zone" aria-label="Your own line, for every letter">`)}</section>
         <section class="card pf-l"><div class="ths">${ready.slice(0, 5).map(thumb).join('') || `<span class="tn none">${icon('work')}</span>`}</div><div class="grow"><b>${ready.length ? `${ready.length} project${ready.length === 1 ? '' : 's'} ready as proof` : 'No project to show yet'}</b><span>${!ready.length ? 'Letters are stronger when they show your work.' : always ? `${always} in every letter, the rest when ${ready.length - always === 1 ? 'it fits' : 'they fit'}` : 'Snag picks the ones that fit the job'}</span></div><button type="button" class="btn g s" ${a('go', 'profile')}>${ready.length ? 'Choose' : 'Add one'}</button></section>
         <section class="card bx">${top('shield', 'Every letter keeps to this', '')}<ul class="lc">${['Short and to the point', 'Built differently each time', 'One project as proof', 'No AI phrases', 'Short paragraphs, plain text', 'Missing facts are pointed out'].map((x) => `<li>${icon('check', 3)}${x}</li>`).join('')}</ul></section></div>
-      <section class="card lx" aria-label="Example letter"><div class="lx-h"><svg class="orb" viewBox="0 0 64 64" aria-hidden="true">${K.LOGO}</svg><b class="grow">Example letter</b><span><b>${count}</b> characters</span></div><ol>${parts.map(part).join('')}</ol><div class="lx-f"><span><mark>Marked</mark> comes from your profile</span><span>Real letters are written for each job</span></div></section></div>
+      <section class="card lx" aria-label="Example letter"><div class="lx-h"><svg class="orb" viewBox="0 0 64 64" aria-hidden="true">${K.LOGO}</svg><b class="grow">Example letter</b><span><b>${count}</b> characters</span></div><ol>${parts.map(part).join('')}</ol><div class="lx-f"><span><mark>Marked</mark> comes from your profile</span><span>Real letters are written for each job</span></div></section></div>`}
       ${wrote.length ? `<div class="bar"><h2>Letters you wrote <span>${wrote.length}</span></h2><p>Saved in this browser. New letters are compared with your last 5, so they don't sound the same.</p></div><section class="card jg" aria-label="Letters you wrote"><ul>${wrote.slice(0, S.allWrote ? wrote.length : 4).map(written).join('')}</ul>${wrote.length > 4 ? `<button type="button" class="tl jl-all" ${a('allWrote')}>${S.allWrote ? 'Show fewer' : `Show ${wrote.length - 4} more`}</button>` : ''}</section>` : ''}
       <footer class="end"><p>Snag AI is told never to claim work that is not on your profile. Read every letter before you send it.</p></footer>`);
   };
+
+  // Their own letters, in a file of its own: own-view.js.
+  const W = Snag.ownView({ D, S, top, profile, toast, draw: () => draw() });
 
   // ── Profile audit ──────────────────────────────────────────────────────
   // In a file of its own: audit-view.js.
@@ -420,11 +423,11 @@
     unword: (w, k) => { P()[k] = P()[k].filter((x) => x !== w); keep(); },
     pdf: () => window.print(), ...A.actions,
     ...C.actions, 'cd.check': account,
-    on: (k) => { P().on[k] = !P().on[k]; keep(); }, side: (v) => { P().side = v; keep(); }, ...T.actions
+    on: (k) => { P().on[k] = !P().on[k]; keep(); }, side: (v) => { P().side = v; keep(); }, ...T.actions, ...W.actions
   };
   const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; S.window = S.menu = ''; S.seen = {}; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
   route();
-  const draw = K.mount(root, () => V[S.view](), actions, (key, value) => { if (key === 'find') S.find = value; else if (key.startsWith('story-')) S.story[key.slice(6)] = value; else if (!A.typed(key, value)) { if (/^(lim|range)\./.test(key)) delete P().off[key.startsWith('range') ? 'wage' : key.slice(4)]; K.typed(key, value); } });
+  const draw = K.mount(root, () => V[S.view](), actions, (key, value) => { if (key === 'find') S.find = value; else if (key.startsWith('story-')) S.story[key.slice(6)] = value; else if (!W.typed(key, value) && !A.typed(key, value)) { if (/^(lim|range)\./.test(key)) delete P().off[key.startsWith('range') ? 'wage' : key.slice(4)]; K.typed(key, value); } });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.window) { openWindow(); draw(); } });
   // An open menu closes with Escape or a click anywhere else, and the arrow keys walk through it.
   addEventListener('keydown', (e) => {

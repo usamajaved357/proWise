@@ -5,7 +5,8 @@ import { mentions, number, type Applicant, type JobPost } from './input';
 import { conditions, missingTools, requests, signature, wantsBadge, wantsFixedPrice, wantsPrice, wantsTime, wantsTotal, wantsWork, without } from './letter-asks';
 import { mend, noYes, problems, unasked, type Problem } from './letter-checks';
 import { isShort, lookBack, rateHow, shapeFor, shapeLines, type Earlier } from './letter-shape';
-import { LETTER_AGENCY, LETTER_FREELANCER } from './prompts/letter';
+import { fitOf, filled, fullLinks, keepWords, leftovers, likeMe, likeTheirs, mixedUp, unlike, type Fit, type Own } from './my-way';
+import { LETTER_AGENCY, LETTER_FREELANCER, OWN_KEEP, OWN_LIKE } from './prompts/letter';
 
 /** What the sender chose in the extension. Anything left out keeps the usual way of writing. */
 export interface LetterStyle {
@@ -22,10 +23,12 @@ export interface LetterStyle {
   must: string[]; only: boolean;
   /** Their last letters for other jobs, newest first. */
   earlier: Earlier[];
+  /** Their own letter, when this one follows it instead of our rules. */
+  own?: Own | null;
 }
 /** Something the client asked for, and whether the letter covers it. */
 export interface Ask { text: string; covered: boolean }
-export interface Letter { /** How the letter is built, so the next one can be built differently. */ shape?: string; letter: string; answers: string[]; tips: string[]; clientName: string; asks: Ask[]; /** What only the sender can check or add before sending it. */ notes?: string[]; /** What is still not right after a second try, for the sender to look at. */ warnings: string[] }
+export interface Letter { /** Written after the sender's own letter: how close it came, and for "keep" the words in each gap. */ way?: 'mine'; fit?: Fit[]; fills?: { at: number; text: string }[]; /** How the letter is built, so the next one can be built differently. */ shape?: string; letter: string; answers: string[]; tips: string[]; clientName: string; asks: Ask[]; /** What only the sender can check or add before sending it. */ notes?: string[]; /** What is still not right after a second try, for the sender to look at. */ warnings: string[] }
 
 
 const RULE = '━'.repeat(40);
@@ -173,14 +176,16 @@ function describe(job: JobPost, who: Applicant): string {
 const askLines = (asks: string[], points = 0) => `In META add ${asks.length ? 'these lines, with the same words' : points > 1 ? `one line for each of the ${points} points the client asks for in the proposal, in 2 to 5 plain words each` : 'up to 4 lines for what this client most wants to see in a proposal, 2 to 4 plain words each'}, and judge strictly whether your letter covers each one:
 ${(asks.length ? asks : ['[what they want]', '[what they want]']).map((ask, i) => `ASK${i + 1}: ${ask} | yes or no`).join('\n')}`;
 
+const screening = (questions: string[]) => questions.length > 0 && section('SCREENING QUESTIONS', `Answer each one in ===ANSWERS===, numbered to match. 2-3 sentences each, the way somebody talks. Many have two parts, like "which one, and why": answer both.
+When a part asks for something personal the message doesn't show, like a time something went wrong, a reason for leaving or an opinion, never write around it as if it were answered. Write the part that is true and known, and add a line in META for the rest:
+NEED: [number of the question] | [what the sender has to add, spoken to them, in 6 to 16 plain words, like "why you left that team"]
+The client reads the answer, so it never says that something is missing. Dates next to each other are no reason: never say why somebody left or came unless the message says it. Why they want this job is no missing fact: answer that from the post and the sender's work.`, questions.map((q, i) => `[${i + 1}] ${q}`).join('\n'));
+
 function forNew(job: JobPost, who: Applicant, style: LetterStyle, questions: string[], shape: string): string {
   const asked = asksOf(job).length, back = lookBack(style.earlier), terms = conditions(everything(job), who.agency), small = unasked(JSON.stringify([who.projects, who.about, who.past]), `${everything(job)} ${questions.join(' ')}`);
   return [
     describe(job, who),
-    questions.length > 0 && section('SCREENING QUESTIONS', `Answer each one in ===ANSWERS===, numbered to match. 2-3 sentences each, the way somebody talks. Many have two parts, like "which one, and why": answer both.
-When a part asks for something personal the message doesn't show, like a time something went wrong, a reason for leaving or an opinion, never write around it as if it were answered. Write the part that is true and known, and add a line in META for the rest:
-NEED: [number of the question] | [what the sender has to add, spoken to them, in 6 to 16 plain words, like "why you left that team"]
-The client reads the answer, so it never says that something is missing. Dates next to each other are no reason: never say why somebody left or came unless the message says it. Why they want this job is no missing fact: answer that from the post and the sender's work.`, questions.map((q, i) => `[${i + 1}] ${q}`).join('\n')),
+    screening(questions),
     section('THIS LETTER',
       !projectsFor(job, who).some((p) => p.url) && '- No project has a link, so leave the proof line out.',
       ...shapeLines(shape, { asked, short: isShort(job, asked), free: style.free }),
@@ -213,7 +218,7 @@ const again = (reply: string, found: Problem[]) => section('YOUR LAST TRY DID NO
 export function merged(first: string, second: string): string {
   const letter = part(second, 'LETTER'), fixed = blocks(part(second, 'ANSWERS')), asks = letter ? part(second, 'META').match(/^ASK\d+:.*$/gim) : null;
   // Notes for the sender that slipped into an answer move to where they belong.
-  const meta = [part(first, 'META'), ...[...part(first, 'ANSWERS').matchAll(NEED)].map((m) => `NEED: ${m[1]} | ${m[2]}`)].join('\n').trim();
+  const meta = [part(first, 'META'), ...[...numbered(part(first, 'ANSWERS')).matchAll(NEED)].map((m) => `NEED: ${m[1]} | ${m[2]}`)].join('\n').trim();
   if (!letter && !fixed.size) throw new AiFailed('AI_FAILED', 'nothing mended in the reply');
   const block = (tag: string, text: string) => `===${tag}===\n${text}\n===END===`;
   // Often only one answer comes back: the others stay as they were.
@@ -247,9 +252,11 @@ function part(reply: string, tag: string): string {
 }
 
 /** What only the sender can add: "NEED: 2 | why you left". It is for them, so it never stays in an answer. */
+/** The same without its number, inside the answer it belongs to. */
+const numbered = (answers: string) => answers.replace(/^\[(\d+)\][\s\S]*?(?=^\[\d+\]|$(?![\s\S]))/gm, (all, n: string) => all.replace(/\bNEED\b(?!:?[ \t]*\[?\d+\]?[ \t]*\|):?[ \t]*([^\n]{4,200})/g, `NEED: ${n} | $1`));
 const NEED = /(?:^|[ \t]*)\bNEED:?[ \t]*\[?(\d+)\]?[ \t]*\|[ \t]*([^\n]{4,200})/gm;
 /** "[1] ..." blocks by number, so an answer may have several paragraphs and still go in the right box. */
-const blocks = (block: string) => new Map([...block.matchAll(/^\[(\d+)\][ \t]*([\s\S]*?)(?=^\[\d+\]|$(?![\s\S]))/gm)].map((m) => [Number(m[1]), m[2]!.replace(NEED, '').replace(/^[ \t]*(?:NEED|META|TIP\d?|ASK\d*):.*$/gm, '').trim()] as [number, string]));
+const blocks = (block: string) => new Map([...block.matchAll(/^\[(\d+)\][ \t]*([\s\S]*?)(?=^\[\d+\]|$(?![\s\S]))/gm)].map((m) => [Number(m[1]), m[2]!.replace(NEED, '').replace(/[ \t]*\bNEED\b:?[^\n]*/g, '').replace(/^[ \t]*(?:META|TIP\d?|ASK\d*):.*$/gm, '').trim()] as [number, string]));
 export function readAnswers(block: string, count: number): string[] {
   const found = blocks(block);
   return Array.from({ length: count }, (_, i) => found.get(i + 1) ?? '');
@@ -351,7 +358,7 @@ function read(reply: string, job: JobPost, who: Applicant, count: number, source
     letter: spaced(polish(raw, hours, who.rate, week)).replace(/\*\*/g, ''),
     answers: readAnswers(part(reply, 'ANSWERS'), count).map((a) => polish(trueQuotes(a, sources), hours, who.rate, week)),
     tips: [[/\b(?:NEED|META|TIP\d?|ANSWERS)\b/.test(field('TIP1')) ? '' : field('TIP1'), estimate].filter(Boolean).join(' '), field('TIP2'), field('TIP3')].filter(Boolean),
-    notes: [...new Map([...`${meta}\n${part(reply, 'ANSWERS')}`.matchAll(NEED)].map((m) => [Number(m[1]), m[2]!] as [number, string])).entries()].filter(([n]) => n >= 1 && n <= count).sort((x, y) => x[0] - y[0]).map(([n, what]) => `Answer ${n}: add ${needed(what)}. They asked, and your profile doesn't say.`),
+    notes: [...new Map([...`${meta}\n${numbered(part(reply, 'ANSWERS'))}`.matchAll(NEED)].map((m) => [Number(m[1]), m[2]!] as [number, string])).entries()].filter(([n]) => n >= 1 && n <= count).sort((x, y) => x[0] - y[0]).map(([n, what]) => `Answer ${n}: add ${needed(what)}. They asked, and your profile doesn't say.`),
     clientName: isName(field('CLIENT')) ? field('CLIENT') : '', asks: readAsks(meta)
   };
 }
@@ -415,11 +422,25 @@ Rules:
   return isName(answer.trim()) ? answer.trim() : '';
 }
 
+/** What only the sender can check or add before sending it. */
+function notesFor(letter: Letter, job: JobPost, who: Applicant, full: boolean): string[] {
+  const spoken = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]);
+  const gone = missingTools(job, JSON.stringify({ ...who.raw, name: '' })), sure = full && /\bfull[- ]time\b/i.test(letter.letter);
+  const top = number(job.stats.payMax), over = job.hourly && !who.agency && !!top && who.rate > top;
+  return [
+    ...(letter.notes ?? []).filter((_, i) => i < 4),
+    ...(gone.length ? [`They ask for ${spoken(gone)}, and your profile doesn't show ${gone.length > 1 ? 'them' : 'it'}. If you have used ${gone.length > 1 ? 'them' : 'it'}, add one true sentence.`] : []),
+    ...(over ? [`They pay up to $${top} an hour and your rate is $${who.rate}. Pick the rate you want to bid in the form.`] : []),
+    ...(sure ? [`The letter says ${who.agency ? 'your team is' : 'you are'} looking for full-time work. Take that out if it isn't true.`] : [])
+  ];
+}
+
 // ── The two things people can do ─────────────────────────────────────────
 const ADD_LINKS = 'Add live links to your portfolio items. Snag AI picks the 1 that fits each job best and says what it has in common, which makes every letter stronger.';
 
 export async function writeLetter(env: Env, job: JobPost, who: Applicant, style: LetterStyle, questions: string[], signal?: AbortSignal): Promise<Letter> {
   const named = { ...job, clientName: await clientName(env, job, signal), asked: without(requests(job.description), questions) };
+  if (style.own) return writeOwn(env, named, who, style, style.own, questions, signal);
   const shape = shapeFor(job, who.name, style.earlier), short = isShort(named, named.asked.length), user = forNew(named, who, style, questions, shape), sources = quotable(named, who, style, ...questions);
   const linked = projectsFor(named, who).filter((p) => p.url).map((p) => ({ name: p.name.split(/\s+\|\s+/)[0]!, url: p.url })), show = examples(job) && linked.length > 0;
   const priceless = style.price === 'rate' && !priceAsked(named, questions), full = conditions(everything(named), who.agency).some((x) => x.kind === 'full');
@@ -431,30 +452,93 @@ export async function writeLetter(env: Env, job: JobPost, who: Applicant, style:
     },
     (draft) => problems({ ...draft, sources: [...sources, who.signOff], mine: `${style.note} ${style.priceText}`, length: true, short, earlier: style.earlier, post: named.description, priceless, full, asked: named.asked.length, client: named.clientName, show }), signal);
   letter.shape = shape;
-  const spoken = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]);
-  const gone = missingTools(named, JSON.stringify({ ...who.raw, name: '' })), sure = full && /\bfull[- ]time\b/i.test(letter.letter);
-  const top = number(named.stats.payMax), over = named.hourly && !who.agency && !!top && who.rate > top;
-  letter.notes = [
-    ...(letter.notes ?? []).filter((_, i) => i < 4),
-    ...(gone.length ? [`They ask for ${spoken(gone)}, and your profile doesn't show ${gone.length > 1 ? 'them' : 'it'}. If you have used ${gone.length > 1 ? 'them' : 'it'}, add one true sentence.`] : []),
-    ...(over ? [`They pay up to $${top} an hour and your rate is $${who.rate}. Pick the rate you want to bid in the form.`] : []),
-    ...(sure ? [`The letter says ${who.agency ? 'your team is' : 'you are'} looking for full-time work. Take that out if it isn't true.`] : [])
-  ];
+  letter.notes = notesFor(letter, named, who, full);
   if (!who.projects.some((p) => p.url)) letter.tips[1] = ADD_LINKS;
   const closed = who.projects.find((p) => p.inside && letter.letter.includes(p.name.split(/\s+\|\s+/)[0]!));
   if (closed) letter.tips[0] = `${closed.name.split(/\s+\|\s+/)[0]} links to an admin page on your profile, so the letter has no link for it. Add its store or website link. ${letter.tips[0] ?? ''}`.trim();
   return letter;
 }
 
+/** Money and time in somebody's own letter: they decided where it stands, so only the numbers are ours. */
+function moneyLike(own: Own, job: JobPost, who: Applicant, style: LetterStyle, questions: string[]): string {
+  const names = /[$€£]\s?\d|\b(?:rate|per hour|\/ ?hr|budget|price)\b/i.test(own.text) && !own.off.includes('price');
+  if (!names) return scopeRule(job, who, { ...style, price: 'rate' }, 'decision', questions);
+  return `MONEY AND TIME: the sender's letter names a price, so this one does too, in the same place and in the same way.
+- An hourly rate is always ${who.rateText || 'left out: the profile has none'}.${job.fixed && job.budgetAmount ? `\n- The client offers $${job.budgetAmount} for the whole job. Never promise more than that pays for.` : ''}
+- A price for the whole job is only written as {{PRICE}}, the time for the whole job only as {{TIMELINE}}. For a first small step use no number, like "this week". The server works both out from HOURS in META, like "40-60". Never calculate them yourself.`;
+}
+
+/** What may be checked in a letter that follows somebody's own style: truth and safety, never taste. */
+const TRUTH = new Set(['hole', 'placeholder', 'private', 'shy', 'stiff', 'told', 'often', 'doubt']);
+
+/** A letter the way the sender writes: new sentences like theirs, or their own words with new ones in the gaps. */
+async function writeOwn(env: Env, job: JobPost, who: Applicant, style: LetterStyle, own: Own, questions: string[], signal?: AbortSignal): Promise<Letter> {
+  const asked = job.asked?.length ?? 0, side = who.agency ? 'agency' : 'freelancer', keep = own.mode === 'keep', rules = (keep ? OWN_KEEP : OWN_LIKE)[side], terms = conditions(everything(job), who.agency);
+  const word = KEYWORD.exec(job.description), first = word && /\b(?:start|begin|first (?:line|word)|top)\b/i.test(word[0]) ? word[1]! : '', sources = [...quotable(job, who, style, ...questions), own.text];
+  const known = [who.name, who.headline, who.about, ...who.skills, ...who.projects.flatMap((p) => [p.name, p.description]), ...who.past.flatMap((p) => [p.title, p.company])];
+  const user = [
+    describe(job, who), screening(questions), keep ? keepWords(own) : likeMe(own, asked),
+    section('THIS LETTER',
+      `- The client's name is ${job.clientName || 'not known. Where the sender writes a name, write "there"'}.`,
+      style.must.length > 0 && !keep && `- Always include ${style.must.join(' and ')}.`,
+      terms.length > 0 && !keep && `- WHAT THE CLIENT MADE A CONDITION: ${terms.map((x) => x.say).join('; ')}. Say in half a sentence that the sender offers this, where it fits best.`,
+      !keep && asked > 0 && '- What the client asks for in the proposal has to be in it. Answer it where the sender explains their plan, in their way of talking.',
+      `- ${moneyLike(own, job, who, style, questions)}`,
+      '- TIP1 has at most 35 words, and never names our labels.', `\n${askLines([], asked)}`, `\nWrite the ${keep ? 'words for the gaps' : 'new letter'} now.`)
+  ].filter(Boolean).join('\n\n');
+  const ask = (more?: string) => askForText({ env, job: more ? 'repair' : 'letter', signal, cache: true, maxTokens: 12_000, system: rules, user: more ? `${user}\n\n${more}` : user });
+  const top = (letter: string) => (first && !new RegExp(`^\\W*${first}\\b`, 'i').test(letter) ? `${first[0]!.toUpperCase()}${first.slice(1)}\n\n${letter}` : letter);
+  const links = projectsFor(job, who).filter((p) => p.url).map((p) => ({ name: p.name.split(/\s+\|\s+/)[0]!, url: p.url }));
+  const wrong = (letter: string): Problem[] => { const x = mixedUp(letter, links); return x ? [{ kind: 'mixed', fix: `${x}. The name and the link have to be the same project.`, tell: `${x}. Put that right before you send it.` }] : []; };
+  const check = (draft: Draft) => [...wrong(draft.letter), ...problems({ ...draft, sources: [...sources, who.signOff], mine: own.text, length: true, post: job.description, client: job.clientName }).filter((p) => TRUTH.has(p.kind)), ...unlike(own, draft.letter, leftovers(own, draft.letter, job, known), asked)];
+  let letter: Letter, made: ReturnType<typeof filled> | undefined;
+  if (keep) {
+    const wordsIn = (reply: string) => new Map([...part(reply, 'FILLS').matchAll(/^\[(\d+)\][ \t]*(.*)$/gm)].map((m) => [Number(m[1]), m[2]!] as [number, string]));
+    const open = (reply: string, fills: Map<number, string>) => {
+      // Everything but the letter is read as always. The letter itself is put together here, so their words can't change.
+      const draft = read(`===LETTER===\n-\n===END===\n${reply}`, job, who, questions.length, sources, style.week), hours = /^HOURS:[ \t]*(.+)$/im.exec(part(reply, 'META'))?.[1] ?? '';
+      const done = filled(own, new Map([...fills].map(([n, words]) => [n, polish(words, hours, who.rate, style.week).replace(/\*\*/g, '')])), job.clientName);
+      return { done, draft: { ...draft, answers: draft.answers.map(noYes), letter: top(fullLinks(done.letter, links)) } };
+    };
+    const look = (x: ReturnType<typeof open>) => [...check(x.draft), ...(x.done.missing.length ? [{ kind: 'gap', fix: `Gap ${x.done.missing.join(' and ')} is empty. Write words that are true and fit there.`, tell: 'One part of your letter stayed empty. Fill it in before you send it.' }] : []),
+      ...(links.length && own.gaps.some((g) => g.label === 'link') && !/https?:/.test(x.done.letter) ? [{ kind: 'nolink', fix: 'The gap for the link has no link in it. Take a project with a URL for every gap about the project, and put its URL there.', tell: 'Your letter has a place for a link, and this one has none.' }] : [])];
+    let reply = await ask(), fills = wordsIn(reply);
+    if (own.gaps.length && !fills.size) fills = wordsIn(reply = await ask());
+    if (own.gaps.some((g) => g.label !== 'name') && !fills.size) throw new AiFailed('AI_FAILED', 'no words for the gaps');
+    let now = open(reply, fills), found = look(now);
+    if (found.length) {
+      try {
+        const more = await ask(section('YOUR LAST TRY DID NOT PASS THE CHECKS', `This is what you wrote:\n${reply}`, `\nFix exactly this:\n${found.map((p) => `- ${p.fix}`).join('\n')}`, '\nThe words around the gaps are the sender\'s own and can\'t change. Send back only ===FILLS=== with the gaps that change, each with its number, and ===ANSWERS=== only for an answer that changes.'));
+        const answers = part(more, 'ANSWERS'), again = open(answers ? merged(`===LETTER===\n-\n===END===\n${reply}`, `===ANSWERS===\n${answers}\n===END===`) : reply, new Map([...fills, ...wordsIn(more)])), left = look(again);
+        if (left.length <= found.length) [now, found] = [again, left];
+      } catch (error) {
+        if (signal?.aborted) throw error;
+      }
+    }
+    made = now.done;
+    letter = { ...now.draft, warnings: found.map((p) => p.tell), fills: made.fills };
+  } else {
+    letter = await checked(ask, (reply) => {
+      const draft = read(reply, job, who, questions.length, sources, style.week), bare = first ? draft.letter.replace(new RegExp(`^\\W*${first}\\W*\\n+`, 'i'), '') : draft.letter;
+      return { ...draft, answers: draft.answers.map(noYes), letter: top(fullLinks(likeTheirs(bare, own, job.clientName), links)) };
+    }, check, signal);
+  }
+  letter.way = 'mine';
+  letter.fit = fitOf(own, first ? letter.letter.replace(/^[^\n]*\n+/, '') : letter.letter, leftovers(own, letter.letter, job, known), made);
+  letter.notes = notesFor(letter, job, who, terms.some((x) => x.kind === 'full'));
+  return letter;
+}
+
 export async function changeLetter(env: Env, job: JobPost, who: Applicant, style: LetterStyle, current: string, request: string, asks: string[], signal?: AbortSignal): Promise<Pick<Letter, 'letter' | 'asks' | 'warnings'>> {
   // The letter already greets the client, so their name doesn't have to be found again.
   const greeted = /^(?:hi|hello|hey|dear)\s+(\p{L}+)/imu.exec(current)?.[1] ?? '';
-  const named = { ...job, clientName: isName(greeted) ? greeted : job.clientName }, user = forChange(named, who, current, request, asks), sources = quotable(named, who, style, current, request);
+  const own = style.own ? `${section("THE LETTER FOLLOWS THE SENDER'S OWN STYLE", `Keep their greeting, order, tone, length and sign-off. Our usual rules about openings, length and proof don't count for it. This is a letter they wrote for an earlier job, to hear how they sound. Take no facts about that job from it:\n${style.own.text}`)}\n\n` : '';
+  const named = { ...job, clientName: isName(greeted) ? greeted : job.clientName }, user = own + forChange(named, who, current, request, asks), sources = quotable(named, who, style, current, request);
   const look = (letter: string) => problems({ letter, answers: [], sources: [...sources, who.signOff], mine: `${style.note} ${style.priceText} ${request}`, length: false });
   const before = new Set(look(current).map((p) => p.kind)); // what was there already is their own choice
   const { letter, asks: judged, warnings } = await checked(
-    (more) => askForText({ env, job: more ? 'repair' : 'letter', signal, cache: true, maxTokens: 12_000, system: system(who), user: more ? `${user}\n\n${more}` : user }),
+    (more) => askForText({ env, job: more ? 'repair' : 'letter', signal, cache: true, maxTokens: 12_000, system: style.own ? OWN_LIKE[who.agency ? 'agency' : 'freelancer'] : system(who), user: more ? `${user}\n\n${more}` : user }),
     (reply) => read(reply, named, who, 0, sources, style.week),
-    (draft) => look(draft.letter).filter((p) => !before.has(p.kind)), signal);
+    (draft) => [...look(draft.letter).filter((p) => !before.has(p.kind)), ...(style.own ? unlike({ ...style.own, mode: 'keep' }, '', leftovers(style.own, draft.letter, named, [current, who.about, ...who.projects.flatMap((p) => [p.name, p.description])]), 0) : [])], signal);
   return { letter, asks: judged, warnings };
 }

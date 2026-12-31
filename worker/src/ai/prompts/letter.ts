@@ -133,5 +133,16 @@ Then write the letter straight into ===LETTER===. Don't draft it in your head fi
 The one thing to check yourself, while you write each sentence about ${my} work: does the message really say this, about this project?`;
 };
 
+/** The parts of the rules that also count when a letter follows the sender's own way of writing. */
+function ownRules(agency: boolean, keep: boolean) {
+  const all = rules(agency).split(`${RULE}\n`), section = (title: string) => { const at = all.findIndex((x) => x.startsWith(title)); if (at < 0) throw new Error(`No section ${title}`); return `${RULE}\n${title}\n${RULE}\n${all[at + 1]!.trim()}`; };
+  const format = section('OUTPUT FORMAT');
+  return [`You write Upwork cover letters for ${agency ? 'an agency' : 'a freelancer'}, in their own way: the message has a letter they wrote themselves, and what to do with it. How it is written is their business. Whether it is true is yours.${agency ? '\nIn new sentences the team speaks as "we", unless their own letter says "I".' : ''}`,
+    section('ONLY TRUE CLAIMS. THIS BEATS EVERY RULE ABOVE').replace(' THIS BEATS EVERY RULE ABOVE', ' THIS BEATS EVERYTHING ELSE'), section('HOW THE ANSWERS IN ===ANSWERS=== SOUND'),
+    keep ? format.replace('===LETTER===\n[letter]\n===END===', '===FILLS===\n[1] what goes into gap 1\n[2] what goes into gap 2\n(one line for every gap, with its number)\n===END===') : format,
+    `${RULE}\nHOW TO WORK\n${RULE}\nSomebody is waiting, so decide each thing once and write it straight into the blocks. Don't draft it in your head first. While you write a sentence about past work, check one thing: does the message really say this, about this project?`].join('\n\n');
+}
+export const OWN_LIKE = { freelancer: ownRules(false, false), agency: ownRules(true, false) }, OWN_KEEP = { freelancer: ownRules(false, true), agency: ownRules(true, true) };
+
 export const LETTER_FREELANCER = rules(false);
 export const LETTER_AGENCY = rules(true);

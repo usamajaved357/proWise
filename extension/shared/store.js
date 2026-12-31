@@ -6,15 +6,16 @@
 //   work      per job: its audit and its letters
 //   audits    per profile: every audit, the newest first, each for the profile as it is or for a goal; `use` is what they said about words of a goal
 //   covers    per profile: small copies of the project pictures, by project name
+//   styles    their own letters, for "My way": the text, how it is used, and what Snag learned from it
 //   user, credits   the signed-in person, as the server last said
 {
   const DEFAULTS = {
     prefs: {
       preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, own: null, off: { past: true }, not: { type: [], level: [], span: [] }, away: [], range: {}, slack: 0, bad: ['unlimited revisions'], want: [], imp: {}, agreed: 0,
-      letter: { tone: 'Friendly', price: 'rate', priceText: '', week: 30, free: false, weekly: false, always: '' },
+      letter: { tone: 'Friendly', price: 'rate', priceText: '', week: 30, free: false, weekly: false, always: '', way: 'snag', style: '' },
       goal: {}, low: 10, look: 'light', on: { skip: true, auto: true }, side: 'Right'
     },
-    profiles: [], active: null, jobs: [], found: [], work: {}, audits: {}, covers: {}, user: null, credits: null, pending: null
+    profiles: [], active: null, jobs: [], found: [], work: {}, audits: {}, covers: {}, styles: [], user: null, credits: null, pending: null
   };
   const isObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
   /** Settings added in a later version get their usual value. */
@@ -133,8 +134,12 @@
     else raw.portfolios = chosen.map((x) => ({ title: x.name, urls: x.url ? [x.url] : [], desc: x.about, skills: x.skills, role: x.role, ...story(x) }));
     return { type: p.type, profile: raw };
   };
+  /** Their own letter that new ones follow, or nothing when letters are written Snag's way. */
+  Snag.style = () => (D.prefs.letter.way === 'mine' ? D.styles.find((x) => x.id === D.prefs.letter.style) ?? D.styles[0] ?? null : null);
+  /** The same for the server: a part they chose to keep is no gap. */
+  Snag.styleForServer = (x) => x && { text: x.text, mode: x.mode, gaps: x.gaps.filter((g) => !g.keep).map(({ at, len, label }) => ({ at, len, label })), traits: x.traits, off: x.off, lead: x.lead, old: x.old };
   /** The last letters for other jobs, so a new one doesn't sound like them. */
-  Snag.lastLetters = (id) => Object.entries(D.work).filter(([k, w]) => k !== id && w.letters?.vers?.length).sort((x, y) => y[1].letters.at - x[1].letters.at).map(([, { letters: l }]) => l.vers[l.v] ?? l.vers.at(-1)).filter((v) => !v.own).slice(0, 5).map((v) => ({ shape: v.shape ?? '', letter: v.letter.slice(0, 2500) }));
+  Snag.lastLetters = (id) => Object.entries(D.work).filter(([k, w]) => k !== id && w.letters?.vers?.length).sort((x, y) => y[1].letters.at - x[1].letters.at).map(([, { letters: l }]) => l.vers[l.v] ?? l.vers.at(-1)).filter((v) => !v.own && v.way !== 'mine').slice(0, 5).map((v) => ({ shape: v.shape ?? '', letter: v.letter.slice(0, 2500) }));
   Snag.jobForServer = ({ title, description, skills, budget, location, clientName, reviewText, jobStats }) => ({ title, description, skills, budget, location, clientName, reviewText, jobStats, timeline: jobStats?.engagementDuration ?? '' });
 
   /** Save what was read from Upwork, keeping the person's own links and choices. */

@@ -9,7 +9,8 @@ import { mentions, readApplicant, readJob } from '../src/ai/input';
 import { alreadyFilled, competition, correct, facts, overLimit, scamSigns, trimHook, type JobAudit } from '../src/ai/job-audit';
 import { WEIGHTS, score, type ProfileAudit } from '../src/ai/profile-audit';
 import { LETTER_AGENCY, LETTER_FREELANCER } from '../src/ai/prompts/letter';
-import { addBought } from '../src/credits';
+import { filled, leftovers, likeTheirs, measure, mixedUp, readOwn, segments, signOff, type Own } from '../src/ai/my-way';
+import { addBought, TRIES } from '../src/credits';
 import type { Env } from '../src/env';
 import app from '../src/index';
 import { Browser, SITE, member } from './helpers';
@@ -361,7 +362,7 @@ Ann`;
   });
 
   it("never leaves a note for the sender in an answer, and never loses an answer that was fine", async () => {
-    const { letter } = await person(10), first = `===LETTER===\n${FINE}\n===END===\n===ANSWERS===\n[1] FitPulse is live on the App Store, a gym app.\n[2] I read it line by line. NEED: 2 | the time it went wrong\n[3] That was Northway.\nNEED: 3 | Why you left, in your own words.\n===END===\n===META===\nHOURS: 40-60\nTIP1: A tip.\nNEED: 2 | the time it went wrong\n===END===`;
+    const { letter } = await person(10), first = `===LETTER===\n${FINE}\n===END===\n===ANSWERS===\n[1] FitPulse is live on the App Store, a gym app.\n[2] I read it line by line. NEED: the time it went wrong.\n[3] That was Northway.\nNEED: 3 | Why you left, in your own words.\n===END===\n===META===\nHOURS: 40-60\nTIP1: A tip.\nNEED: 2 | the time it went wrong\n===END===`;
     const replies = [first, '===ANSWERS===\n[1] I built FitPulse, an app for gyms.\nNEED: 1 | nothing at all\n===END==='];
     claude.reply = () => replies.shift()!;
     const { data } = await letter('need-lines-', { job: hive, questions: ['What have you built?', 'A time AI was wrong?', 'Why did you leave?'] });
@@ -409,6 +410,141 @@ Ann`;
     expect(copied('1. I can handle faster scheduling that gets someone out of pain sooner for your patients.', POST)).toEqual([]);
     expect(twice('The admin panel shows every order with its status.\n\nEvery order and its status shows in the admin panel.')).toBeTruthy();
     expect(twice(FINE)).toBeNull();
+  });
+});
+
+describe('my way: letters like one of their own', () => {
+  const MINE = `Hey Nick!
+
+I built Canzey, a shopping app, so a loyalty app for your coffee shops is right up my street.
+
+Here's how I'd do it:
+- get one shop's stamp card working
+- then roll it out to all six shops
+
+You can see Canzey here: https://canzey.com
+
+I charge $25/hr and you'll get a short update every Friday.
+
+Want me to send you a quick sketch? No strings attached.
+
+Cheers,
+Sam`;
+  const gap = (words: string, label: string, from = 0) => ({ at: MINE.indexOf(words, from), len: words.length, label });
+  const GAPS = [gap('Nick', 'name'), gap('Canzey, a shopping app', 'project'), gap('a loyalty app for your coffee shops', 'their problem'), gap("get one shop's stamp card working", 'plan'), gap('then roll it out to all six shops', 'plan'), gap('Canzey', 'name of the same project', MINE.indexOf('You can see')), gap('https://canzey.com', 'link')];
+  const own = (more: Partial<Own> = {}) => readOwn({ text: MINE, mode: 'keep', gaps: GAPS, traits: [{ key: 'greeting', text: 'Hey and their name' }, { key: 'made up', text: 'x' }], off: [], lead: false, old: ['Nick', 'coffee shops'], ...more })!;
+  const words = new Map([[2, 'FitPulse, a gym app'], [3, 'an app for your four clinics'], [4, 'get one clinic booking on a real phone'], [5, 'then add the other three'], [6, 'FitPulse'], [7, 'https://fit.example']]);
+
+  it('keeps every word that is not a gap, and puts the new ones in', () => {
+    const { letter, missing, share, count } = filled(own(), words, 'Rosa');
+    expect(letter).toBe(MINE.replace('Nick', 'Rosa').replace('Canzey, a shopping app', 'FitPulse, a gym app').replace('a loyalty app for your coffee shops', 'an app for your four clinics').replace("get one shop's stamp card working", 'get one clinic booking on a real phone').replace('then roll it out to all six shops', 'then add the other three').replace('see Canzey here: https://canzey.com', 'see FitPulse here: https://fit.example'));
+    expect([missing, count]).toEqual([[], 7]);
+    expect(share).toBeGreaterThan(40);
+    expect(filled(own(), new Map([...words].slice(1)), '').missing).toEqual([2]);
+    expect(filled(own(), words, '').letter).toMatch(/^Hey there!\n/);
+  });
+
+  it('puts "a" and "an" right, and never says the same words twice', () => {
+    const text = `Dear Mr. Nick,\n\nI made a shop, and I can start this week. ${'I like to work in small steps. '.repeat(4)}\n\nBest,\nSam`, at = (w: string, label: string) => ({ at: text.indexOf(w), len: w.length, label });
+    const letter = (fill: [number, string][], client = '') => filled(readOwn({ text, mode: 'keep', gaps: [at('Mr. Nick', 'name'), at('shop', 'project'), at('this week', 'time')] })!, new Map(fill), client).letter;
+    expect(letter([[2, 'online shop'], [3, 'I can start on Monday.']])).toMatch(/^Dear Hiring Manager,\n\nI made an online shop, and I can start on Monday\. I like/);
+    expect(letter([[2, 'user panel'], [3, 'today']], 'Rosa')).toMatch(/^Dear Rosa,\n\nI made a user panel, and I can start today\. /);
+  });
+
+  it('can start with their problem, and still changes the name before it', () => {
+    const { letter } = filled(own({ lead: true }), new Map([[0, 'Two people get the same slot.'], ...words]), 'Rosa');
+    expect(letter).toMatch(/^Hey Rosa!\n\nTwo people get the same slot\.\n\nI built FitPulse/);
+    expect(segments(own({ lead: true })).filter((s) => s.n !== undefined).map((s) => s.n)).toEqual([1, 0, 2, 3, 4, 5, 6, 7]); // the name, then the new sentence
+  });
+
+  it('checks the places it gets, and refuses what is no letter', () => {
+    expect(readOwn({ text: 'Too short.', mode: 'like' })).toBeNull();
+    expect(readOwn({ text: MINE, mode: 'other' })).toBeNull();
+    const odd = own({ gaps: [{ at: 4, len: 4, label: 'name' }, { at: 5, len: 9, label: 'inside' }, { at: -3, len: 9, label: 'x' }, { at: 9999, len: 3, label: 'x' }, { at: 0, len: 0, label: 'x' }] });
+    expect(odd.gaps).toEqual([{ at: 4, len: 4, label: 'name' }]);
+    expect(own().traits).toEqual([{ key: 'greeting', text: 'Hey and their name' }]);
+  });
+
+  it('gives a new letter their greeting, sign-off and habits back', () => {
+    const like = own({ mode: 'like' }), draft = 'Hi Rosa,\n\nI built FitPulse! It fits.\n\n• one\n• two\n\nBest regards,\nUsama';
+    expect(likeTheirs(draft, like, 'Rosa')).toBe('Hey Rosa!\n\nI built FitPulse. It fits.\n\n- one\n- two\n\nCheers,\nSam');
+    expect(likeTheirs(draft, own({ mode: 'like', off: ['greeting', 'signoff'] }), 'Rosa')).toMatch(/^Hi Rosa,[\s\S]*Best regards,\nUsama$/);
+    const blunt = readOwn({ text: `The cart drops on redirect. ${'Give me access and I fix it. '.repeat(5)}\n\nUsama`, mode: 'like' })!;
+    expect(likeTheirs(draft, blunt, 'Rosa')).toMatch(/^I built FitPulse/); // somebody who never greets
+    expect(likeTheirs('Hi,\n\nText.\n\nBest,\nX', readOwn({ text: `Hi there! 👋\n\n${'I love this idea! '.repeat(9)}\n\nThanks,\nUsama` , mode: 'like' })!, '')).toBe('Hi there! 👋\n\nText.\n\nThanks,\nUsama');
+    expect(signOff(MINE)).toBe('Cheers,\nSam');
+    expect(measure(MINE)).toMatchObject({ parts: 7, listed: 2, mark: '-', asks: false, loud: false });
+  });
+
+  it('finds what is left of the old job, and a link next to the wrong project', () => {
+    const at = readJob(job)!, links = [{ name: 'Canzey', url: 'https://canzey.com' }, { name: 'FitPulse', url: 'https://fit.example' }];
+    expect(leftovers(own(), 'Hey Nick! For your coffee shops.', at, [])).toEqual(['Nick', 'coffee shops']);
+    expect(leftovers(own(), 'Hey Nick!', { ...at, clientName: 'Nick' }, [])).toEqual([]);
+    expect(mixedUp('You can see Canzey here: https://fit.example', links)).toContain('Canzey');
+    expect(mixedUp('I built Canzey. You can see FitPulse here: https://fit.example', links)).toBe('');
+  });
+
+  const KEEP = (fills = words) => `===FILLS===\n${[...fills].map(([n, w]) => `[${n}] ${w}`).join('\n')}\n===END===\n===ANSWERS===\n[1] I built FitPulse, an app for gyms.\n===END===\n===META===\nHOURS: 40-60\nTIP1: A tip.\nASK1: Bookings | yes\n===END===`;
+  const sent = (more: object = {}) => ({ text: MINE, mode: 'keep', gaps: GAPS, traits: [], off: [], lead: false, old: ['Nick', 'coffee shops'], ...more });
+
+  it('writes it word for word, with one repair for what is wrong, and says how close it is', async () => {
+    const { letter, balance } = await person(), replies = [KEEP(new Map([...words, [3, 'an app like the one for the coffee shops']])), '===FILLS===\n[3] an app for your four clinics\n===END==='];
+    claude.reply = () => replies.shift()!;
+    const { data } = await letter('own-keep-1', { settings: { own: sent() }, questions: ['What have you built?'] });
+    expect(claude.asked[0]!.system).toContain('===FILLS===');
+    expect(claude.asked[0]!.user).toContain('Hey ⟦1⟧!');
+    expect(claude.asked[0]!.user).not.toContain('WHAT A LETTER IS MADE OF');
+    expect(claude.asked[1]!.user).toContain('"coffee shops"');
+    expect(data.letter).toMatch(/^Hey there!\n\nI built FitPulse, a gym app, so an app for your four clinics is right up my street\./);
+    expect(data.letter).toMatch(/No strings attached\.\n\nCheers,\nSam$/);
+    expect(data).toMatchObject({ way: 'mine', warnings: [], answers: ['I built FitPulse, an app for gyms.'] });
+    expect(data.fit.map((f: { ok: boolean }) => f.ok)).toEqual([true, true, true]);
+    expect(await balance()).toBe(1);
+  });
+
+  it('writes new sentences like theirs, whatever our own rules say', async () => {
+    const { letter } = await person(10), body = MINE.replace('Nick', 'you').replace(/loyalty app for your coffee shops/, 'gym app').replace(/Canzey/g, 'FitPulse').replace('canzey.com', 'fit.example').replace(/all six shops/, 'the rest');
+    claude.reply = `===LETTER===\n${body}\n===END===\n===ANSWERS===\n===END===\n===META===\nHOURS: 40-60\nTIP1: A tip.\n===END===`;
+    const { data } = await letter('own-like-1', { settings: { own: sent({ mode: 'like', traits: [{ key: 'price', text: 'Your rate, near the end' }, { key: 'promise', text: 'An update every Friday' }], off: ['promise'] }) }, job: { ...job, description: 'We need a Bluetooth app. To apply, start your letter with the word "Banana".' } });
+    expect(claude.asked).toHaveLength(1); // it opens with "I built" and names a price: that is their way
+    expect(claude.asked[0]!.user).toContain("THEY DON'T WANT THESE HABITS ANY MORE, so leave them out: promise (An update every Friday)");
+    expect(claude.asked[0]!.user).toContain('An hourly rate is always $45/hr');
+    expect(data.letter).toMatch(/^Banana\n\nHey there!\n\nI built FitPulse/);
+    expect(data.warnings).toEqual([]);
+  });
+
+  it('shows the same job the other way for free, once', async () => {
+    const { letter, balance } = await person();
+    await letter('own-first-');
+    claude.reply = KEEP();
+    expect((await letter('own-switch', { settings: { own: sent() }, switchOf: 'own-first-' })).data).toMatchObject({ way: 'mine', balance: 1 });
+    expect((await letter('own-switch', { settings: { own: sent() }, switchOf: 'own-first-' })).status).toBe(409);
+    await letter('own-again-', { settings: { own: sent() }, switchOf: 'own-first-' });
+    expect(await balance()).toBe(0);
+    claude.status = 529;
+    const other = await person();
+    claude.status = 200; claude.reply = LETTER; await other.letter('own-second'); claude.status = 529;
+    expect((await other.letter('own-fails-', { settings: { own: sent() }, switchOf: 'own-second' })).status).toBe(503);
+    claude.status = 200; claude.reply = KEEP();
+    expect((await other.letter('own-works-', { settings: { own: sent() }, switchOf: 'own-second' })).data.balance).toBe(1); // a failed one doesn't count
+  });
+
+  it('learns from a letter and tries it out for free, but not all day', async () => {
+    const { b, balance } = await person(), learnt = { traits: { greeting: '"Hey" and their name.', first: 'Opens with a project', plan: '', proof: '', price: '', promise: '', ending: '', signoff: 'Cheers, and your name' }, changes: [{ words: 'Nick', about: 'name' }, { words: 'Canzey, a shopping app', about: 'project' }, { words: 'a loyalty app for your coffee shops', about: 'their problem' }, { words: 'not in the letter', about: 'plan' }, { words: '$25/hr', about: 'price' }], old: ['Nick', 'checkout', 'coffee shops', 'Sam'] };
+    claude.reply = JSON.stringify(learnt);
+    const { data } = await b.go('/api/ai/letter/read', { text: MINE });
+    expect(data.gaps.map((g: { at: number; len: number; label: string }) => [MINE.slice(g.at, g.at + g.len), g.label])).toEqual([['Nick', 'name'], ['Canzey, a shopping app', 'project'], ['a loyalty app for your coffee shops', 'their problem'], ['shops', 'detail'], ['Canzey', 'name of the same project']]);
+    expect(data.old).toEqual(['Nick', 'coffee shops']);
+    expect(data.traits.map((t: { key: string }) => t.key)).toEqual(['greeting', 'first', 'signoff']);
+    expect((await b.go('/api/ai/letter/read', { text: 'Hello.' })).data.code).toBe('TOO_SHORT');
+    claude.reply = KEEP();
+    const example = await b.go('/api/ai/letter/example', { who, settings: { own: sent() } });
+    expect(example.data.letter).toMatch(/^Hey Rosa!/);
+    expect(example.data.fills).toHaveLength(7);
+    expect(example.data.fills[0]).toEqual({ at: 4, text: 'Rosa' });
+    await env.DB.prepare(`insert into credit_entry (userId, ref, kind, amount, createdAt) select user.id, 'x' || value || user.id, 'try', 0, ? from user, json_each(?) where email = ?`).bind(Date.now(), JSON.stringify(Array.from({ length: TRIES }, (_, i) => i)), `writer${count}@example.com`).run();
+    expect((await b.go('/api/ai/letter/example', { who, settings: { own: sent() } })).status).toBe(429);
+    expect(await balance()).toBe(2);
   });
 });
 

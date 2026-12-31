@@ -11,6 +11,7 @@ import type { Env } from '../env';
 export const MODELS = {
   letter: { model: 'claude-haiku-5-5', effort: 'medium' }, // low takes 11 seconds instead of 20, but wrote the worst letter for 9 of 14 jobs
   repair: { model: 'claude-haiku-5-5', effort: 'low' }, // mends the parts of a letter that failed a check
+  style: { model: 'claude-haiku-5-5', effort: 'medium' }, // reads somebody's own letter, once
   name: { model: 'claude-haiku-5-5', effort: 'low' },
   job: { model: 'claude-haiku-5-5', effort: 'low' }, // same verdicts as medium, three times faster
   feed: { model: 'claude-haiku-5-5', effort: 'medium' },
