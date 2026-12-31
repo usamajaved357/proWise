@@ -350,6 +350,41 @@ Ann`;
     expect(data.notes).toEqual(["Answer 1: add what the AI got wrong and how you noticed. They asked, and your profile doesn't say.", "They ask for TypeScript, Node.js and Python, and your profile doesn't show them. If you have used them, add one true sentence.", "The letter says you are looking for full-time work. Take that out if it isn't true."]);
   });
 
+  it('catches words taken from the post, daily use nobody proved, and tools nobody asked about', () => {
+    const found = (letter: string, answers: string[] = []) => problems({ letter, answers, sources: ['Hive', POST], mine: '', length: true, post: POST }).map((p) => p.kind);
+    expect(found(FINE, ["I'd love to help you get someone out of pain sooner with faster scheduling."])).toEqual(['told']);
+    expect(found(FINE, ["I built SellingSquads. Sellers use it every day for their orders."])).toEqual(['often']);
+    expect(found(FINE, ['I use AI coding tools most days and read what they write.'])).toEqual(['often']);
+    expect(found(FINE, ["I'd like to build something your nurses use every day."])).toEqual([]);
+    expect(found(FINE.replace('I built that board and the API behind it', 'I built that board with Vitest tests and GitHub Actions deploys'))).toEqual(['tools']);
+    expect(found(FINE, ["I check it line by line. The rest I'd rather tell you on a call."])).toEqual(['shy']);
+  });
+
+  it("never leaves a note for the sender in an answer, and never loses an answer that was fine", async () => {
+    const { letter } = await person(10), first = `===LETTER===\n${FINE}\n===END===\n===ANSWERS===\n[1] FitPulse is live on the App Store, a gym app.\n[2] I read it line by line. NEED: 2 | the time it went wrong\n[3] That was Northway.\nNEED: 3 | Why you left, in your own words.\n===END===\n===META===\nHOURS: 40-60\nTIP1: A tip.\nNEED: 2 | the time it went wrong\n===END===`;
+    const replies = [first, '===ANSWERS===\n[1] I built FitPulse, an app for gyms.\nNEED: 1 | nothing at all\n===END==='];
+    claude.reply = () => replies.shift()!;
+    const { data } = await letter('need-lines-', { job: hive, questions: ['What have you built?', 'A time AI was wrong?', 'Why did you leave?'] });
+    expect(data.answers).toEqual(['I built FitPulse, an app for gyms.', 'I read it line by line.', 'That was Northway.']);
+    expect(data.letter).toBe(FINE);
+    expect(data.notes.slice(0, 2)).toEqual(["Answer 2: add the time it went wrong. They asked, and your profile doesn't say.", "Answer 3: add why you left, in your own words. They asked, and your profile doesn't say."]);
+    expect(data.warnings).toEqual([]);
+    expect(claude.asked).toHaveLength(2);
+  });
+
+  it('says when the rate is above what they pay', async () => {
+    const { letter } = await person(10), at = async (id: string, payMax: number) => (await letter(id, { job: { ...hive, jobStats: { jobType: 'hourly', payMin: 16, payMax } } })).data.notes.join(' ');
+    expect(await at('over-budget', 20)).toContain('They pay up to $20 an hour and your rate is $45.');
+    expect(await at('in-budget--', 60)).not.toContain('They pay up to');
+  });
+
+  it('wants answers that sound like a person, not like a product page', () => {
+    const stiff = (answer: string) => problems({ letter: FINE, answers: [answer], sources: ['Hive'], mine: '', length: true }).some((p) => p.kind === 'stiff');
+    for (const x of ['SellingSquads is live at sellingsquads.com, a multi-tenant eBay seller app where I built the Express and PostgreSQL API, the eBay and AliExpress integrations and the Next.js dashboard.',
+      "I've built the Express and PostgreSQL API, the Next.js dashboard and the Stripe part.", 'The admin panel runs every order of the shop from received to delivered.', "I've built a tool that gives every seller a workspace."]) expect(stiff(x)).toBe(true);
+    for (const x of ["I've built SellingSquads, an app people use to run their eBay shop. I did all of it myself, and it's live at sellingsquads.com.", 'That was YumyApps, a bit under three years. I ran the mobile team there.', 'Honestly, I read it line by line before I trust it.', 'Two of them.', 'What got me was the four-hour drive. I want to work on something like that.']) expect(stiff(x)).toBe(false);
+  });
+
   it('names a price only when the client asks, and in the question field when that asks', async () => {
     expect(wantsPrice([], POST)).toBe(false);
     for (const x of ['What is your hourly rate?', 'Fixed price and timeline.', 'How much would this cost?']) expect(wantsPrice([x])).toBe(true);
@@ -457,7 +492,7 @@ describe('checking a letter', () => {
     const replies = [LETTER.replace("I'd start with", "With a robust plan, I'd start with"), `===LETTER===${LETTER.split('===LETTER===')[1]!.split('===END===')[0]}===END===\n===META===\nASK1: tests on real phones | no\n===END===`];
     claude.reply = () => replies.shift()!;
     const { data } = await letter('part-only--', { questions: ['How many apps like this have you built?'] });
-    expect(claude.asked[1]!.user).toContain('No tips and no hours this time');
+    expect(claude.asked[1]!.user).toContain('no tips and no hours this time');
     expect(data.warnings).toEqual([]);
     expect(data.answers[0]).toMatch(/^Two of them\./);
     expect(data.tips.length).toBeGreaterThan(0);

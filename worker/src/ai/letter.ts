@@ -1,9 +1,9 @@
 // Cover letters: a new one (with answers to the client's screening questions), and changes to one.
 import type { Env } from '../env';
 import { AiFailed, askForText } from './claude';
-import { mentions, type Applicant, type JobPost } from './input';
+import { mentions, number, type Applicant, type JobPost } from './input';
 import { conditions, missingTools, requests, signature, wantsBadge, wantsFixedPrice, wantsPrice, wantsTime, wantsTotal, wantsWork, without } from './letter-asks';
-import { mend, noYes, problems, type Problem } from './letter-checks';
+import { mend, noYes, problems, unasked, type Problem } from './letter-checks';
 import { isShort, lookBack, rateHow, shapeFor, shapeLines, type Earlier } from './letter-shape';
 import { LETTER_AGENCY, LETTER_FREELANCER } from './prompts/letter';
 
@@ -174,10 +174,10 @@ const askLines = (asks: string[], points = 0) => `In META add ${asks.length ? 't
 ${(asks.length ? asks : ['[what they want]', '[what they want]']).map((ask, i) => `ASK${i + 1}: ${ask} | yes or no`).join('\n')}`;
 
 function forNew(job: JobPost, who: Applicant, style: LetterStyle, questions: string[], shape: string): string {
-  const asked = asksOf(job).length, back = lookBack(style.earlier), terms = conditions(everything(job), who.agency);
+  const asked = asksOf(job).length, back = lookBack(style.earlier), terms = conditions(everything(job), who.agency), small = unasked(JSON.stringify([who.projects, who.about, who.past]), `${everything(job)} ${questions.join(' ')}`);
   return [
     describe(job, who),
-    questions.length > 0 && section('SCREENING QUESTIONS', `Answer each one in ===ANSWERS===, numbered to match. 2-3 sentences each. Many have two parts, like "which one, and why": answer both.
+    questions.length > 0 && section('SCREENING QUESTIONS', `Answer each one in ===ANSWERS===, numbered to match. 2-3 sentences each, the way somebody talks. Many have two parts, like "which one, and why": answer both.
 When a part asks for something personal the message doesn't show, like a time something went wrong, a reason for leaving or an opinion, never write around it as if it were answered. Write the part that is true and known, and add a line in META for the rest:
 NEED: [number of the question] | [what the sender has to add, spoken to them, in 6 to 16 plain words, like "why you left that team"]
 The client reads the answer, so it never says that something is missing. Dates next to each other are no reason: never say why somebody left or came unless the message says it. Why they want this job is no missing fact: answer that from the post and the sender's work.`, questions.map((q, i) => `[${i + 1}] ${q}`).join('\n')),
@@ -193,6 +193,7 @@ The client reads the answer, so it never says that something is missing. Dates n
       style.note && `- The sender wrote this line themselves and it is true. It has to be in the letter, in these words or very close: "${style.note}"`,
       back.length > 0 && `- THE SENDER'S LAST LETTERS, for other jobs, began and ended like this. Take no facts from them. Begin and end this one in another way, with other words:\n${back.join('\n')}`,
       terms.length > 0 && `- WHAT THE CLIENT MADE A CONDITION: ${terms.map((x) => x.say).join('; ')}. Say in one natural sentence that this is what the sender offers or is looking for. It is about the future, so it needs no proof. Never add a reason or a past that the message doesn't show.`,
+      small.length > 0 && `- Don't name ${small.join(', ')}, in the letter or in the answers: this client never mentioned them. Say what they do instead, like "tests run before every release".`,
       '- EVERY SENTENCE ADDS SOMETHING NEW. The same idea never comes twice, not in other words either, and the answers to screening questions show another project than the letter when another one fits.',
       '- TIP1 has at most 35 words. It says something else than the NEED lines, and never names our labels or a skill the profile lacks: the sender hears about those separately.',
       `\n${scopeRule(job, who, style, shape, questions)}`,
@@ -206,14 +207,18 @@ const again = (reply: string, found: Problem[]) => section('YOUR LAST TRY DID NO
   `This is what you wrote:\n${reply}`,
   `\nFix exactly this:\n${found.map((p) => `- ${p.fix}`).join('\n')}`,
   '\nCopy every sentence that has nothing to do with these points word for word.',
-  'Return ===LETTER=== with the complete letter, then ===META=== with only the ASK lines, judged again. Return ===ANSWERS=== only when one of the answers has to change. No tips and no hours this time.');
+  'Send back only what has to change. For the letter: ===LETTER=== with the complete letter, then ===META=== with only the ASK lines, judged again. For answers: ===ANSWERS=== with those answers, each complete and with its number. No NEED lines, no tips and no hours this time.');
 
 /** The mended parts put back into the first reply, so its hours, tips and answers stay. */
 export function merged(first: string, second: string): string {
-  const letter = part(second, 'LETTER'), answers = part(second, 'ANSWERS'), asks = part(second, 'META').match(/^ASK\d+:.*$/gim), meta = part(first, 'META');
-  if (!letter) throw new AiFailed('AI_FAILED', 'no letter in the reply');
+  const letter = part(second, 'LETTER'), fixed = blocks(part(second, 'ANSWERS')), asks = letter ? part(second, 'META').match(/^ASK\d+:.*$/gim) : null;
+  // Notes for the sender that slipped into an answer move to where they belong.
+  const meta = [part(first, 'META'), ...[...part(first, 'ANSWERS').matchAll(NEED)].map((m) => `NEED: ${m[1]} | ${m[2]}`)].join('\n').trim();
+  if (!letter && !fixed.size) throw new AiFailed('AI_FAILED', 'nothing mended in the reply');
   const block = (tag: string, text: string) => `===${tag}===\n${text}\n===END===`;
-  return [block('LETTER', letter), block('ANSWERS', /^\[\d+\]/m.test(answers) ? answers : part(first, 'ANSWERS')),
+  // Often only one answer comes back: the others stay as they were.
+  const answers = [...new Map([...blocks(part(first, 'ANSWERS')), ...fixed])].filter(([, text]) => text).sort((a, b) => a[0] - b[0]).map(([n, text]) => `[${n}] ${text}`).join('\n');
+  return [block('LETTER', letter || part(first, 'LETTER')), block('ANSWERS', answers),
     block('META', asks ? [meta.replace(/^ASK\d+:.*\n?/gim, '').trim(), ...asks].join('\n') : meta)].join('\n');
 }
 
@@ -241,11 +246,13 @@ function part(reply: string, tag: string): string {
   return reply.slice(from, end < 0 ? undefined : end).trim();
 }
 
-/** "[1] ..." blocks, so an answer may have several paragraphs and still go in the right box. */
+/** What only the sender can add: "NEED: 2 | why you left". It is for them, so it never stays in an answer. */
+const NEED = /(?:^|[ \t]*)\bNEED:?[ \t]*\[?(\d+)\]?[ \t]*\|[ \t]*([^\n]{4,200})/gm;
+/** "[1] ..." blocks by number, so an answer may have several paragraphs and still go in the right box. */
+const blocks = (block: string) => new Map([...block.matchAll(/^\[(\d+)\][ \t]*([\s\S]*?)(?=^\[\d+\]|$(?![\s\S]))/gm)].map((m) => [Number(m[1]), m[2]!.replace(NEED, '').replace(/^[ \t]*(?:NEED|META|TIP\d?|ASK\d*):.*$/gm, '').trim()] as [number, string]));
 export function readAnswers(block: string, count: number): string[] {
-  const answers = Array<string>(count).fill('');
-  for (const m of block.matchAll(/^\[(\d+)\][ \t]*([\s\S]*?)(?=^\[\d+\]|$(?![\s\S]))/gm)) if (Number(m[1]) <= count) answers[Number(m[1]) - 1] = m[2]!.trim();
-  return answers;
+  const found = blocks(block);
+  return Array.from({ length: count }, (_, i) => found.get(i + 1) ?? '');
 }
 
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
@@ -329,7 +336,7 @@ function spaced(text: string): string {
 }
 
 /** "Tell the real time it went wrong." fits behind "Answer 2: add" as "the real time it went wrong". */
-const needed = (x: string) => x.trim().replace(/^(?:please\s+)?(?:add|tell(?: them)?|write|say|share|give)\s+/i, '').replace(/[.\s]+$/, '').replace(/^(?!I\b)\p{Lu}(?=\p{Ll}|\s)/u, (c) => c.toLowerCase());
+const needed = (x: string) => x.trim().replace(/^(?:please\s+)?(?:add|tell(?: them)?|write|say|share|give|describe|explain)\s+(?:me\s+|us\s+)?/i, '').replace(/[.\s]+$/, '').replace(/^(?!I\b)\p{Lu}(?=\p{Ll}|\s)/u, (c) => c.toLowerCase());
 type Draft = Omit<Letter, 'warnings'>;
 function read(reply: string, job: JobPost, who: Applicant, count: number, sources: string[], week: number): Draft {
   const raw = trueQuotes(part(reply, 'LETTER'), sources), meta = part(reply, 'META');
@@ -344,7 +351,7 @@ function read(reply: string, job: JobPost, who: Applicant, count: number, source
     letter: spaced(polish(raw, hours, who.rate, week)).replace(/\*\*/g, ''),
     answers: readAnswers(part(reply, 'ANSWERS'), count).map((a) => polish(trueQuotes(a, sources), hours, who.rate, week)),
     tips: [[/\b(?:NEED|META|TIP\d?|ANSWERS)\b/.test(field('TIP1')) ? '' : field('TIP1'), estimate].filter(Boolean).join(' '), field('TIP2'), field('TIP3')].filter(Boolean),
-    notes: [...meta.matchAll(/^NEED:[ \t]*(\d+)[ \t]*\|[ \t]*(.{4,160})$/gim)].filter((m) => Number(m[1]) >= 1 && Number(m[1]) <= count).map((m) => `Answer ${m[1]}: add ${needed(m[2]!)}. They asked, and your profile doesn't say.`),
+    notes: [...new Map([...`${meta}\n${part(reply, 'ANSWERS')}`.matchAll(NEED)].map((m) => [Number(m[1]), m[2]!] as [number, string])).entries()].filter(([n]) => n >= 1 && n <= count).sort((x, y) => x[0] - y[0]).map(([n, what]) => `Answer ${n}: add ${needed(what)}. They asked, and your profile doesn't say.`),
     clientName: isName(field('CLIENT')) ? field('CLIENT') : '', asks: readAsks(meta)
   };
 }
@@ -426,9 +433,11 @@ export async function writeLetter(env: Env, job: JobPost, who: Applicant, style:
   letter.shape = shape;
   const spoken = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]);
   const gone = missingTools(named, JSON.stringify({ ...who.raw, name: '' })), sure = full && /\bfull[- ]time\b/i.test(letter.letter);
+  const top = number(named.stats.payMax), over = named.hourly && !who.agency && !!top && who.rate > top;
   letter.notes = [
     ...(letter.notes ?? []).filter((_, i) => i < 4),
     ...(gone.length ? [`They ask for ${spoken(gone)}, and your profile doesn't show ${gone.length > 1 ? 'them' : 'it'}. If you have used ${gone.length > 1 ? 'them' : 'it'}, add one true sentence.`] : []),
+    ...(over ? [`They pay up to $${top} an hour and your rate is $${who.rate}. Pick the rate you want to bid in the form.`] : []),
     ...(sure ? [`The letter says ${who.agency ? 'your team is' : 'you are'} looking for full-time work. Take that out if it isn't true.`] : [])
   ];
   if (!who.projects.some((p) => p.url)) letter.tips[1] = ADD_LINKS;

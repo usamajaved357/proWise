@@ -72,6 +72,18 @@ export function mend(letter: string, { client = '', show = false, projects = [],
   return out;
 }
 
+/** Names of small tools in a text that the client never mentioned. They mean nothing to most clients. */
+export const unasked = (text: string, post: string) => [...new Set(text.match(/\b(?:Vitest|Jest|Zod|Hono|GitHub Actions|Cloudflare(?: Workers)?|D1|BLoC|Fastlane|CI\/CD|Express)\b/g) ?? [])].filter((x) => !post.toLowerCase().includes(x.toLowerCase()));
+const TOOL = /\b(?:Express|Node\.?js|Next\.js|React Native|React|Vue|Angular|Flutter|SwiftUI|Swift|Kotlin|TypeScript|JavaScript|Python|PHP|Laravel|PostgreSQL|Postgres|MySQL|MongoDB|Redis|Firebase|Supabase|Stripe|Docker|AWS|Hono|Cloudflare(?: Workers)?|D1|Zod|Vitest|GitHub Actions|GraphQL|REST|API|Tailwind|StoreKit(?: 2)?)\b/g;
+/** Why an answer sounds like a product page instead of a person, or nothing. */
+function stiffness(answer: string): string {
+  const text = answer.replace(/https?:\/\/\S+/g, '').trim(), first = /^[\s\S]*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
+  if (/^\p{Lu}[\p{L}\p{N}'’ ]{1,40}?\s(?:is|are) (?:live|a|an|on|also)\b/u.test(first) && !/^(?:It|This|That|There|Here|What|I|We|My|Our|Honestly|One)\b/.test(first)) return 'starts like a product page';
+  if (/\b(?:multi-tenant|end-to-end|workspace|leverag\w+|enables? (?:users|people))\b/i.test(text)) return `uses a word nobody says out loud, "${/\b(?:multi-tenant|end-to-end|workspace|leverag\w+|enables? (?:users|people))\b/i.exec(text)![0]}"`;
+  if (new Set(text.match(TOOL) ?? []).size > 3) return 'is a list of tools';
+  return text.length > 40 && !/\b(?:I|we|me|my|our|us)\b/i.test(first) && !/^(?:That|It|This|About|Around|From|Since)\b/.test(first) ? 'has nobody talking in its first sentence' : '';
+}
+
 /** One thing that is wrong: a name for it, what the AI should do about it, and what the person should know. */
 export interface Problem { kind: string; fix: string; tell: string }
 export interface Checked { letter: string; answers: string[]; /** The job and the profile: capitals that stand there are names, not gaps. */ sources: string[]; /** What the sender asked the letter to say, in their own words. */ mine: string; /** False for a change: somebody who asks for a shorter letter gets one. */ length: boolean; /** How many things the client asked for in the post. */ asked?: number; /** The client's first name, when it is known. */ client?: string; /** The client wants to see work, and there is work with a link to show. */ show?: boolean; /** The post is a few lines, so the letter is short too. */ short?: boolean; /** The sender's last letters for other jobs. */ earlier?: Earlier[]; /** The job post, to see what was copied from it. */ post?: string; /** Nobody asked for a price. */ priceless?: boolean; /** The job is full time and says so. */ full?: boolean }
@@ -127,8 +139,18 @@ export function problems({ letter, answers, sources, mine, length, asked = 0, cl
   if (real && !/\b(?:never|not|no|without|instead of|don['’]t)\b[^,;]{0,40}\b(?:real|live|actual|production)\b/i.test(real)) add('private', `"${real}" sounds like working with real people's data. Say test data or made-up records.`, "It sounds like testing with real people's data.");
   const doubt = /\bmy profile\b|\bour profile\b|\b(?:I|we) (?:haven['’]t|have not|don['’]t have|do not have|lack|can['’]t claim)\b|\bwon['’]t (?:describe|claim|pretend)\b|\b(?:would be|is|are|be) new to (?:me|us)\b|\b(?:it|which|that) has no (?:public )?link\b|\bno link (?:yet|to share)\b/i.exec(own);
   if (doubt) add('doubt', `It says "${doubt[0]}". Don't apologise or guess what the sender never did. When the client asked for exactly this, say in half a sentence that the portfolio has no such project to link, then what comes closest. When they didn't ask, leave it out and put it in TIP1.`, `It says "${doubt[0]}", which sounds unsure.`);
-  const shy = answers.findIndex((x) => /\brather not invent\b|\b(?:can['’]t|cannot|can not) (?:point to|name|share|recall)\b|\b(?:my|our) profile\b|\b(?:I|we) (?:don['’]t|do not)(?: yet| currently)? have (?:a|an|any) (?:\w+ ){0,3}(?:story|example|case)\b/i.test(x));
-  if (shy >= 0) add('shy', `Answer ${shy + 1} tells the client what is missing. Take that part out: say only what is true and known, and leave the rest to the NEED line. Return ===ANSWERS=== with all answers.`, `Answer ${shy + 1} says that something is missing. Change it before you send it.`);
+  const shy = answers.findIndex((x) => /\brather (?:not invent|tell you|talk about|share)\b|\b(?:tell|share|walk)\b[^.]{0,30}\bon a call\b|\b(?:can['’]t|cannot|can not) (?:point to|name|share|recall)\b|\b(?:my|our) profile\b|\b(?:I|we) (?:don['’]t|do not)(?: yet| currently)? have (?:a|an|any) (?:\w+ ){0,3}(?:story|example|case)\b/i.test(x));
+  if (shy >= 0) add('shy', `Answer ${shy + 1} tells the client what is missing. Take that part out: say only what is true and known, and leave the rest to the NEED line.`, `Answer ${shy + 1} says that something is missing. Change it before you send it.`);
+  // An answer has to sound like somebody talking. The first words and a pile of tool names give a product page away.
+  const stiff = length ? answers.map((x, i) => ({ i, why: stiffness(x) })).filter((x) => x.why) : [];
+  if (stiff.length) add('stiff', `${stiff.map(({ i, why }) => `Answer ${i + 1} ${why}.`).join(' ')} Say it the way a person would out loud, starting with "I" or "We", with what it does for the people who use it and no list of tools.`, `${stiff.length === 1 ? `Answer ${stiff[0]!.i + 1} sounds` : 'Some answers sound'} a bit stiff. Say it the way you would out loud.`);
+  const told = length ? answers.map((x) => copied(x, post, mine)[0] ?? '') : [], from = told.findIndex(Boolean);
+  if (from >= 0) add('told', `Answer ${from + 1} says the client's own words back: "${told[from]}" Say what it means to the sender, in other words.`, `Answer ${from + 1} repeats their own post.`);
+  // How often people use something is a claim a client can ask about.
+  const often = [letter, ...answers].join('\n').split(/(?<=[.!?])\s+|\n+/).find((x) => /\b(?:us(?:e|es|ed|ing)|rel(?:y|ies)|open)\b[^.]{0,40}\b(?:every (?:single )?day|daily|(?:on )?most days|all day)\b/i.test(x) && !/\byour?\b|\b(?:would|want|like) to\b|['’]d\b/i.test(x));
+  if (often && length && !/\b(?:every (?:single )?day|daily|most days|all day)\b/i.test(sources.filter((x) => x !== post).join('\n'))) add('often', `"${often}" says how often something is used, and the message doesn't. Take "every day" or "most days" out.`, 'It says how often something is used. Check that this is true.');
+  const inside = length && post ? unasked(own, post) : [];
+  if (inside.length > 1) add('tools', `It names ${inside.join(' and ')}, which the client never mentioned. Say what they do for the client instead, like "checked by tests before every release".`, `It names ${inside.join(' and ')}, which the client did not mention.`);
   const links = letter.match(/https?:\/\/[^\s,)]+/g) ?? [];
   if (new Set(links.map((u) => u.replace(/[./]+$/, ''))).size < links.length) add('twice', 'The same link is in it twice. Show each project once, in the place where it helps most.', 'The same link is in it twice.');
   if (show && length && !links.length) add('link', 'The client asks to see work, and no project in the letter has its link. Put the link of the closest project right after its name.', 'The client asked for examples, and the letter has no link.');

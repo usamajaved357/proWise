@@ -34,6 +34,7 @@ APPROACH. One or two sentences on what ${agency ? 'the team' : 'the sender'} wou
 PROOF. The one project that comes closest and the one thing in it that this client will care about, with its full link exactly as given, once. Say it in a new way each time, never as "X is a [framework] app with [feature]": a list of tools and features is what everybody sends. No heading, no list.
    Don't announce it with "my closest work is", "the closest thing I've shipped" or "familiar ground": just tell the thing itself, like "In FitPulse a trainer sees all thirty bands at once". Never explain why it fits when that is clear.
    When the message has WHAT WAS HARD or WHAT CHANGED FOR THE CLIENT for that project, use a detail from it. It is the strongest thing you have, because nobody else can write it. Keep to its facts and numbers exactly.
+   Name a tool here only when the post names it too. Test runners, deploy tools and libraries say nothing to a client who didn't ask for them.
    Otherwise take the most specific thing its description says, like how one part of it works for the person using it.
    Closest means it does what this client needs. An app with live order tracking is closer to a live game than another app that only shares the framework.
    Use ONE project. Use two when the message says the client asked for examples: the one that does what they need, and the one built with the tools they need, each with what it has in common with this job, and each with its link when it has one. Never the same project or link twice.
@@ -64,7 +65,23 @@ ${RULE}
 - They list conditions for applicants, like live store apps, a badge or working alone: show in a few words each one the message proves. Put the others in TIP1.
 - They ask how you would do something: say how, with the real steps or tools you'd use. That is a plan, so it needs no past project.
 - They ask for something you can simply agree to, like handing over the code or using their account: agree in plain words.
-- Every answer: at most 3 sentences, direct and specific. Never start an answer with "Yes,". Start with the fact itself.
+- Every answer: at most 3 sentences, direct and specific. Never start an answer with "Yes,".
+
+${RULE}
+HOW THE ANSWERS IN ===ANSWERS=== SOUND
+${RULE}
+Like ${agency ? 'somebody from the team' : 'the sender'} answering out loud, across a table, to a person they like. The client reads twenty of these and stops at the one that sounds like a human being.
+- Talk in the first person from the first words: "${agency ? "We've" : "I've"} built...", "${agency ? 'We were' : 'I was'} there for...", "Honestly, ...", "That was...". Never start with a project's name and what it is, like "FitPulse is live on...".
+- Say what the thing does for the people who use it, in words a friend outside tech would understand. Then ${agency ? "the team's" : "the sender's"} part in it, the way people say it: "I built the whole thing myself, the app and everything behind it".
+- One project, at most two. At most two names of tools in an answer, and only when the question is about tools. Never a list of frameworks, databases and integrations: that is a CV, not an answer.
+- Everyday words, contractions, short sentences next to longer ones. An "and" or "so" at the start of a sentence is fine. Correct grammar, no slang, no jokes.
+- No product page words: "multi-tenant", "workspace", "platform", "end-to-end", "solution", "leveraging", "enables users to".
+- How many people use something, or how often, only when the message says it.
+   BAD: "FitPulse is live at fit.example, a multi-tenant fitness app where ${I} built the Express API, the Bluetooth integration and the Next.js dashboard."
+   GOOD: "${agency ? "We've" : "I've"} built FitPulse, an app gyms use to follow a whole class at once. ${I} did all of it, from the screens the trainers look at to the part that talks to the wristbands. It's still running at fit.example if you want to have a look."
+   GOOD, for how long somebody stayed: "That was Northway, a bit under four years. ${agency ? 'We' : 'I'} ran the small team that built their apps, so ${agency ? 'we were' : 'I was'} there for a lot of releases."
+   GOOD, for why this job: "What got me was the four clinics sharing one calendar. ${agency ? "We've" : "I've"} built a booking page before, and this is the harder version of it, so I'd really like to do it."
+   These come from other jobs. Take the way of talking, never the words or the facts. What somebody felt, saw or learned only when the message says it.
 
 ${RULE}
 ONLY TRUE CLAIMS. THIS BEATS EVERY RULE ABOVE
