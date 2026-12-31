@@ -38,7 +38,7 @@ export function readJob(value: unknown): JobPost | null {
 }
 
 // ── Who is applying ──────────────────────────────────────────────────────
-export interface Project { name: string; url: string; description: string; skills: string; role: string }
+export interface Project { name: string; url: string; description: string; skills: string; role: string; /** Its only link opens an admin or sign-in page, which no client should be sent to. */ inside?: boolean }
 export interface Applicant {
   agency: boolean; name: string; signOff: string; headline: string; about: string;
   /** Dollars an hour; the middle of the range for an agency. 0 when not set. */
@@ -51,6 +51,12 @@ export interface Applicant {
 }
 
 const link = (value: unknown) => { const url = text(value, 500); return /^https?:\/\/\S+$/i.test(url) ? url : ''; };
+/** An admin panel or a sign-in page: nothing a client can look at. */
+const isInside = (url: string) => { try { const { hostname, pathname } = new URL(url); return /^admin\./i.test(hostname) || /^\/(?:(?:wp-)?admin|log-?in|sign-?(?:in|up))\b/i.test(pathname); } catch { return true; } };
+const best = (urls: unknown[]) => {
+  const all = urls.map(link).filter(Boolean), open = all.filter((u) => !isInside(u)).sort((a, b) => Number(/figma\.com/i.test(a)) - Number(/figma\.com/i.test(b)));
+  return { url: open[0] ?? '', inside: !open.length && all.length > 0 };
+};
 const ELIGIBLE = 'ELIGIBLE';
 
 export function readApplicant(value: unknown, categories: unknown): Applicant | null {
@@ -77,7 +83,7 @@ export function readApplicant(value: unknown, categories: unknown): Applicant | 
       location: [text(place.city), text(place.country)].filter(Boolean).join(', '),
       earnings: text(raw.totalEarnings), availability: '', skills: texts(raw.skills),
       team: managers + members ? `${managers + members} member(s) (${managers} manager(s), ${members} contributor(s))` : '',
-      projects: list(raw.portfolio, 60).map(object).map((p) => ({ name: text(p.title, 200), url: link(p.url), description: text(p.description, 1500), skills: '', role: '' })).filter((p) => p.name || p.url)
+      projects: list(raw.portfolio, 60).map(object).map((p) => ({ name: text(p.title, 200), ...best([p.url]), description: text(p.description, 1500), skills: '', role: '' })).filter((p) => p.name || p.url)
     };
   }
   const rate = charged?.rate ?? number(raw.hourlyRate) ?? number(raw.rate) ?? 0;
@@ -91,7 +97,7 @@ export function readApplicant(value: unknown, categories: unknown): Applicant | 
     projects: list(raw.portfolios ?? raw.portfolio, 60).map(object).map((p) => ({
       name: text(p.title, 200) || text(p.name, 200),
       // A design file only helps on design jobs, so a real product link goes first.
-      url: [...list(p.urls), p.url].map(link).filter(Boolean).sort((a, b) => Number(/figma\.com/i.test(a)) - Number(/figma\.com/i.test(b)))[0] ?? '',
+      ...best([...list(p.urls), p.url]),
       description: text(p.desc, 1500), skills: Array.isArray(p.skills) ? texts(p.skills, 8).join(', ') : text(p.skills), role: text(p.role)
     })).filter((p) => p.name || p.url)
   };

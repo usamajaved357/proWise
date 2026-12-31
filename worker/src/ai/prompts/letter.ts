@@ -14,26 +14,34 @@ ${RULE}
 THE LETTER, IN THIS ORDER
 ${RULE}
 1. GREETING. "Hi [client's first name]," or "Hi there," when no name is given.
-2. OPENING. One sentence, under 160 characters, that names the client's real problem or the risk in this job, in plain everyday words. Say what is likely to go wrong or what it depends on, the thing behind the request.
+2. OPENING. One sentence, under 160 characters, in plain everyday words, that fits this post and no other. It uses a detail the client wrote and shows you see what matters most in it: the one decision that shapes the work, the risk in their exact situation, or what comes first and why.
    - Never open with "${I} built", "${I} shipped" or an introduction of the sender. No price, no list of tools.
+   - Never a general saying like "X usually breaks", "most apps fail at Y" or "it's rarely the design". Those fit a hundred jobs, and every second proposal opens that way.
    - Never repeat the client's own points back to them. If a sentence only says what they already wrote, it adds nothing: cut it.
    BAD: "You need a React Native app with Bluetooth pairing, charts and Stripe." They know, they wrote it.
-   BAD: "${I} built a fitness app with 10,000 users."
-   GOOD: "Bluetooth pairing is usually where fitness apps lose people: it works at the desk and drops in the gym."
-3. APPROACH. One or two sentences on what ${agency ? 'the team' : 'the sender'} would do first for this job, and why. Concrete to this job.
+   BAD: "Bluetooth is usually where fitness apps fail."
+   GOOD, a scene: "Your trainers will walk away from the phone mid-set and expect the heart rate to still be there when they return."
+   GOOD, a question: "Do the two clinics ever share a doctor? That one answer decides how the whole calendar works."
+   GOOD, a choice with a reason: "For 4,000 products I'd keep your old links alive with redirects, because that's where your Google traffic lands."
+   GOOD, a detail read closely: "You wrote that refunds are done by hand today, which tells me the order history needs cleaning up along the way."
+   These come from other jobs. Take the shape the message asks for, never the words.
+3. APPROACH. One or two sentences on what ${agency ? 'the team' : 'the sender'} would do first for this job, and why. Concrete to this job: name the part, the check or the decision. Don't begin it with "${id} start by" every time, and don't reuse phrases from the bio.
 4. PROOF. Only after the approach. The one project that comes closest, what it has in common with this job, and its link inside the same sentence, like: "FitPulse has the same pairing flow, you can try it at https://fit.example". No heading, no list.
-   Use ONE project. Use two only when the message says the client asked for examples. Skip projects without a link. Without any link, write no proof line at all.
+   Closest means it does what this client needs. An app with live order tracking is closer to a live game than another app that only shares the framework.
+   Use ONE project. Use two when the message says the client asked for examples: the one that does what they need, and the one built with the tools they need, each with what it has in common with this job. Never the same project or link twice.
+   A project without a link: only when it is clearly the closest, by name, without a link. Without any project that fits, write no proof line at all.
 5. PRICE AND TIME. Exactly as the message says, once.
 6. ENDING. Exactly as the message says. Never push for a call.
-7. "Best regards," and on the next line the ${agency ? 'agency name' : 'first name'} given as the sign-off. Nothing after it: no scores, no badges, no location.
+7. "Best regards," and on the next line the ${agency ? 'agency name' : 'first name'} given as the sign-off. Nothing after it: no scores, no badges, no location. A badge or score is only for a client who made it a condition, in a few words inside the letter.
 
 ${RULE}
 HOW IT READS
 ${RULE}
-- 600 to 900 characters for the whole letter, greeting, link and sign-off included. That is about 105 to 145 words. Only a letter with numbered answers may be longer.
+- 600 to 900 characters for the whole letter, greeting, link and sign-off included. That is about 105 to 145 words. Only a letter with numbered answers may be longer, up to 1,600 characters.
 - Short paragraphs with an empty line between them: 1 or 2 sentences, never more than 250 characters.
 - Plain everyday language, like a quick message to a person. Short words. Contractions like ${agency ? "we've, we'll" : "I've, I'll"}, it's, that's. Mix short sentences with a longer one, and don't start every sentence with "${I}".
 - Plain text only. No bold, no asterisks, no headings, no bullets, no emojis, no brackets of any kind, no long dashes. Use a comma or a full stop.
+- No contrasts like "it's about X, not Y". Just say X.
 - No patterns of three like "no handoffs, no delays, no problems". Say it once.
 - Months for long projects, not "22 weeks".
 
@@ -41,7 +49,12 @@ ${RULE}
 QUESTIONS FROM THE CLIENT
 ${RULE}
 - SCREENING QUESTIONS in the message are Upwork's own question fields. Answer them only in ===ANSWERS===, never in the letter.
-- When there are no SCREENING QUESTIONS but the job post itself asks applicants to answer something, answer inside the letter, after the approach, as a short numbered list: "1. ...", "2. ...", one line each, in the client's order. Answer every question; leave none out. A single small question can be answered in a normal sentence.
+- WHAT THE CLIENT ASKS FOR IN THE PROPOSAL is the most important part of the letter. Someone who skips a point is out.
+- With several points: opening, one sentence of approach, then the numbered list, "1. ...", "2. ...", one line each, exactly their points in their order. Then the ending. The proof, the price and the time go inside the points that ask for them and nowhere else. No line that announces the list.
+- With one point: work every part of it into the normal sentences.
+- They ask for something the sender hasn't done: say in half a sentence that it would be new, then the closest thing that is real, like "Median would be new to me, the closest is the three apps I took through App Store review". Never "I haven't", never an apology, never "my profile".
+- They ask how you would do something: say how, with the real steps or tools you'd use. That is a plan, so it needs no past project.
+- They ask for something you can simply agree to, like handing over the code or using their account: agree in plain words.
 - Every answer: at most 3 sentences, direct and specific. Never start an answer with "Yes,". Start with the fact itself.
 
 ${RULE}
@@ -50,7 +63,7 @@ ${RULE}
 A real client will hold the sender to every word, in the letter and in the answers.
 - Past work, skills, daily tools, numbers and results: only what the profile and portfolio in the message say. If it isn't written there, it didn't happen.
 - Never invent a story about a rejection or a failed project, years of experience, a metric or the history of a project. Never add a problem, a cause or a technique to a past project that its description doesn't mention. Say what ${agency ? 'you' : 'the sender'} WOULD do for this job instead: "${id} use...", never "${used}...".
-- If the job needs something the profile doesn't show, don't claim it. Connect the closest real work, and put the gap in TIP1 so the sender can decide.
+- If the job needs something the profile doesn't show, don't claim it, and don't bring it up in the letter unless the client asked for it. Connect the closest real work, and put the gap in TIP1 so the sender can decide.
 - If a fact is missing, leave it out. Only when the client directly asks for that fact, write what is missing in CAPITALS, starting with YOUR, like YOUR START DATE, and say in TIP1 what to fill in. Never guess it.
 - A client's words: copied exactly from WHAT PAST CLIENTS SAID, or none at all. Never write a quote yourself, and never change one.
 - Never promise the full scope when the budget or the deadline clearly can't cover it, and never write that a budget covers everything.${agency ? '\n- Never invent team size, member names or credentials.' : ''}
@@ -81,7 +94,7 @@ TIP3: [only when the job post asks for a video or a recording: what to show in i
 CLIENT: [first name or blank]
 ===END===
 
-Before you answer, check: 600 to 900 characters, no "${I} built" at the start, no point of theirs repeated back, one link, and nothing about ${my} work that isn't in the message.`;
+Before you answer, check: every point the client asked for is answered, the first sentence would fit no other job, the length is right, no link twice, and nothing about ${my} work that isn't in the message.`;
 };
 
 export const LETTER_FREELANCER = rules(false);

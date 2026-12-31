@@ -1,0 +1,53 @@
+// What the client wants to see in a proposal, taken from the post by code, so the AI can't overlook any of it.
+
+/** Where a post starts talking to the person who applies. */
+const STARTS = /\b(?:please|kindly|also|then)\s+(?:also\s+)?(?:reply|respond|include|share|send|provide|mention|attach|describe|answer|tell|specify|state|list)\b|\bwhen applying\b|\bto (?:apply|be considered)\b|\bin your (?:proposal|application|cover letter|bid|reply|response|message)\b|\b(?:send|tell|show) (?:us|me)\b|\bplease send your (?:application|proposal)\b|\binterested in connecting with developers that\b/gi;
+const ITEM = /^\s*(?:\d{1,2}[.)]|[-•*–])\s+(\S.*)$/;
+const clean = (s: string) => s.replace(/\*\*/g, '').replace(/^\s*(?:\d{1,2}[.)]|[-•])\s+/, '').replace(/^\s*to apply:?\s+/i, '').replace(/\s+/g, ' ').trim().replace(/[;,:]$/, '').slice(0, 300);
+
+/** Each thing the post asks an applicant to say or show, in the client's order and words. At most 10. */
+export function requests(post: string): string[] {
+  const found: { at: number; to: number; text: string }[] = [], add = (at: number, to: number, text: string) => {
+    if (clean(text).length > 7 && !found.some((x) => at < x.to && to > x.at)) found.push({ at, to, text: clean(text) });
+  };
+  for (const start of post.matchAll(STARTS)) {
+    const at = start.index, rest = post.slice(at), stop = rest.search(/\n/), first = stop < 0 ? rest : rest.slice(0, stop);
+    // "Please reply with: 1) price. 2) timeline." on one line
+    const inline = [...first.matchAll(/(?:^|\s)(\d{1,2})[.)]\s+/g)];
+    if (inline.length > 1) {
+      inline.forEach((m, i) => { const from = at + m.index + m[0].length, to = i + 1 < inline.length ? at + inline[i + 1]!.index : at + first.length; add(from, to, post.slice(from, to)); });
+      continue;
+    }
+    // or a list on the lines below it
+    let from = at + first.length + 1, listed = 0;
+    for (const line of post.slice(from).split('\n')) {
+      const item = ITEM.exec(line);
+      if (item) { add(from, from + line.length, item[1]!); listed++; } else if (line.trim() && (listed || !/^\s*(?:send us|please|in your)/i.test(line))) break;
+      from += line.length + 1;
+    }
+    if (listed) continue;
+    // or a plain sentence, which may run over a few short lines
+    const sentence = /^[\s\S]*?(?:[.!?](?=\s|$)|\n\s*\n|$)/.exec(rest)![0], before = /[^.!?\n]*$/.exec(post.slice(0, at))![0];
+    add(at - before.length, at + sentence.length, before + sentence);
+  }
+  // Questions to the person who applies can stand anywhere in the post.
+  for (const m of post.matchAll(/[^.!?\n]*\byour?\b[^.!?\n]*\?/gi)) add(m.index, m.index + m[0].length, m[0]);
+  return found.sort((a, b) => a.at - b.at).map((x) => x.text).slice(0, 10);
+}
+
+/** The client wants to see work: the one case where a second project helps. */
+export const wantsWork = (asked: string[], post: string) => asked.some((x) => /\b(links?|examples?|samples?|portfolio|references?|similar|relevant projects?|apps? you|work you)\b/i.test(x))
+  || /\b(?:send|share|show|include|attach|provide|link|see)\b.{0,40}\b(?:examples|samples|portfolio|similar (?:work|projects?|apps?)|past work|previous work)\b|\bportfolio required\b/i.test(post);
+export const wantsFixedPrice = (asked: string[]) => asked.some((x) => /\bfixed[- ]?price|\bfixed (?:cost|quote)\b/i.test(x));
+export const wantsTime = (asked: string[]) => asked.some((x) => /\b(timeline|time ?frame|turnaround|delivery|completion|how long|deadline)\b/i.test(x));
+export const wantsTotal = (asked: string[]) => asked.some((x) => /\b(estimated? (?:cost|price|budget)|total cost|cost and|quote|your price|milestone breakdown)\b/i.test(x));
+/** Badges and scores stay out of a letter, unless the client made them a condition. */
+export const wantsBadge = (post: string) => /\btop[- ]rated\b|\bjob success\b|\bjss\b/i.test(post);
+
+/** The name under the post: "Thank you, Rana" on the last lines, or "I'm Tom" in the text. */
+export function signature(post: string): string {
+  const lines = post.trim().split('\n').map((l) => l.trim()).filter(Boolean), end = lines.at(-1) ?? '', before = lines.at(-2) ?? '';
+  const name = /^[-–~]?\s*(\p{Lu}\p{Ll}{1,19})(?:\s(\p{Lu}[\p{L}.]*))?[.!]?$/u.exec(end);
+  if (name && !/^(?:team|studios?|llc|ltd|inc|agency|group|labs?|media|digital|solutions|company|software)$/i.test(name[2] ?? '') && (/^[-–~]/.test(end) || /^(?:many |kind |best |warm )?(?:thanks?(?: you)?|regards|best|cheers|sincerely)\b[^\n]{0,25}$/i.test(before))) return name[1]!;
+  return /\b(?:[Mm]y name is|[Mm]y name['’]s|I['’]m|I am|[Tt]his is)\s+(\p{Lu}\p{Ll}{1,19})(?=\s*(?:[,.!]|\band\b|\n))/u.exec(post)?.[1] ?? '';
+}

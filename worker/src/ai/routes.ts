@@ -105,7 +105,7 @@ ai.post('/letter/change', async (c) => {
   const letter = text(body.letter, 10_000), request = text(body.request, 1000);
   if (!letter || !request) return bad(c, 'NO_REQUEST', 'Say what you want to change.');
   if (!isId(body.id)) return bad(c, 'BAD_ID', 'Something is missing. Reload the page and try again.');
-  const asks = texts(body.asks, 4, 60);
+  const asks = texts(body.asks, 8, 60);
   const change = (signal: AbortSignal) => changeLetter(c.env, job, who, style(body), letter, request, asks, signal);
   const user = c.get('user'), { letterId, id } = body;
   if (isId(letterId)) {

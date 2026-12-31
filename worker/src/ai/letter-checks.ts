@@ -11,22 +11,26 @@ export const BANNED: [string, RegExp][] = [
   ['crystal clear', /\bcrystal[- ]clear\b/i], ['from day one', /\bfrom day one\b/i], ['slips by weeks', /\bslips? by weeks\b/i]
 ];
 
-export const SHORTEST = 600, LONGEST = 900;
+export const SHORTEST = 600, LONGEST = 900, LONGEST_ANSWERS = 1700;
 const LINE = 100; // about how many characters fit on one line in Upwork's box
 const NUMBERED = /^\s*\d+[.)]\s+\S/;
 export const hasNumberedAnswers = (letter: string) => letter.split('\n').some((line) => NUMBERED.test(line));
 
 /** One thing that is wrong: a name for it, what the AI should do about it, and what the person should know. */
 export interface Problem { kind: string; fix: string; tell: string }
-export interface Checked { letter: string; answers: string[]; /** The job and the profile: capitals that stand there are names, not gaps. */ sources: string[]; /** What the sender asked the letter to say, in their own words. */ mine: string; /** False for a change: somebody who asks for a shorter letter gets one. */ length: boolean }
+export interface Checked { letter: string; answers: string[]; /** The job and the profile: capitals that stand there are names, not gaps. */ sources: string[]; /** What the sender asked the letter to say, in their own words. */ mine: string; /** False for a change: somebody who asks for a shorter letter gets one. */ length: boolean; /** How many things the client asked for in the post. */ asked?: number; /** The client's first name, when it is known. */ client?: string }
 
-export function problems({ letter, answers, sources, mine, length }: Checked): Problem[] {
+export function problems({ letter, answers, sources, mine, length, asked = 0, client = '' }: Checked): Problem[] {
   const found: Problem[] = [], add = (kind: string, fix: string, tell: string) => found.push({ kind, fix, tell });
   const known = sources.join('\n'), bare = letter.replace(/https?:\/\/\S+/g, ''), own = bare.replace(/["“][^"”]*["”]/g, ''), said = [own, ...answers].join('\n');
 
-  if (length && !hasNumberedAnswers(letter) && (letter.length < SHORTEST || letter.length > LONGEST)) {
-    add('length', `It has ${letter.length} characters. Bring it between ${SHORTEST} and ${LONGEST}: ${letter.length > LONGEST ? 'cut whole sentences, the weakest first' : 'say more about how you would start'}.`,
-      `It has ${letter.length} characters. Between ${SHORTEST} and ${LONGEST} usually works best.`);
+  const most = asked > 1 ? LONGEST_ANSWERS : asked ? LONGEST + 200 : LONGEST, numbered = letter.split('\n').filter((line) => NUMBERED.test(line)).length;
+  if (asked > 1 && numbered < asked) {
+    add('asks', `The client asks for ${asked} things and the letter answers ${numbered} of them as a numbered list. Answer all ${asked}, in their order, one short line each. Cut the approach and the proof to make room.`, `The client asked for ${asked} things, and not all of them are answered.`);
+  }
+  if (length && (letter.length < SHORTEST || letter.length > most) && (asked > 1 || !numbered)) {
+    add('length', `It has ${letter.length} characters. Bring it between ${SHORTEST} and ${most}: ${letter.length > most ? 'cut whole sentences, the weakest first' : 'say more about how you would start'}.`,
+      `It has ${letter.length} characters. Between ${SHORTEST} and ${most} usually works best.`);
   }
   for (const [name, pattern] of BANNED) {
     const m = pattern.exec(said);
@@ -44,6 +48,18 @@ export function problems({ letter, answers, sources, mine, length }: Checked): P
   if (/^\W*(?:I|We)(?:['’]ve| have)? (?:built|shipped|delivered|developed|created|made)\b|^\W*(?:I(?:['’]m| am)|We(?:['’]re| are)|My name is) /i.test(own.replace(/^\s*(?:hi|hello|hey|dear)\b[^\n]*\n+/i, ''))) {
     add('opening', "It opens with the sender. The first sentence has to name the client's problem or risk.", 'It opens with you instead of with their problem.');
   }
+  const body = own.replace(/^\s*(?:hi|hello|hey|dear)\b[^\n]*\n+/i, '').trim(), first = /^[^\n]*?(?:[.!?](?=\s)|\n|$)/.exec(body)?.[0] ?? '';
+  if (length && /\b(?:usually|often|typically|tends? to|most (?:of the )?(?:\w+ ){1,3}(?:fail|break|get|go))\b/i.test(first)) {
+    add('general', `The first sentence is a general saying: "${first.trim()}". It would fit a hundred jobs. Write one that only fits this post, with a detail the client wrote.`, 'The first sentence is general. A detail from their post would be stronger.');
+  }
+  if (length && /\b(?:comes?|goes) (?:first|before)\b|\bbefore (?:any(?:thing|one)?|the first|a single)\b|\bis the first (?:thing|job)\b/i.test(first)) {
+    add('shape', `The first sentence says what comes first, which most letters do: "${first.trim()}". Open in the shape the message asks for.`, 'The first sentence could be sharper.');
+  }
+  const doubt = /\bmy profile\b|\bour profile\b|\b(?:I|we) (?:haven['’]t|have not|don['’]t have|do not have|lack|can['’]t claim)\b|\bwon['’]t (?:describe|claim|pretend)\b/i.exec(own);
+  if (doubt) add('doubt', `It says "${doubt[0]}". Don't apologise or talk about the profile. When the client asked for exactly this, say in half a sentence that it would be new, then what comes closest. When they didn't ask, leave it out and put it in TIP1.`, `It says "${doubt[0]}", which sounds unsure.`);
+  const links = letter.match(/https?:\/\/[^\s,)]+/g) ?? [];
+  if (new Set(links.map((u) => u.replace(/[./]+$/, ''))).size < links.length) add('twice', 'The same link is in it twice. Show each project once, in the place where it helps most.', 'The same link is in it twice.');
+  if (client && length && !new RegExp(`^\\W*(?:hi|hello|hey|dear)\\s+${client}\\b`, 'im').test(letter)) add('name', `Greet the client by name: "Hi ${client},".`, `The client's name is ${client}, and the letter doesn't use it.`);
   if ([...answers, ...letter.split('\n').filter((line) => NUMBERED.test(line)).map((line) => line.replace(/^\s*\d+[.)]\s+/, ''))].some((answer) => /^yes\s*,/i.test(answer.trim()))) {
     add('yes', 'An answer starts with "Yes,". Start with the fact itself.', 'An answer starts with "Yes,".');
   }
