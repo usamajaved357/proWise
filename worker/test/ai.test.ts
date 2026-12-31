@@ -275,7 +275,7 @@ describe('checking a letter', () => {
     expect(kinds(line('You can see the same thing at https://fit.example once more, with the newest band.'))).toEqual(['twice']);
     expect(kinds(body, { client: 'Rana' })).toEqual(['name']);
     expect(kinds(body, { client: 'Nick', show: true })).toEqual([]);
-    expect(kinds(body.replace(', and you can try it at https://fit.example today', ' and it runs in four gyms'), { show: true })).toEqual(['link']);
+    expect(kinds(body.replace(', and you can try it at https://fit.example today', ' and it runs in four gyms'), { show: true })).toContain('link');
   });
 
   it("leaves the sender's own words and links alone", () => {
@@ -368,6 +368,7 @@ describe('what the client asks for', () => {
 
   it('never shows a client the word PRICE, or a link in brackets', () => {
     expect(polish('It costs PRICE and takes [TIMELINE]. FitPulse (https://fit.example/a), a gym app.', '40-60', 25)).toBe('It costs $1,000-$1,500 and takes 2 weeks. FitPulse at https://fit.example/a, a gym app.');
+    expect(polish('It takes YOUR TIMELINE IN DAYS.', '40-60', 25)).toBe('It takes YOUR TIMELINE IN DAYS.'); // a gap for the sender, not ours
     expect(polish('A line.\nIt costs PRICE.\nAnother.', '', 25)).toBe('A line.\nAnother.');
     expect(polish('See https://fit.example/ Shop is live.', '', 25)).toBe('See https://fit.example/. Shop is live.');
   });

@@ -56,7 +56,7 @@ export function problems({ letter, answers, sources, mine, length, asked = 0, cl
   if (length && /\b(?:comes?|goes) (?:first|before)\b|\bbefore (?:any(?:thing|one)?|the first|a single)\b|\bis the first (?:thing|job)\b/i.test(first)) {
     add('shape', `The first sentence says what comes first, which most letters do: "${first.trim()}". Open in the shape the message asks for.`, 'The first sentence could be sharper.');
   }
-  const doubt = /\bmy profile\b|\bour profile\b|\b(?:I|we) (?:haven['’]t|have not|don['’]t have|do not have|lack|can['’]t claim)\b|\bwon['’]t (?:describe|claim|pretend)\b|\b(?:would be|is|are|be) new to (?:me|us)\b/i.exec(own);
+  const doubt = /\bmy profile\b|\bour profile\b|\b(?:I|we) (?:haven['’]t|have not|don['’]t have|do not have|lack|can['’]t claim)\b|\bwon['’]t (?:describe|claim|pretend)\b|\b(?:would be|is|are|be) new to (?:me|us)\b|\b(?:it|which|that) has no (?:public )?link\b|\bno link (?:yet|to share)\b/i.exec(own);
   if (doubt) add('doubt', `It says "${doubt[0]}". Don't apologise or guess what the sender never did. When the client asked for exactly this, say in half a sentence that the portfolio has no such project to link, then what comes closest. When they didn't ask, leave it out and put it in TIP1.`, `It says "${doubt[0]}", which sounds unsure.`);
   const links = letter.match(/https?:\/\/[^\s,)]+/g) ?? [];
   if (new Set(links.map((u) => u.replace(/[./]+$/, ''))).size < links.length) add('twice', 'The same link is in it twice. Show each project once, in the place where it helps most.', 'The same link is in it twice.');

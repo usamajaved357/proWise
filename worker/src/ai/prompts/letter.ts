@@ -29,7 +29,7 @@ ${RULE}
 4. PROOF. Only after the approach. The one project that comes closest, what it has in common with this job, and its link inside the same sentence, like: "FitPulse has the same pairing flow, you can try it at https://fit.example". No heading, no list.
    Closest means it does what this client needs. An app with live order tracking is closer to a live game than another app that only shares the framework.
    Use ONE project. Use two when the message says the client asked for examples: the one that does what they need, and the one built with the tools they need, each with what it has in common with this job, and each with its link when it has one. Never the same project or link twice.
-   A project without a link: only when it is clearly the closest, by name, without a link. Without any project that fits, write no proof line at all.
+   A project without a link: only when it is clearly the closest, by name, without a link and without a word about the missing link. Without any project that fits, write no proof line at all.
 5. PRICE AND TIME. Exactly as the message says, once.
 6. ENDING. Exactly as the message says. Never push for a call.
 7. "Best regards," and on the next line the ${agency ? 'agency name' : 'first name'} given as the sign-off. Nothing after it: no scores, no badges, no location. A badge or score is only for a client who made it a condition, in a few words inside the letter.

@@ -85,7 +85,7 @@ ${job.budgetAmount
 - When it is far below, less than about half: offer $${job.budgetAmount} as a paid first phase with one clear deliverable, and say the rest can follow after it. Set PHASE to yes. Leave the price of the whole job out of the letter: the sender gets it separately.
 - Never say or suggest that the budget covers everything.`
     : 'No budget is given. Say in one sentence what you need to know to name a fixed price. Do not name a number.'}
-DO NOT write a price worked out from hours. DO NOT use {{PRICE}} or {{TIMELINE}}.`;
+DO NOT write a price worked out from hours. DO NOT use {{PRICE}} or {{TIMELINE}}.${wantsTime(asked) ? '\nThey ask how long it takes: say it for exactly what this letter offers, in days or weeks. When they named a target themselves, say whether that work fits in it. Never leave a gap in capitals for it.' : ''}`;
   }
   if (!who.rate) return 'SCOPE LINE: none. There is no rate in the profile, so leave the price out and say so in TIP1. Do not invent a number.';
   if (long && !wantsFixedPrice(asked)) {
@@ -252,7 +252,7 @@ export function quote(hours: string, rate: number, week = 30): { price: string; 
 /** Fill in the numbers and remove what gives AI writing away, without touching links. */
 export function polish(written: string, hours: string, rate: number, week?: number): string {
   const raw = written
-    .replace(/[{[]*\b(PRICE|TIMELINE)\b[}\]]*/g, '{{$1}}') // the AI sometimes drops the brackets around our two placeholders
+    .replace(/(?<![A-Z][ _])[{[]*\b(PRICE|TIMELINE)\b[}\]]*(?![ _][A-Z]{2})/g, '{{$1}}') // the AI sometimes drops the brackets around our two placeholders
     .replace(/\s*\((https?:\/\/[^\s)]+)\)/g, ' at $1') // a link in brackets reads better without them
     .replace(/(https?:\/\/\S*[^\s.,;:!?]) (?=\p{Lu}\p{Ll})/gu, '$1. '); // a new sentence right after a link
   const numbers = quote(hours, rate, week);
