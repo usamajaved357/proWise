@@ -471,6 +471,7 @@ Sam`;
     expect(likeTheirs(draft, own({ mode: 'like', off: ['greeting', 'signoff'] }), 'Rosa')).toMatch(/^Hi Rosa,[\s\S]*Best regards,\nUsama$/);
     const blunt = readOwn({ text: `The cart drops on redirect. ${'Give me access and I fix it. '.repeat(5)}\n\nUsama`, mode: 'like' })!;
     expect(likeTheirs(draft, blunt, 'Rosa')).toMatch(/^I built FitPulse/); // somebody who never greets
+    expect(likeTheirs('Hi there, smooth games come first.\n\nUsama', blunt, '')).toBe('Smooth games come first.\n\nUsama');
     expect(likeTheirs('Hi,\n\nText.\n\nBest,\nX', readOwn({ text: `Hi there! 👋\n\n${'I love this idea! '.repeat(9)}\n\nThanks,\nUsama` , mode: 'like' })!, '')).toBe('Hi there! 👋\n\nText.\n\nThanks,\nUsama');
     expect(signOff(MINE)).toBe('Cheers,\nSam');
     expect(measure(MINE)).toMatchObject({ parts: 7, listed: 2, mark: '-', asks: false, loud: false });
@@ -508,8 +509,18 @@ Sam`;
     const { data } = await letter('own-like-1', { settings: { own: sent({ mode: 'like', traits: [{ key: 'price', text: 'Your rate, near the end' }, { key: 'promise', text: 'An update every Friday' }], off: ['promise'] }) }, job: { ...job, description: 'We need a Bluetooth app. To apply, start your letter with the word "Banana".' } });
     expect(claude.asked).toHaveLength(1); // it opens with "I built" and names a price: that is their way
     expect(claude.asked[0]!.user).toContain("THEY DON'T WANT THESE HABITS ANY MORE, so leave them out: promise (An update every Friday)");
-    expect(claude.asked[0]!.user).toContain('An hourly rate is always $45/hr');
+    expect(claude.asked[0]!.user).toContain('names an hourly rate, so this one does too, in the same place and in the same way: $45/hr');
     expect(data.letter).toMatch(/^Banana\n\nHey there!\n\nI built FitPulse/);
+    expect(data.warnings).toEqual([]);
+  });
+
+  it('names a total only when their letter does', async () => {
+    const { letter } = await person(10), out = (price: string) => `===LETTER===\n${MINE.replace('Nick', 'you').replace(/coffee shops|all six shops/g, 'gym').replace(/Canzey/g, 'FitPulse').replace('canzey.com', 'fit.example').replace('I charge $25/hr', price)}\n===END===\n===ANSWERS===\n===END===\n===META===\nHOURS: 40-60\nTIP1: A tip.\n===END===`, replies = [out('It will be $3,000-$4,500 in all, at $45/hr'), out('I charge $45/hr')];
+    claude.reply = () => replies.shift()!;
+    const { data } = await letter('own-total', { settings: { own: sent({ mode: 'like' }) }, job: { ...job, description: 'We need a Bluetooth fitness app.' } });
+    expect(claude.asked[0]!.user).toContain('No total, no price for the whole job');
+    expect(claude.asked[1]!.user).toContain('only ever names their hourly rate');
+    expect(data.letter).toContain('I charge $45/hr');
     expect(data.warnings).toEqual([]);
   });
 

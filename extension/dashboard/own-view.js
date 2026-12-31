@@ -35,7 +35,7 @@ Snag.ownView = ({ D, S, top, profile, toast, draw }) => {
     if (at < x.text.length) out.push([at, x.text.slice(at)]);
     return out;
   };
-  const editor = (x) => `<div class="ed">${pieces(x).map(([at, words, g]) => (!g ? `<span data-at="${at}">${esc(words)}</span>` : g.fresh ? `<mark class="gap-n">${esc(words)}</mark>` : `<button type="button" class="gap ${g.keep ? 'no' : ''}" ${a('ow.gap', g.at)} title="${g.keep ? 'Stays as you wrote it. Click to change it for every job.' : 'Changes for every job. Click to keep it as it is.'}">${esc(words)}<i>${g.keep ? 'stays' : esc(g.label === 'name of the same project' ? 'project' : g.label)}</i></button>`)).join('')}</div>
+  const editor = (x) => `<div class="ed">${pieces(x).map(([at, words, g]) => (!g ? `<span data-at="${at}">${esc(words)}</span>` : g.fresh ? `<mark class="gap-n">${esc(words)}</mark>` : `<span role="button" tabindex="0" aria-pressed="${!g.keep}" class="gap ${g.keep ? 'no' : ''}" ${a('ow.gap', g.at)} title="${g.keep ? 'Stays as you wrote it. Click to change it for every job.' : 'Changes for every job. Click to keep it as it is.'}">${esc(words)}<i>${g.keep ? 'stays' : esc(g.label === 'name of the same project' ? 'project' : g.label)}</i></span>`)).join('')}</div>
     <div class="ed-h">${O.sel ? `<span class="cut">"${esc(x.text.slice(O.sel.at, O.sel.at + O.sel.len))}"</span><button type="button" class="btn p s" ${a('ow.mark')}>Change it for every job</button><button type="button" class="tl" ${a('ow.unsel')}>Cancel</button>` : '<span>Click a marked part to keep it as it is. Select other words to make them change too.</span>'}</div>`;
   /** Clients see about 160 characters first, and many letters spend those on the sender. */
   const about = (x) => /^(?:I|We|My name|I['’]m|With \d+)\b/.test((blocks(x.text).find((b, i) => i > 0 || !/^(?:hi|hello|hey|dear|good)\b/i.test(b)) ?? '').trim());
@@ -50,8 +50,11 @@ Snag.ownView = ({ D, S, top, profile, toast, draw }) => {
     const e = made(x), fill = (at) => e.fills.find((f) => f.at === at)?.text, lead = x.lead && fill(-1), hello = /^[^\n]*/.exec(x.text)[0].length;
     let out = '', kept = 0, all = 0, led = !lead;
     const add = (words, fresh) => { const n = words.replace(/\s/g, '').length; all += n; if (!fresh) kept += n; out += fresh ? `<mark>${esc(words)}</mark>` : esc(words); };
-    for (const [at, words, g] of pieces({ ...x, gaps: x.gaps })) {
-      if (!led && at >= hello) { add('\n\n'); add(lead, true); led = true; }
+    for (const [at, words, g] of pieces(x)) {
+      if (!led && !g && at + words.length > hello) { // right after the greeting, in a paragraph of its own
+        add(words.slice(0, hello - at)); add('\n\n'); add(lead, true); add(words.slice(hello - at)); led = true;
+        continue;
+      }
       const next = g && !g.keep && !g.fresh ? fill(at) : undefined;
       add(next ?? words, next !== undefined);
     }
@@ -117,6 +120,7 @@ Snag.ownView = ({ D, S, top, profile, toast, draw }) => {
     picked.removeAllRanges(); draw();
   }
   document.addEventListener('mouseup', () => setTimeout(select));
+  document.addEventListener('keydown', (e) => { if (/^(Enter| )$/.test(e.key) && e.target.matches?.('.gap')) { e.preventDefault(); e.target.click(); } });
 
   const actions = {
     way: async (k) => { P().way = k; Object.assign(O, { problem: '', sel: null }); await Snag.save('prefs'); }, pick: async (id) => { P().style = id; Object.assign(O, { problem: '', sel: null, side: 'new' }); await Snag.save('prefs'); },

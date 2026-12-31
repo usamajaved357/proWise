@@ -459,10 +459,15 @@ export async function writeLetter(env: Env, job: JobPost, who: Applicant, style:
   return letter;
 }
 
+const HOURLY = /[$€£]\s?\d[\d.,]*\s*(?:\/|an?\s|per\s)\s*(?:hr|h|hour)\b/gi, onlyRate = (text: string) => text.search(HOURLY) >= 0 && !/[$€£]\s?\d/.test(text.replace(HOURLY, ''));
 /** Money and time in somebody's own letter: they decided where it stands, so only the numbers are ours. */
 function moneyLike(own: Own, job: JobPost, who: Applicant, style: LetterStyle, questions: string[]): string {
   const names = /[$€£]\s?\d|\b(?:rate|per hour|\/ ?hr|budget|price)\b/i.test(own.text) && !own.off.includes('price');
   if (!names) return scopeRule(job, who, { ...style, price: 'rate' }, 'decision', questions);
+  // Somebody who only names an hourly rate never adds what the whole job costs, unless the client asks.
+  if (onlyRate(own.text) && !wantsTotal(asksOf(job)) && !wantsFixedPrice(asksOf(job))) {
+    return `MONEY AND TIME: the sender's letter names an hourly rate, so this one does too, in the same place and in the same way: ${who.rateText || 'left out, because the profile has none'}. No total, no price for the whole job, no number of weeks. DO NOT use {{PRICE}} or {{TIMELINE}}.`;
+  }
   return `MONEY AND TIME: the sender's letter names a price, so this one does too, in the same place and in the same way.
 - An hourly rate is always ${who.rateText || 'left out: the profile has none'}.${job.fixed && job.budgetAmount ? `\n- The client offers $${job.budgetAmount} for the whole job. Never promise more than that pays for.` : ''}
 - A price for the whole job is only written as {{PRICE}}, the time for the whole job only as {{TIMELINE}}. For a first small step use no number, like "this week". The server works both out from HOURS in META, like "40-60". Never calculate them yourself.`;
@@ -490,7 +495,8 @@ async function writeOwn(env: Env, job: JobPost, who: Applicant, style: LetterSty
   const top = (letter: string) => (first && !new RegExp(`^\\W*${first}\\b`, 'i').test(letter) ? `${first[0]!.toUpperCase()}${first.slice(1)}\n\n${letter}` : letter);
   const links = projectsFor(job, who).filter((p) => p.url).map((p) => ({ name: p.name.split(/\s+\|\s+/)[0]!, url: p.url }));
   const wrong = (letter: string): Problem[] => { const x = mixedUp(letter, links); return x ? [{ kind: 'mixed', fix: `${x}. The name and the link have to be the same project.`, tell: `${x}. Put that right before you send it.` }] : []; };
-  const check = (draft: Draft) => [...wrong(draft.letter), ...problems({ ...draft, sources: [...sources, who.signOff], mine: own.text, length: true, post: job.description, client: job.clientName }).filter((p) => TRUTH.has(p.kind)), ...unlike(own, draft.letter, leftovers(own, draft.letter, job, known), asked)];
+  const total = (letter: string): Problem[] => (onlyRate(own.text) && !own.off.includes('price') && !wantsTotal(asksOf(job)) && !wantsFixedPrice(asksOf(job)) && /[$€£]\s?\d/.test(letter.replace(HOURLY, '')) ? [{ kind: 'total', fix: 'It names a price for the whole job. The sender only ever names their hourly rate: take the total out.', tell: 'It names a total price, and your own letter only has your rate.' }] : []);
+  const check = (draft: Draft) => [...wrong(draft.letter), ...total(draft.letter), ...problems({ ...draft, sources: [...sources, who.signOff], mine: own.text, length: true, post: job.description, client: job.clientName }).filter((p) => TRUTH.has(p.kind)), ...unlike(own, draft.letter, leftovers(own, draft.letter, job, known), asked)];
   let letter: Letter, made: ReturnType<typeof filled> | undefined;
   if (keep) {
     const wordsIn = (reply: string) => new Map([...part(reply, 'FILLS').matchAll(/^\[(\d+)\][ \t]*(.*)$/gm)].map((m) => [Number(m[1]), m[2]!] as [number, string]));
