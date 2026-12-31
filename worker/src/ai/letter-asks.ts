@@ -51,3 +51,10 @@ export function signature(post: string): string {
   if (name && !/^(?:team|studios?|llc|ltd|inc|agency|group|labs?|media|digital|solutions|company|software)$/i.test(name[2] ?? '') && (/^[-–~]/.test(end) || /^(?:many |kind |best |warm )?(?:thanks?(?: you)?|regards|best|cheers|sincerely)\b[^\n]{0,25}$/i.test(before))) return name[1]!;
   return /\b(?:[Mm]y name is|[Mm]y name['’]s|I['’]m|I am|[Tt]his is)\s+(\p{Lu}\p{Ll}{1,19})(?=\s*(?:[,.!]|\band\b|\n))/u.exec(post)?.[1] ?? '';
 }
+
+const wordsOf = (s: string) => new Set(s.toLowerCase().match(/[a-z]{4,}/g) ?? []);
+/** Leaves out what one of Upwork's own question fields asks as well: that is answered there, once. */
+export const without = (asked: string[], questions: string[]) => asked.filter((x) => {
+  const words = [...wordsOf(x)];
+  return !questions.some((q) => { const there = wordsOf(q); return words.length > 0 && words.filter((w) => there.has(w)).length >= Math.max(2, words.length * 0.6); });
+});

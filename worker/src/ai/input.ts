@@ -19,6 +19,7 @@ export interface JobPost {
   title: string; description: string; skills: string; budget: string; timeline: string; location: string;
   clientName: string; reviews: string; hourly: boolean; fixed: boolean; budgetAmount: number | null;
   stats: Raw;
+  /** What the post asks an applicant to say or show, without what the form asks too. */ asked?: string[];
 }
 
 export function readJob(value: unknown): JobPost | null {

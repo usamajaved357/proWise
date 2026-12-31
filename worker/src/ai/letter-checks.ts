@@ -18,9 +18,9 @@ export const hasNumberedAnswers = (letter: string) => letter.split('\n').some((l
 
 /** One thing that is wrong: a name for it, what the AI should do about it, and what the person should know. */
 export interface Problem { kind: string; fix: string; tell: string }
-export interface Checked { letter: string; answers: string[]; /** The job and the profile: capitals that stand there are names, not gaps. */ sources: string[]; /** What the sender asked the letter to say, in their own words. */ mine: string; /** False for a change: somebody who asks for a shorter letter gets one. */ length: boolean; /** How many things the client asked for in the post. */ asked?: number; /** The client's first name, when it is known. */ client?: string }
+export interface Checked { letter: string; answers: string[]; /** The job and the profile: capitals that stand there are names, not gaps. */ sources: string[]; /** What the sender asked the letter to say, in their own words. */ mine: string; /** False for a change: somebody who asks for a shorter letter gets one. */ length: boolean; /** How many things the client asked for in the post. */ asked?: number; /** The client's first name, when it is known. */ client?: string; /** The client wants to see work, and there is work with a link to show. */ show?: boolean }
 
-export function problems({ letter, answers, sources, mine, length, asked = 0, client = '' }: Checked): Problem[] {
+export function problems({ letter, answers, sources, mine, length, asked = 0, client = '', show = false }: Checked): Problem[] {
   const found: Problem[] = [], add = (kind: string, fix: string, tell: string) => found.push({ kind, fix, tell });
   const known = sources.join('\n'), bare = letter.replace(/https?:\/\/\S+/g, ''), own = bare.replace(/["“][^"”]*["”]/g, ''), said = [own, ...answers].join('\n');
 
@@ -36,7 +36,7 @@ export function problems({ letter, answers, sources, mine, length, asked = 0, cl
     const m = pattern.exec(said);
     if (m && !mine.toLowerCase().includes(m[0].toLowerCase())) add(`banned:${name}`, `It says "${m[0]}". Say it in plain words.`, `It says "${m[0]}", which clients often read as AI writing.`);
   }
-  if (/[()]/.test(bare)) add('brackets', 'It has brackets. Rewrite that part without them.', 'It has brackets in it.');
+  if (/[()]/.test(bare)) add('brackets', 'It has brackets. Rewrite that part without them. {{PRICE}} and {{TIMELINE}} are no brackets: keep those exactly.', 'It has brackets in it.');
   if (/\bquick call\b/i.test(said)) add('call', 'It says "quick call". Take that out and end the way the message says.', 'It still asks for a "quick call".');
   if (/\*\*/.test(letter)) add('bold', 'It has ** in it. Write plain text only.', 'It had bold marks, which were taken out.');
   if (letter.split(/\n\s*\n/).some((block) => (NUMBERED.test(block) ? block.split('\n').some((line) => line.length > LINE * 3) : block.split('\n').reduce((lines, line) => lines + Math.ceil(line.length / LINE), 0) > 3))) {
@@ -44,6 +44,7 @@ export function problems({ letter, answers, sources, mine, length, asked = 0, cl
   }
   // YOUR START DATE and the like. Words in capitals that stand in the job or the profile are fine.
   const holes = [...new Set([...said.matchAll(/\b(?:YOUR|ADD|INSERT)(?:[ _][A-Z]{2,})+\b|\b[A-Z]{4,}(?:[ _][A-Z]{4,})+\b/g)].map((m) => m[0]).filter((words) => !known.includes(words)))].join(' and ');
+  if (/\{\{|\b(?:PRICE|TIMELINE)\b/.test(said)) add('hole', 'A price or a time is missing. Write {{PRICE}} and {{TIMELINE}} exactly like that, and HOURS in META.', 'A price or a time is missing in it. Fill it in before you send it.');
   if (holes) add('placeholder', `Still in it: ${holes}. Rewrite so the fact isn't needed. Keep it only when the client directly asked for that fact.`, `Fill in ${holes} before you send it.`);
   if (/^\W*(?:I|We)(?:['’]ve| have)? (?:built|shipped|delivered|developed|created|made)\b|^\W*(?:I(?:['’]m| am)|We(?:['’]re| are)|My name is) /i.test(own.replace(/^\s*(?:hi|hello|hey|dear)\b[^\n]*\n+/i, ''))) {
     add('opening', "It opens with the sender. The first sentence has to name the client's problem or risk.", 'It opens with you instead of with their problem.');
@@ -55,10 +56,11 @@ export function problems({ letter, answers, sources, mine, length, asked = 0, cl
   if (length && /\b(?:comes?|goes) (?:first|before)\b|\bbefore (?:any(?:thing|one)?|the first|a single)\b|\bis the first (?:thing|job)\b/i.test(first)) {
     add('shape', `The first sentence says what comes first, which most letters do: "${first.trim()}". Open in the shape the message asks for.`, 'The first sentence could be sharper.');
   }
-  const doubt = /\bmy profile\b|\bour profile\b|\b(?:I|we) (?:haven['’]t|have not|don['’]t have|do not have|lack|can['’]t claim)\b|\bwon['’]t (?:describe|claim|pretend)\b/i.exec(own);
-  if (doubt) add('doubt', `It says "${doubt[0]}". Don't apologise or talk about the profile. When the client asked for exactly this, say in half a sentence that it would be new, then what comes closest. When they didn't ask, leave it out and put it in TIP1.`, `It says "${doubt[0]}", which sounds unsure.`);
+  const doubt = /\bmy profile\b|\bour profile\b|\b(?:I|we) (?:haven['’]t|have not|don['’]t have|do not have|lack|can['’]t claim)\b|\bwon['’]t (?:describe|claim|pretend)\b|\b(?:would be|is|are|be) new to (?:me|us)\b/i.exec(own);
+  if (doubt) add('doubt', `It says "${doubt[0]}". Don't apologise or guess what the sender never did. When the client asked for exactly this, say in half a sentence that the portfolio has no such project to link, then what comes closest. When they didn't ask, leave it out and put it in TIP1.`, `It says "${doubt[0]}", which sounds unsure.`);
   const links = letter.match(/https?:\/\/[^\s,)]+/g) ?? [];
   if (new Set(links.map((u) => u.replace(/[./]+$/, ''))).size < links.length) add('twice', 'The same link is in it twice. Show each project once, in the place where it helps most.', 'The same link is in it twice.');
+  if (show && length && !links.length) add('link', 'The client asks to see work, and no project in the letter has its link. Put the link of the closest project right after its name.', 'The client asked for examples, and the letter has no link.');
   if (client && length && !new RegExp(`^\\W*(?:hi|hello|hey|dear)\\s+${client}\\b`, 'im').test(letter)) add('name', `Greet the client by name: "Hi ${client},".`, `The client's name is ${client}, and the letter doesn't use it.`);
   if ([...answers, ...letter.split('\n').filter((line) => NUMBERED.test(line)).map((line) => line.replace(/^\s*\d+[.)]\s+/, ''))].some((answer) => /^yes\s*,/i.test(answer.trim()))) {
     add('yes', 'An answer starts with "Yes,". Start with the fact itself.', 'An answer starts with "Yes,".');

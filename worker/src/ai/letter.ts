@@ -2,7 +2,7 @@
 import type { Env } from '../env';
 import { AiFailed, askForText } from './claude';
 import { mentions, type Applicant, type JobPost } from './input';
-import { requests, signature, wantsBadge, wantsFixedPrice, wantsTime, wantsTotal, wantsWork } from './letter-asks';
+import { requests, signature, wantsBadge, wantsFixedPrice, wantsTime, wantsTotal, wantsWork, without } from './letter-asks';
 import { problems, type Problem } from './letter-checks';
 import { LETTER_AGENCY, LETTER_FREELANCER } from './prompts/letter';
 
@@ -26,7 +26,7 @@ export interface Letter { letter: string; answers: string[]; tips: string[]; cli
 
 /** One shape for each letter. Left to itself the AI opens every letter the same way, and two people using Snag on one job would sound alike. */
 const OPENINGS = [
-  'a scene: a moment one of their users, customers or staff will live through, with a detail from the post.',
+  'a consequence: what one named part of this job means for their users or their business when it is done well, using only what the post says.',
   'a question whose answer changes how you would build this, then in a few words why it matters. End the letter with a different question.',
   'a choice with a reason: what you would pick or do for one named part of this job, and because of which detail in the post.',
   'a detail read closely: one thing the client wrote that others will skip over, and what it means for the work.'
@@ -61,7 +61,8 @@ const fieldAdvice = (who: Applicant) => FIELDS.find(([field]) => who.categories.
 // ── Things to notice in the job ──────────────────────────────────────────
 /** "Start your proposal with the word banana": a check that a person read the job. */
 const KEYWORD = /(?:include|use|say|type|write|add|put|mention|start|begin)\b[^.\n]{0,40}?(?:\b(?:word|phrase|code)\s+["'“‘]?|["“])([a-z][a-z0-9-]{2,19})\b/i;
-const examples = (job: JobPost) => wantsWork(requests(job.description), `${job.title}\n${job.description}`);
+const asksOf = (job: JobPost) => job.asked ?? requests(job.description);
+const examples = (job: JobPost) => wantsWork(asksOf(job), `${job.title}\n${job.description}`);
 const ONGOING = /more than 6 months|ongoing|long.?term|full.?time|part.?time|permanent|recurring|retainer/i;
 const DESIGN = /\bfigma\s+(design|file|prototype)\b|\bui.?ux\s+design\b|\bweb\s+design\b|\bgraphic\s+design\b|\bwireframe\b|\bhigh.?fidelity\b|\bux\s+research\b|\bdesign\s+system\b/i;
 const everything = (job: JobPost) => `${job.title} ${job.description} ${job.skills}`;
@@ -70,7 +71,7 @@ const everything = (job: JobPost) => `${job.title} ${job.description} ${job.skil
 function scopeRule(job: JobPost, who: Applicant, style: LetterStyle): string {
   if (style.price === 'none') return 'SCOPE LINE: none. The sender chose to leave the price out. Do not mention a price, a rate, a budget or a timeline. DO NOT use {{PRICE}} or {{TIMELINE}}.';
   if (style.price === 'other' && style.priceText) return `SCOPE LINE: the sender set the price. Say exactly "${style.priceText}" and what it covers. DO NOT calculate another price. DO NOT use {{PRICE}} or {{TIMELINE}}.`;
-  const asked = requests(job.description), long = ONGOING.test(`${everything(job)} ${job.budget} ${job.timeline}`);
+  const asked = asksOf(job), long = ONGOING.test(`${everything(job)} ${job.budget} ${job.timeline}`);
   if (job.fixed && job.budgetAmount && job.budgetAmount < Math.max(20, who.rate * 2)) { // under two hours of work
     return `SCOPE LINE — THE BUDGET IS A PLACEHOLDER: the post says $${job.budgetAmount}, which pays for less than two hours of work${who.rate ? ` at ${who.rateText}` : ''}. Clients often fill in a small number when they don't know the price yet.
 - Say in one friendly sentence that you take the $${job.budgetAmount} as a placeholder and name a price once the scope is clear.
@@ -119,7 +120,7 @@ function projectsFor(job: JobPost, who: Applicant) {
 const system = (who: Applicant) => (who.agency ? LETTER_AGENCY : LETTER_FREELANCER);
 
 function describe(job: JobPost, who: Applicant): string {
-  const asked = requests(job.description);
+  const asked = asksOf(job);
   const keyword = KEYWORD.exec(job.description)?.[1];
   const matching = who.skills.filter((s) => mentions(everything(job), s));
   const projects = projectsFor(job, who);
@@ -174,7 +175,7 @@ function forNew(job: JobPost, who: Applicant, style: LetterStyle, questions: str
     questions.length > 0 && section('SCREENING QUESTIONS', 'Answer each one in ===ANSWERS===, numbered to match. 2-3 sentences each.', questions.map((q, i) => `[${i + 1}] ${q}`).join('\n')),
     section('THIS LETTER',
       !projectsFor(job, who).some((p) => p.url) && '- No project has a link, so leave the proof line out.',
-      `- OPENING SHAPE FOR THIS LETTER: ${opening(job, who)} Only use features, people and problems the post really mentions. Don't write that something "comes first" or has to be done "before anything else".`,
+      `- OPENING SHAPE FOR THIS LETTER: ${opening(job, who)} Only use features, tools, people, numbers and problems the post really mentions, never ones you'd expect in such a job. Don't write that something "comes first" or has to be done "before anything else".`,
       `- ${fieldAdvice(who)}`,
       style.free
         ? '- ENDING: ask in one short sentence when they are free in the coming days, so a call can be planned. No question about the project.'
@@ -187,7 +188,7 @@ function forNew(job: JobPost, who: Applicant, style: LetterStyle, questions: str
       style.note && `- The sender wrote this line themselves and it is true. It has to be in the letter, in these words or very close: "${style.note}"`,
       '- TIP1 has at most 35 words.',
       `\n${scopeRule(job, who, style)}`,
-      `\n${askLines([], requests(job.description).length)}`,
+      `\n${askLines([], asksOf(job).length)}`,
       '\nWrite the letter now.')
   ].filter(Boolean).join('\n\n');
 }
@@ -249,7 +250,11 @@ export function quote(hours: string, rate: number, week = 30): { price: string; 
 }
 
 /** Fill in the numbers and remove what gives AI writing away, without touching links. */
-export function polish(raw: string, hours: string, rate: number, week?: number): string {
+export function polish(written: string, hours: string, rate: number, week?: number): string {
+  const raw = written
+    .replace(/[{[]*\b(PRICE|TIMELINE)\b[}\]]*/g, '{{$1}}') // the AI sometimes drops the brackets around our two placeholders
+    .replace(/\s*\((https?:\/\/[^\s)]+)\)/g, ' at $1') // a link in brackets reads better without them
+    .replace(/(https?:\/\/\S*[^\s.,;:!?]) (?=\p{Lu}\p{Ll})/gu, '$1. '); // a new sentence right after a link
   const numbers = quote(hours, rate, week);
   let letter = raw
     .replace(/\{\{PRICE\}\}/g, () => numbers?.price ?? '')
@@ -386,11 +391,11 @@ Rules:
 const ADD_LINKS = 'Add live links to your portfolio items. Snag AI picks the 1 that fits each job best and says what it has in common, which makes every letter stronger.';
 
 export async function writeLetter(env: Env, job: JobPost, who: Applicant, style: LetterStyle, questions: string[], signal?: AbortSignal): Promise<Letter> {
-  const named = { ...job, clientName: await clientName(env, job, signal) }, user = forNew(named, who, style, questions), sources = quotable(named, who, style, ...questions);
+  const named = { ...job, clientName: await clientName(env, job, signal), asked: without(requests(job.description), questions) }, user = forNew(named, who, style, questions), sources = quotable(named, who, style, ...questions);
   const letter = await checked(
     (more) => askForText({ env, job: 'letter', signal, cache: true, maxTokens: 12_000, system: system(who), user: more ? `${user}\n\n${more}` : user }),
     (reply) => read(reply, named, who, questions.length, sources, style.week),
-    (draft) => problems({ ...draft, sources: [...sources, who.signOff], mine: `${style.note} ${style.priceText}`, length: true, asked: requests(job.description).length, client: named.clientName }), signal);
+    (draft) => problems({ ...draft, sources: [...sources, who.signOff], mine: `${style.note} ${style.priceText}`, length: true, asked: named.asked.length, client: named.clientName, show: examples(job) && who.projects.some((p) => p.url) }), signal);
   if (!who.projects.some((p) => p.url)) letter.tips[1] = ADD_LINKS;
   const closed = who.projects.find((p) => p.inside && letter.letter.includes(p.name.split(/\s+\|\s+/)[0]!));
   if (closed) letter.tips[0] = `${closed.name.split(/\s+\|\s+/)[0]} links to an admin page on your profile, so the letter has no link for it. Add its store or website link. ${letter.tips[0] ?? ''}`.trim();
