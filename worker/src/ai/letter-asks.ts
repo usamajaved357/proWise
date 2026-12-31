@@ -32,7 +32,8 @@ export function requests(post: string): string[] {
   }
   // Questions to the person who applies can stand anywhere in the post.
   for (const m of post.matchAll(/[^.!?\n]*\byour?\b[^.!?\n]*\?/gi)) add(m.index, m.index + m[0].length, m[0]);
-  return found.sort((a, b) => a.at - b.at).map((x) => x.text).slice(0, 10);
+  // The first word and Upwork's own question fields are looked after elsewhere.
+  return found.sort((a, b) => a.at - b.at).map((x) => x.text).filter((x) => !/\b(?:start|begin)\b.*\bword\b|\banswer (?:all )?(?:the|these|our) (?:screening )?questions\b/i.test(x)).slice(0, 10);
 }
 
 /** The client wants to see work: the one case where a second project helps. */
@@ -58,3 +59,45 @@ export const without = (asked: string[], questions: string[]) => asked.filter((x
   const words = [...wordsOf(x)];
   return !questions.some((q) => { const there = wordsOf(q); return words.length > 0 && words.filter((w) => there.has(w)).length >= Math.max(2, words.length * 0.6); });
 });
+
+// ── The price ────────────────────────────────────────────────────────────
+const MONEY = /\b(?:rates?|pric(?:e|es|ing)|costs?|quotes?|budget|bid|fees?|how much|salary|compensation)\b/i;
+/** The client wants to hear a price. Without that, a letter says nothing about money: Upwork's own form shows the rate already. */
+export const wantsPrice = (asked: string[], post = '') => asked.some((x) => MONEY.test(x) && !/\b(?:hire|success|conversion|frame|refresh|error) rates?\b/i.test(x))
+  || /\byour\s+(?:\w+\s+){0,2}(?:rate|price|pricing|quote|bid|cost)\b/i.test(post)
+  || /\b(?:share|send|include|state|mention|provide|quote|tell us|give us)\b[^.\n]{0,50}\b(?:hourly rate|rates?|price|pricing|quote|cost estimate|estimated cost)\b/i.test(post);
+
+// ── What the client made a condition ─────────────────────────────────────
+export interface Condition { kind: 'full' | 'long' | 'hours' | 'solo' | 'now'; say: string }
+/** The big things that decide who gets the job, whatever the skills are. */
+export function conditions(post: string, agency = false): Condition[] {
+  const found: Condition[] = [], add = (kind: Condition['kind'], say: string) => found.push({ kind, say });
+  if (/\bfull[- ]time\b|\b40\+?\s*(?:hours|hrs)\s*(?:a|per|\/)\s*week\b/i.test(post) && !/\bpart[- ]time (?:or|and|\/) full[- ]time\b|\bfull[- ]time (?:or|and|\/) part[- ]time\b|\bnot (?:a )?full[- ]time\b/i.test(post)) add('full', 'full time');
+  if (/\blong[- ]term\b|\bfor years\b|\bpermanent\b/i.test(post)) add('long', 'somebody who stays for the long run');
+  const hours = /[^.\n]*\b(?:time ?zone|overlap|working hours|business hours)\b[^.\n]*/i.exec(post)?.[0].trim();
+  if (hours) add('hours', `their hours: "${hours.slice(0, 160)}"`);
+  if (!agency && /\bno agenc(?:y|ies)\b|\bnot agenc(?:y|ies)\b|\bindividual freelancers? only\b|\bnothing outsourced\b/i.test(post)) add('solo', 'one person who does the work alone, no agency');
+  if (/\b(?:start|available|begin) (?:immediately|asap|right away|this week)\b/i.test(post)) add('now', 'an early start');
+  return found;
+}
+
+// ── Skills the profile doesn't show ──────────────────────────────────────
+/** Tools with a name of their own, and what else counts as showing them. */
+const TOOLS: [string, RegExp][] = ([
+  ['Python'], ['Django'], ['FastAPI'], ['Flask'], ['PHP'], ['Laravel'], ['WordPress'], ['Shopify'], ['Ruby', 'ruby(?: on rails)?'], ['Java(?!Script)'], ['Kotlin'], ['Swift', 'swift(?:ui)?'], ['Go(?:lang)', 'golang'], ['Rust'], ['C#', 'c#|\\.net'], ['C\\+\\+'], ['\\.NET', '\\.net|c#'],
+  ['TypeScript'], ['JavaScript', 'javascript|typescript|react|node'], ['Node(?:\\.js|JS)?', 'node(?:\\.?js)?|express(?:js)?'], ['React Native'], ['React(?:\\.js|JS)?(?! Native)', 'react(?:\\.js|js)?|next\\.js'], ['Next\\.?js'], ['Vue(?:\\.js)?'], ['Angular'], ['Svelte'], ['Flutter'],
+  ['PostgreSQL|Postgres', 'postgres(?:ql)?|supabase'], ['MySQL'], ['MongoDB'], ['Redis'], ['Supabase'], ['Firebase'], ['GraphQL'], ['AWS'], ['Azure'], ['GCP|Google Cloud'], ['Docker'], ['Kubernetes'], ['Terraform'],
+  ['LiveKit'], ['WebRTC'], ['Agora'], ['OpenCV'], ['TensorFlow'], ['PyTorch'], ['LangChain'], ['n8n'], ['Zapier'], ['Salesforce'], ['HubSpot'], ['Webflow'], ['Figma'], ['Unity'], ['Solidity'], ['Median'], ['Base44']
+] as [string, string?][]).map(([name, shows]) => [name, new RegExp(`(?<![\\w.+#])(?:${shows ?? name})(?![\\w+#])`, 'i')]);
+const SOFT = /\b(?:plus|bonus|nice to have|helps?|helpful|preferred|ideally|optional|not required|isn['’]t required|good to have|advantage)\b/i;
+/** Tools the post asks for that the profile never names. Not the optional ones, and not when one of a choice is there. */
+export function missingTools(job: { title: string; description: string; skills: string }, profile: string): string[] {
+  const missing = new Set<string>(), lines = job.description.split(/\n|(?<=[.!?])\s+/), optional = lines.filter((line) => SOFT.test(line)).join('\n').toLowerCase();
+  for (const line of [job.title, ...lines, ...job.skills.split(',')]) {
+    if (SOFT.test(line)) continue;
+    const here = TOOLS.map(([name, shows]) => ({ at: new RegExp(`(?<![\\w.+#])(?:${name})(?![\\w+#])`).exec(line), shows })).filter((x) => x.at).sort((x, y) => x.at!.index - y.at!.index), gone = here.filter((x) => !x.shows.test(profile));
+    if (gone.length < here.length && /\bor\b|\//i.test(line)) continue;
+    for (const x of gone) if (!optional.includes(x.at![0].toLowerCase())) missing.add(x.at![0]);
+  }
+  return [...missing].slice(0, 4);
+}

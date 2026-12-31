@@ -313,7 +313,7 @@
     if (!p) return page('Your letters,', 'your way.', 'Set it once, and every letter starts from it.', needProfile());
     const parts = Snag.sampleLetter(p, l), count = Snag.letterLength(parts.map((x) => x[2])), ready = Snag.linked(p), always = ready.filter((x) => x.use === 'Always').length, rate = p.facts.rate && Snag.rateOf(p.raw);
     const row = (name, middle, end = '') => `<div class="fr lr"><b>${name}</b>${middle}${end}</div>`;
-    const price = { rate: rate ? `$${rate}/hr from your profile` : `<button type="button" class="tl" ${a('go', 'profile')}>Switched off in Profile</button>`, other: '', none: 'No price in the letter' }[l.price];
+    const price = { rate: rate ? `$${rate}/hr, only when the client asks` : `<button type="button" class="tl" ${a('go', 'profile')}>Switched off in Profile</button>`, other: '', none: 'No price in the letter' }[l.price];
     /** A part of the example. One that just changed lights up for a moment, so it is clear what a choice does. */
     const part = ([k, name, text]) => {
       const was = S.seen[k], now = was?.[0] === text ? was : [text, !!was], [first, ...rest] = text.split('\n'), marked = (t) => esc(t).replace(/\[(.+?)\]/g, '<mark>$1</mark>');
@@ -329,7 +329,7 @@
     };
     return page('Your letters,', 'your way.', 'Every letter starts from these choices. You can still change them for a single job.', `<div class="lw"><div class="lw-c">
         <section class="card bx">${top('gear', 'How it reads', '')}${row('Tone', seg('tone', K.TONES, l.tone, 'Tone'))}
-          ${row('Price', `<div class="lr-p">${seg('price', [['rate', 'My rate'], ['other', 'My own words'], ['none', 'Leave out']], l.price, 'Price')}${l.price === 'other' ? `<input class="inp" data-i="letter.priceText" value="${esc(l.priceText)}" maxlength="120" placeholder="For example $2,400 fixed" aria-label="Your price">` : `<span>${price}</span>`}</div>`)}
+          ${row('Price', `<div class="lr-p">${seg('price', [['rate', 'If they ask'], ['other', 'My own words'], ['none', 'Never']], l.price, 'Price')}${l.price === 'other' ? `<input class="inp" data-i="letter.priceText" value="${esc(l.priceText)}" maxlength="120" placeholder="For example $2,400 fixed" aria-label="Your price">` : `<span>${price}</span>`}</div>`)}
           ${row('My week', K.track('letter.week', 'Hours you work in a week', 5, 60, 5, l.week), `<span class="lr-v"><b>${l.week}</b> hours<small>Used for timelines</small></span>`)}</section>
         <section class="card bx">${top('chat', 'How it ends', '')}${row('Last line', K.ending(l))}${row('Weekly updates', '<p>Only if you will really send them</p>', sw('part', l.weekly, 'Weekly updates', 'weekly'))}
           ${row('Your own line', `<input class="inp" data-i="letter.always" value="${esc(l.always)}" maxlength="140" placeholder="For example: I work in your time zone" aria-label="Your own line, for every letter">`)}</section>

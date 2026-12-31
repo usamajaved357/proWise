@@ -73,7 +73,7 @@
       <div class="sec"><div class="sh"><h2>Your letter</h2><button type="button" class="tl" ${a('dash', 'letters')}>Change</button></div><ul>
         ${fact('work', 'pri', 'Proof', usable.length ? (names ? `Always shows ${esc(names)}` : `The closest of your ${usable.length} project${usable.length > 1 ? 's' : ''}`) : 'Add a project with a link to make it stronger', usable.length ? 'Picked for you' : 'None yet')}
         ${fact('chat', 'pri', 'Tone', l.free ? "Ends by asking when they're free" : 'Ends with a question', esc(l.tone))}
-        ${fact('dollar', 'pri', 'Price', l.price === 'rate' ? 'From your profile' : l.price === 'other' ? 'In your own words' : 'The letter says nothing about it', esc(l.price === 'rate' ? (rate ? `$${rate}/hr` : 'Not set') : l.price === 'other' ? l.priceText || 'Not set' : 'Left out'))}
+        ${fact('dollar', 'pri', 'Price', l.price === 'rate' ? 'Only if they ask for it' : l.price === 'other' ? 'In your own words' : 'The letter says nothing about it', esc(l.price === 'rate' ? (rate ? `$${rate}/hr` : 'Not set') : l.price === 'other' ? l.priceText || 'Not set' : 'Left out'))}
         ${l.weekly || l.always.trim() ? fact('plus', 'pri', 'Also says', esc([l.weekly ? 'Weekly updates' : '', l.always.trim()].filter(Boolean).join('. ')), '') : ''}</ul></div></div>
       <div class="pf">${go(a('write'), 'Write cover letter · 1 credit', 'pen')}${letters() && S.kind === 'apply' ? go(a('back'), 'Back', '', 'g') : ''}</div>`;
   }
@@ -82,9 +82,9 @@
   const priced = (s) => /\$\d/.test(s.normalize('NFKC'));
   function letterStep() {
     const v = now(), l = letters(), plainText = v.letter.normalize('NFKC'), asks = v.asks ?? [];
-    const notes = [...(v.warn?.length ? [['Look at this first', v.warn]] : []), ...(v.tip ? [['Before you send', [v.tip]]] : [])], count = v.answers?.length ?? 0;
+    const notes = [...(v.warn?.length ? [['Look at this first', v.warn]] : []), ...(v.notes?.length || v.tip ? [['Before you send', [...(v.notes ?? []), v.tip].filter(Boolean)]] : [])], count = v.answers?.length ?? 0;
     return `<div class="pb">${say(dial('check', 100), v.own ? 'Your own text is back' : 'Your letter is in the form', `${plainText.trim().length} characters${count ? ` and ${count} answer${count > 1 ? 's' : ''}` : ''}. Read it, then submit it yourself.`)}
-      ${notes.length ? `<div class="sec">${notes.map(([title, all]) => `<div class="note">${mark('warn')}<div><b>${title}</b>${all.map((x) => `<br>${esc(x)}`).join('')}</div></div>`).join('')}</div>` : ''}
+      ${notes.length ? `<div class="sec">${notes.map(([title, all]) => `<div class="note">${mark('warn')}<div><b>${title}</b>${all.map((x) => `<span style="display:block;margin-top:5px">${esc(x)}</span>`).join('')}</div></div>`).join('')}</div>` : ''}
       <div class="sec">${head('What the client sees first')}<div class="quote">${esc(plainText.replace(/\s+/g, ' ').slice(0, 160))}<span class="mut">...</span></div></div>
       ${asks.length ? `<div class="sec">${head('What they asked for', `<em>${asks.filter((x) => x.covered).length} of ${asks.length} covered</em>`)}<ul class="why">${asks.map((x) => `<li>${ic(x.covered ? 'ok' : 'warn')}<span class="grow">${esc(x.text[0].toUpperCase() + x.text.slice(1))}</span>${x.covered ? '' : `<button type="button" class="tl" ${a('cover', x.text)}>${icon('plus')}Add</button>`}</li>`).join('')}</ul></div>` : ''}
       <div class="sec">${head('Change it', `<em>${v.own || l.changes ? '1 credit each' : 'First one is free'}</em>`)}<div class="pills">${CHANGES.map(([k, n, i]) => `<button type="button" class="pill ${S.busy === k ? 'on' : ''}" ${a('refine', k)} ${S.busy ? 'disabled' : ''}>${icon(i)}${S.busy === k ? 'Changing...' : n || (priced(v.letter) ? 'Drop the price' : 'Add my rate')}</button>`).join('')}</div></div>
@@ -229,7 +229,7 @@
     const typed = Snag.form.letter().trim(), before = letters()?.vers[0]?.own ? [letters().vers[0]] : typed && !letters() ? [{ own: true, letter: typed, answers: [], asks: [] }] : [], id = crypto.randomUUID();
     const answer = await long('letter', 4500, () => Snag.api('/ai/letter', { id, job: Snag.jobForServer(job), who: Snag.who(p, { facts: true }), settings: settings(p), categories: p.fields, questions: Snag.form.questions(), earlier: Snag.lastLetters(job.id) }));
     if (!good(answer, 'write')) return;
-    const vers = [...before, { shape: answer.shape, letter: answer.letter, answers: answer.answers.filter(Boolean).length ? answer.answers : [], asks: answer.asks, tip: tipOf(answer), warn: answer.warnings }];
+    const vers = [...before, { shape: answer.shape, letter: answer.letter, answers: answer.answers.filter(Boolean).length ? answer.answers : [], asks: answer.asks, tip: tipOf(answer), notes: answer.notes ?? [], warn: answer.warnings }];
     D.work[job.id] = { ...D.work[job.id], letters: { id, vers, v: vers.length - 1, changes: 0, at: Date.now() } };
     Snag.form.fill(answer.letter, answer.answers);
     S.step = 'letter';

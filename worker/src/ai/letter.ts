@@ -2,7 +2,7 @@
 import type { Env } from '../env';
 import { AiFailed, askForText } from './claude';
 import { mentions, type Applicant, type JobPost } from './input';
-import { requests, signature, wantsBadge, wantsFixedPrice, wantsTime, wantsTotal, wantsWork, without } from './letter-asks';
+import { conditions, missingTools, requests, signature, wantsBadge, wantsFixedPrice, wantsPrice, wantsTime, wantsTotal, wantsWork, without } from './letter-asks';
 import { mend, noYes, problems, type Problem } from './letter-checks';
 import { isShort, lookBack, rateHow, shapeFor, shapeLines, type Earlier } from './letter-shape';
 import { LETTER_AGENCY, LETTER_FREELANCER } from './prompts/letter';
@@ -25,7 +25,7 @@ export interface LetterStyle {
 }
 /** Something the client asked for, and whether the letter covers it. */
 export interface Ask { text: string; covered: boolean }
-export interface Letter { /** How the letter is built, so the next one can be built differently. */ shape?: string; letter: string; answers: string[]; tips: string[]; clientName: string; asks: Ask[]; /** What is still not right after a second try, for the sender to look at. */ warnings: string[] }
+export interface Letter { /** How the letter is built, so the next one can be built differently. */ shape?: string; letter: string; answers: string[]; tips: string[]; clientName: string; asks: Ask[]; /** What only the sender can check or add before sending it. */ notes?: string[]; /** What is still not right after a second try, for the sender to look at. */ warnings: string[] }
 
 
 const RULE = '━'.repeat(40);
@@ -40,7 +40,7 @@ const TONES: Record<string, string> = {
 // ── What kind of work it is ──────────────────────────────────────────────
 const FIELDS: [RegExp, string][] = [
   [/development|devops|software|database|\bai\b|machine learning|data (analysis|extraction|mining)|qa testing|scripts|blockchain|security|network|scrum/i,
-    'Tech stack in body: reference the REQUIRED SKILLS from THIS specific job, not the profile stack. If the job needs Laravel + PHP, say that. Never write Node.js when the job asks for PHP/Laravel.'],
+    'Name one of the tools THIS job asks for only where it says something about the work, never as a list. A skill they ask for is not a system they have: "Node.js" among the requirements does not mean there is "your Node.js API".'],
   [/design|illustration|video|animation|photo|audio|3d|architecture|\barts?\b/i,
     'Reference design-specific deliverables: file formats, tools (Figma, Illustrator, etc.), and the specific design type the client asked for. Match their visual language.'],
   [/writing|copywriting|editing|translation|language/i,
@@ -62,10 +62,19 @@ const ONGOING = /more than 6 months|ongoing|long.?term|full.?time|part.?time|per
 const DESIGN = /\bfigma\s+(design|file|prototype)\b|\bui.?ux\s+design\b|\bweb\s+design\b|\bgraphic\s+design\b|\bwireframe\b|\bhigh.?fidelity\b|\bux\s+research\b|\bdesign\s+system\b/i;
 const everything = (job: JobPost) => `${job.title} ${job.description} ${job.skills}`;
 
+/** Whether the letter itself has to name a price. When one of Upwork's own question fields asks, it belongs there. */
+const priceAsked = (job: JobPost, questions: string[]) => wantsPrice(asksOf(job), wantsPrice(questions) ? '' : job.description);
+
 /** How to write the line with the price and the time. The numbers are worked out here, never by the AI. */
-function scopeRule(job: JobPost, who: Applicant, style: LetterStyle, shape: string): string {
+function scopeRule(job: JobPost, who: Applicant, style: LetterStyle, shape: string, questions: string[]): string {
   if (style.price === 'none') return 'SCOPE LINE: none. The sender chose to leave the price out. Do not mention a price, a rate, a budget or a timeline. DO NOT use {{PRICE}} or {{TIMELINE}}.';
   if (style.price === 'other' && style.priceText) return `SCOPE LINE: the sender set the price. Say exactly "${style.priceText}" and what it covers. DO NOT calculate another price. DO NOT use {{PRICE}} or {{TIMELINE}}.`;
+  if (!priceAsked(job, questions)) {
+    const there = wantsPrice(questions);
+    return `SCOPE LINE: none. The client doesn't ask for a price${there ? ' in the post' : ''}, so the letter says nothing about money: no rate, no price, no budget. Upwork shows them the rate anyway.${there ? ` One of the SCREENING QUESTIONS asks for it: say it there, once: ${who.rateText || 'the profile has no rate, so say so in TIP1'}.` : ''} DO NOT use {{PRICE}}.${wantsTime(asksOf(job))
+      ? '\nThey do ask how long it takes: write {{TIMELINE}} there, or say whether the time they named is enough.' : ' DO NOT use {{TIMELINE}}.'}
+In META, still write HOURS: your honest estimate, like "40-60".`;
+  }
   const asked = asksOf(job), long = ONGOING.test(`${everything(job)} ${job.budget} ${job.timeline}`);
   if (job.fixed && job.budgetAmount && job.budgetAmount < Math.max(20, who.rate * 2)) { // under two hours of work
     return `SCOPE LINE — THE BUDGET IS A PLACEHOLDER: the post says $${job.budgetAmount}, which pays for less than two hours of work${who.rate ? ` at ${who.rateText}` : ''}. Clients often fill in a small number when they don't know the price yet.
@@ -165,10 +174,13 @@ const askLines = (asks: string[], points = 0) => `In META add ${asks.length ? 't
 ${(asks.length ? asks : ['[what they want]', '[what they want]']).map((ask, i) => `ASK${i + 1}: ${ask} | yes or no`).join('\n')}`;
 
 function forNew(job: JobPost, who: Applicant, style: LetterStyle, questions: string[], shape: string): string {
-  const asked = asksOf(job).length, back = lookBack(style.earlier);
+  const asked = asksOf(job).length, back = lookBack(style.earlier), terms = conditions(everything(job), who.agency);
   return [
     describe(job, who),
-    questions.length > 0 && section('SCREENING QUESTIONS', 'Answer each one in ===ANSWERS===, numbered to match. 2-3 sentences each.', questions.map((q, i) => `[${i + 1}] ${q}`).join('\n')),
+    questions.length > 0 && section('SCREENING QUESTIONS', `Answer each one in ===ANSWERS===, numbered to match. 2-3 sentences each. Many have two parts, like "which one, and why": answer both.
+When a part asks for something personal the message doesn't show, like a time something went wrong, a reason for leaving or an opinion, never write around it as if it were answered. Write the part that is true and known, and add a line in META for the rest:
+NEED: [number of the question] | [what the sender has to add, spoken to them, in 6 to 16 plain words, like "why you left that team"]
+The client reads the answer, so it never says that something is missing. Dates next to each other are no reason: never say why somebody left or came unless the message says it. Why they want this job is no missing fact: answer that from the post and the sender's work.`, questions.map((q, i) => `[${i + 1}] ${q}`).join('\n')),
     section('THIS LETTER',
       !projectsFor(job, who).some((p) => p.url) && '- No project has a link, so leave the proof line out.',
       ...shapeLines(shape, { asked, short: isShort(job, asked), free: style.free }),
@@ -180,8 +192,10 @@ function forNew(job: JobPost, who: Applicant, style: LetterStyle, questions: str
       style.weekly && '- Promise a short written update every week, in one sentence.',
       style.note && `- The sender wrote this line themselves and it is true. It has to be in the letter, in these words or very close: "${style.note}"`,
       back.length > 0 && `- THE SENDER'S LAST LETTERS, for other jobs, began and ended like this. Take no facts from them. Begin and end this one in another way, with other words:\n${back.join('\n')}`,
-      '- TIP1 has at most 35 words.',
-      `\n${scopeRule(job, who, style, shape)}`,
+      terms.length > 0 && `- WHAT THE CLIENT MADE A CONDITION: ${terms.map((x) => x.say).join('; ')}. Say in one natural sentence that this is what the sender offers or is looking for. It is about the future, so it needs no proof. Never add a reason or a past that the message doesn't show.`,
+      '- EVERY SENTENCE ADDS SOMETHING NEW. The same idea never comes twice, not in other words either, and the answers to screening questions show another project than the letter when another one fits.',
+      '- TIP1 has at most 35 words. It says something else than the NEED lines, and never names our labels or a skill the profile lacks: the sender hears about those separately.',
+      `\n${scopeRule(job, who, style, shape, questions)}`,
       `\n${askLines([], asked)}`,
       '\nWrite the letter now.')
   ].filter(Boolean).join('\n\n');
@@ -314,6 +328,8 @@ function spaced(text: string): string {
   return lines.map((line, i) => (i === 0 ? line : `${/^https?:/.test(line) || /regards,$/i.test(lines[i - 1]!) || (/^\d+[.)] /.test(line) && /^\d+[.)] /.test(lines[i - 1]!)) ? '\n' : '\n\n'}${line}`)).join('');
 }
 
+/** "Tell the real time it went wrong." fits behind "Answer 2: add" as "the real time it went wrong". */
+const needed = (x: string) => x.trim().replace(/^(?:please\s+)?(?:add|tell(?: them)?|write|say|share|give)\s+/i, '').replace(/[.\s]+$/, '').replace(/^(?!I\b)\p{Lu}(?=\p{Ll}|\s)/u, (c) => c.toLowerCase());
 type Draft = Omit<Letter, 'warnings'>;
 function read(reply: string, job: JobPost, who: Applicant, count: number, sources: string[], week: number): Draft {
   const raw = trueQuotes(part(reply, 'LETTER'), sources), meta = part(reply, 'META');
@@ -327,7 +343,8 @@ function read(reply: string, job: JobPost, who: Applicant, count: number, source
   return {
     letter: spaced(polish(raw, hours, who.rate, week)).replace(/\*\*/g, ''),
     answers: readAnswers(part(reply, 'ANSWERS'), count).map((a) => polish(trueQuotes(a, sources), hours, who.rate, week)),
-    tips: [[field('TIP1'), estimate].filter(Boolean).join(' '), field('TIP2'), field('TIP3')].filter(Boolean),
+    tips: [[/\b(?:NEED|META|TIP\d?|ANSWERS)\b/.test(field('TIP1')) ? '' : field('TIP1'), estimate].filter(Boolean).join(' '), field('TIP2'), field('TIP3')].filter(Boolean),
+    notes: [...meta.matchAll(/^NEED:[ \t]*(\d+)[ \t]*\|[ \t]*(.{4,160})$/gim)].filter((m) => Number(m[1]) >= 1 && Number(m[1]) <= count).map((m) => `Answer ${m[1]}: add ${needed(m[2]!)}. They asked, and your profile doesn't say.`),
     clientName: isName(field('CLIENT')) ? field('CLIENT') : '', asks: readAsks(meta)
   };
 }
@@ -398,14 +415,22 @@ export async function writeLetter(env: Env, job: JobPost, who: Applicant, style:
   const named = { ...job, clientName: await clientName(env, job, signal), asked: without(requests(job.description), questions) };
   const shape = shapeFor(job, who.name, style.earlier), short = isShort(named, named.asked.length), user = forNew(named, who, style, questions, shape), sources = quotable(named, who, style, ...questions);
   const linked = projectsFor(named, who).filter((p) => p.url).map((p) => ({ name: p.name.split(/\s+\|\s+/)[0]!, url: p.url })), show = examples(job) && linked.length > 0;
+  const priceless = style.price === 'rate' && !priceAsked(named, questions), full = conditions(everything(named), who.agency).some((x) => x.kind === 'full');
   const letter = await checked(
     (more) => askForText({ env, job: more ? 'repair' : 'letter', signal, cache: true, maxTokens: 12_000, system: system(who), user: more ? `${user}\n\n${more}` : user }),
     (reply) => {
       const draft = read(reply, named, who, questions.length, sources, style.week);
-      return { ...draft, answers: draft.answers.map(noYes), letter: mend(draft.letter, { client: named.clientName, show, projects: linked }) };
+      return { ...draft, answers: draft.answers.map(noYes), letter: mend(draft.letter, { client: named.clientName, show, projects: linked, priceless }) };
     },
-    (draft) => problems({ ...draft, sources: [...sources, who.signOff], mine: `${style.note} ${style.priceText}`, length: true, short, earlier: style.earlier, asked: named.asked.length, client: named.clientName, show }), signal);
+    (draft) => problems({ ...draft, sources: [...sources, who.signOff], mine: `${style.note} ${style.priceText}`, length: true, short, earlier: style.earlier, post: named.description, priceless, full, asked: named.asked.length, client: named.clientName, show }), signal);
   letter.shape = shape;
+  const spoken = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]);
+  const gone = missingTools(named, JSON.stringify({ ...who.raw, name: '' })), sure = full && /\bfull[- ]time\b/i.test(letter.letter);
+  letter.notes = [
+    ...(letter.notes ?? []).filter((_, i) => i < 4),
+    ...(gone.length ? [`They ask for ${spoken(gone)}, and your profile doesn't show ${gone.length > 1 ? 'them' : 'it'}. If you have used ${gone.length > 1 ? 'them' : 'it'}, add one true sentence.`] : []),
+    ...(sure ? [`The letter says ${who.agency ? 'your team is' : 'you are'} looking for full-time work. Take that out if it isn't true.`] : [])
+  ];
   if (!who.projects.some((p) => p.url)) letter.tips[1] = ADD_LINKS;
   const closed = who.projects.find((p) => p.inside && letter.letter.includes(p.name.split(/\s+\|\s+/)[0]!));
   if (closed) letter.tips[0] = `${closed.name.split(/\s+\|\s+/)[0]} links to an admin page on your profile, so the letter has no link for it. Add its store or website link. ${letter.tips[0] ?? ''}`.trim();

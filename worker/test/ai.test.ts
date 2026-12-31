@@ -1,9 +1,9 @@
 import { env as testEnv } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { merged, polish, quote, readAnswers, trueQuotes } from '../src/ai/letter';
-import { requests, signature, without } from '../src/ai/letter-asks';
+import { conditions, missingTools, requests, signature, wantsPrice, without } from '../src/ai/letter-asks';
 import { mend, problems } from '../src/ai/letter-checks';
-import { isShort, lookBack, repeated, shapeFor } from '../src/ai/letter-shape';
+import { copied, isShort, lookBack, repeated, shapeFor, twice } from '../src/ai/letter-shape';
 import { describe as feedPrompt, settle } from '../src/ai/feed';
 import { mentions, readApplicant, readJob } from '../src/ai/input';
 import { alreadyFilled, competition, correct, facts, overLimit, scamSigns, trimHook, type JobAudit } from '../src/ai/job-audit';
@@ -75,7 +75,7 @@ const profileAnswer = (): ProfileAudit => ({
   sections: Object.keys(WEIGHTS.freelancer).map((id) => ({ id, label: id, score: 8, verdict: 'Good', short: 's', now: null, finding: 'f', fix: null }))
 });
 
-const job = { title: 'React Native developer', description: 'We need a Bluetooth fitness app.', skills: 'React Native', budget: '', jobStats: { proposalRangeLabel: '5-10', proposalCount: 10, interviewingCount: 0, paymentVerified: true } };
+const job = { title: 'React Native developer', description: 'We need a Bluetooth fitness app. Please include your rate.', skills: 'React Native', budget: '', jobStats: { proposalRangeLabel: '5-10', proposalCount: 10, interviewingCount: 0, paymentVerified: true } };
 const who = { type: 'freelancer', profile: { name: 'Ann Lee', title: 'App developer', hourlyRate: '$45.00/hr', jss: '98%', tier: 'Top Rated', country: 'Pakistan', skillsArr: ['React Native', 'Java'], portfolios: [{ title: 'FitPulse', urls: ['https://fit.example'], desc: 'Fitness', skills: [] }] } };
 
 let count = 0;
@@ -298,6 +298,85 @@ describe('letters that differ', () => {
   });
 });
 
+describe('a letter for the Hive job', () => {
+  const POST = `Some of our patients drive more than four hours to see us. We're building our own EMR, called Hive. Every minute it saves a nurse or surgeon on charting is a minute they can spend with a patient, and faster scheduling gets someone out of pain sooner.
+We want one full-time engineer who will join our small development team and stay for years.
+What you need:
+* TypeScript, JavaScript, Node.js and Python
+* Healthcare software experience helps but isn't required
+To apply, start your cover letter with the word "Hive" so we know you read this, and answer the screening questions`;
+  const hive = { title: 'Full-stack engineer to help build our EMR (full-time, long-term)', description: POST, skills: 'Full Stack Development', budget: '', jobStats: { jobType: 'hourly' } };
+  const SENT = `Hive
+Hi there,
+
+Faster scheduling gets someone out of pain sooner, so I'd test each scheduling change on a copy of real bookings before your nurses see it.
+
+I'd ship changes in small pieces your team can try first, with each one checked against the charting time it should save. I'd set up tests and deploys before the first feature, so every change goes through the same checks.
+
+In FitPulse the owner runs every order from one admin board, from received to delivered. I built that board and the API behind it: https://fit.example
+
+Your work splits into pieces you can try, and I'd work on it ongoing at $25/hr.
+
+Which charting task takes your nurses the longest today?
+
+Best regards,
+Ann`;
+  const FINE = SENT.replace(/Faster scheduling[^\n]+/, "A patient who drove four hours can't simply come back tomorrow, so a mistake in the calendar costs far more here than in most apps.").replace(/Your work splits[^\n]+/, "I'm looking for one team to join full time and to stay with.");
+  const kinds = (letter: string) => problems({ letter, answers: [], sources: ['Hive'], mine: '', length: true, post: POST, priceless: true, full: true }).map((p) => p.kind);
+
+  it('would no longer let the first letter through', () => {
+    expect(kinds(SENT).sort()).toEqual(['copied', 'full', 'price', 'private']);
+    expect(kinds(FINE)).toEqual([]);
+    expect(kinds(FINE.replace(/A patient who[^\n]+/, "Faster scheduling gets a patient out of pain sooner, so I'd start with the booking rules and test them."))).toEqual(['copied']);
+    expect(kinds(FINE.replace(/A patient who[^\n]+/, "Since every minute a nurse saves on charting goes back to a patient, I'd start by reading how a chart is saved."))).toEqual(['copied']);
+    expect(problems({ letter: FINE, answers: ['It runs.', "I can't point to a real case, so I'd rather not invent one."], sources: ['Hive'], mine: '', length: true }).map((p) => p.kind)).toEqual(['shy']);
+    expect(problems({ letter: FINE, answers: ["I don't yet have a specific case I can describe."], sources: ['Hive'], mine: '', length: true }).map((p) => p.kind)).toEqual(['shy']);
+    expect(requests(POST)).toEqual([]);
+    expect(kinds(FINE.replace('small pieces', 'small pieces, tested with made-up patients and never real patient records,'))).toEqual([]);
+  });
+
+  it('says what Claude has to do and what only the sender knows', async () => {
+    const { letter } = await person(10), reply = (text: string) => `===LETTER===\n${text}\n===END===\n===ANSWERS===\n[1] I read and test it.\n===END===\n===META===\nHOURS: 40-60\nTIP1: A tip.\nNEED: 1 | Tell What the AI got wrong and how you noticed.\nNEED: 7 | nothing\nASK1: Full time | yes\n===END===`, replies = [reply(SENT), reply(FINE)];
+    claude.reply = () => replies.shift()!;
+    const { data } = await letter('hive-letter', { job: hive, questions: ['Tell us about a time AI-written code was wrong. How did you catch it?'] });
+    const { user } = claude.asked[0]!;
+    expect(user).toContain("The client doesn't ask for a price");
+    expect(user).not.toContain('Say the rate');
+    expect(user).toContain('full time; somebody who stays for the long run');
+    expect(user).toContain('SCREENING KEYWORD: Hive');
+    expect(claude.asked[1]!.user).toContain('Faster scheduling gets someone out of pain sooner');
+    expect(data.warnings).toEqual([]);
+    expect(data.letter).not.toMatch(/\$|rate/);
+    expect(data.notes).toEqual(["Answer 1: add what the AI got wrong and how you noticed. They asked, and your profile doesn't say.", "They ask for TypeScript, Node.js and Python, and your profile doesn't show them. If you have used them, add one true sentence.", "The letter says you are looking for full-time work. Take that out if it isn't true."]);
+  });
+
+  it('names a price only when the client asks, and in the question field when that asks', async () => {
+    expect(wantsPrice([], POST)).toBe(false);
+    for (const x of ['What is your hourly rate?', 'Fixed price and timeline.', 'How much would this cost?']) expect(wantsPrice([x])).toBe(true);
+    for (const x of ['Improve our conversion rate', 'Two live apps']) expect(wantsPrice([x])).toBe(false);
+    for (const x of ['We pay an hourly rate of $20.', 'Our budget is $500.']) expect(wantsPrice([], x)).toBe(false);
+    const { letter } = await person(10);
+    await letter('rate-field-', { job: hive, questions: ['What is your hourly rate?'] });
+    expect(claude.asked[0]!.user).toContain('SCREENING QUESTIONS asks for it: say it there, once: $45/hr');
+    expect(mend("Hi there,\n\nI'd test it first. My rate is $25/hr. Then it ships.\n\nMy rate is $25/hr.\n\nIs it live?", { priceless: true })).toBe("Hi there,\n\nI'd test it first. Then it ships.\n\nIs it live?");
+  });
+
+  it('sees conditions, missing tools, copied and doubled sentences, and leaves the rest alone', () => {
+    const kind = (post: string) => conditions(post).map((c) => c.kind);
+    expect(kind(`${hive.title} ${POST}`)).toEqual(['full', 'long']);
+    expect(kind('Part-time or full-time, both are fine. No agencies please, you must overlap with our working hours.')).toEqual(['hours', 'solo']);
+    expect(kind('A small shop with ten products.')).toEqual([]);
+    const lacks = (description: string, profile = 'React, TypeScript, PostgreSQL') => missingTools({ title: '', description, skills: '' }, profile);
+    expect(lacks('You know TypeScript, JavaScript and Python.')).toEqual(['Python']);
+    expect(lacks('Firebase or Postgres. LiveKit is a plus. We go live in May.')).toEqual([]);
+    expect(lacks('We use LiveKit. LiveKit experience is a plus.')).toEqual([]);
+    expect(lacks('A React Native app', 'React')).toEqual(['React Native']);
+    expect(copied('1. I can handle faster scheduling that gets someone out of pain sooner for your patients.', POST)).toEqual([]);
+    expect(twice('The admin panel shows every order with its status.\n\nEvery order and its status shows in the admin panel.')).toBeTruthy();
+    expect(twice(FINE)).toBeNull();
+  });
+});
+
 describe('checking a letter', () => {
   const body = LETTER.split('===LETTER===\n')[1]!.split('\n===END===')[0]!.replace('{{PRICE}} fixed, {{TIMELINE}}', '$900 fixed, 2 weeks');
   const kinds = (letter: string, more = {}) => problems({ letter, answers: [], sources: ['REST API and AWS LAMBDA'], mine: '', length: true, ...more }).map((p) => p.kind);
@@ -436,7 +515,7 @@ describe('what the client asks for', () => {
 
   it('greets by that name, also when Claude forgets it', async () => {
     const { letter } = await person(10);
-    const { data } = await letter('name-below', { job: { ...job, clientName: '', reviewText: '', description: 'We need a fitness app.\n\nThank you\nRana' } });
+    const { data } = await letter('name-below', { job: { ...job, clientName: '', reviewText: '', description: 'We need a fitness app. What is your rate?\n\nThank you\nRana' } });
     expect(claude.asked[0]!.user).toContain('CLIENT NAME: Rana');
     expect(data.letter).toMatch(/^Hi Rana,/);
     expect(data.warnings).toEqual([]);

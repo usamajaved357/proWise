@@ -1,7 +1,7 @@
 // A last look at every letter, done by code: it costs nothing and never misses. What fails is sent back
 // to the AI once. What is still wrong after that is shown to the person as a warning.
 
-import { repeated, type Earlier } from './letter-shape';
+import { copied, repeated, twice, type Earlier } from './letter-shape';
 
 /** Words clients read as AI writing: how they are written in the instructions, and how to find them. */
 export const BANNED: [string, RegExp][] = [
@@ -22,6 +22,9 @@ export const hasNumberedAnswers = (letter: string) => letter.split('\n').some((l
 // ── Small mistakes, mended by code ───────────────────────────────────────
 /** "Yes, I do" becomes "I do": the fact itself. */
 export const noYes = (text: string) => text.replace(/^(\s*(?:\d+[.)]\s+)?)yes\s*,\s*(\S)/i, (_, start: string, first: string) => start + first.toUpperCase());
+
+/** The client asked for no price, so a sentence that says nothing but the price goes. */
+const noPrice = (letter: string) => letter.replace(/(^|\n|[.!?] )(?:My|Our) (?:hourly )?rate is \$[\d.,]+(?:\/hr| an hour| per hour)?\.(?= |\n|$)/g, '$1').replace(/ {2,}/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 
 /** A price that stands alone is the mark of a form letter, so it moves up to the paragraph before it. */
 function priceMoved(letter: string): string {
@@ -44,7 +47,7 @@ function halved(block: string): string {
 }
 
 /** What code can put right in an instant, so the AI doesn't have to be asked again. `projects` are the ones with a link. */
-export function mend(letter: string, { client = '', show = false, projects = [] }: { client?: string; show?: boolean; projects?: { name: string; url: string }[] }): string {
+export function mend(letter: string, { client = '', show = false, projects = [], priceless = false }: { client?: string; show?: boolean; /** Nobody asked for a price. */ priceless?: boolean; projects?: { name: string; url: string }[] }): string {
   let out = letter.split('\n').map((line) => noYes(line.replace(/^(\s*\d+)\)(?=\s)/, '$1.'))).join('\n');
   // Brackets become commas: "an app (Flutter) for" is "an app, Flutter, for".
   out = out.replace(/\(s\)/g, 's').replace(/[ \t]*\(([^()\n]{1,80})\)([ \t]*)(?=(.?))/g, (all, inside: string, gap: string, next: string) => (/https?:/.test(inside) ? all : `, ${inside.trim()}${/[\p{L}\p{N}]/u.test(next) ? ', ' : gap}`));
@@ -60,7 +63,7 @@ export function mend(letter: string, { client = '', show = false, projects = [] 
     const found = projects.map((p) => ({ ...p, at: out.indexOf(p.name) })).filter((p) => p.name.length > 2 && p.at >= 0 && /^(?:[\s,.;:]|$)/.test(out.slice(p.at + p.name.length))).sort((a, b) => a.at - b.at)[0];
     if (found) out = `${out.slice(0, found.at + found.name.length)} at ${found.url}${out.slice(found.at + found.name.length)}`;
   }
-  out = priceMoved(out).split(/\n\s*\n/).map((block) => (NUMBERED.test(block) ? block : halved(block))).join('\n\n');
+  out = (priceless ? noPrice(out) : priceMoved(out)).split(/\n\s*\n/).map((block) => (NUMBERED.test(block) ? block : halved(block))).join('\n\n');
   if (client) {
     const greeting = /^\W*(?:hi|hello|hey|dear)\b(?:[ \t]+[\p{L}'’]+){0,3}[ \t]*[,!.]?(?=\s|$)/iu.exec(out)?.[0];
     if (!greeting) out = `Hi ${client},\n\n${out}`;
@@ -71,9 +74,9 @@ export function mend(letter: string, { client = '', show = false, projects = [] 
 
 /** One thing that is wrong: a name for it, what the AI should do about it, and what the person should know. */
 export interface Problem { kind: string; fix: string; tell: string }
-export interface Checked { letter: string; answers: string[]; /** The job and the profile: capitals that stand there are names, not gaps. */ sources: string[]; /** What the sender asked the letter to say, in their own words. */ mine: string; /** False for a change: somebody who asks for a shorter letter gets one. */ length: boolean; /** How many things the client asked for in the post. */ asked?: number; /** The client's first name, when it is known. */ client?: string; /** The client wants to see work, and there is work with a link to show. */ show?: boolean; /** The post is a few lines, so the letter is short too. */ short?: boolean; /** The sender's last letters for other jobs. */ earlier?: Earlier[] }
+export interface Checked { letter: string; answers: string[]; /** The job and the profile: capitals that stand there are names, not gaps. */ sources: string[]; /** What the sender asked the letter to say, in their own words. */ mine: string; /** False for a change: somebody who asks for a shorter letter gets one. */ length: boolean; /** How many things the client asked for in the post. */ asked?: number; /** The client's first name, when it is known. */ client?: string; /** The client wants to see work, and there is work with a link to show. */ show?: boolean; /** The post is a few lines, so the letter is short too. */ short?: boolean; /** The sender's last letters for other jobs. */ earlier?: Earlier[]; /** The job post, to see what was copied from it. */ post?: string; /** Nobody asked for a price. */ priceless?: boolean; /** The job is full time and says so. */ full?: boolean }
 
-export function problems({ letter, answers, sources, mine, length, asked = 0, client = '', show = false, short = false, earlier = [] }: Checked): Problem[] {
+export function problems({ letter, answers, sources, mine, length, asked = 0, client = '', show = false, short = false, earlier = [], post = '', priceless = false, full = false }: Checked): Problem[] {
   const found: Problem[] = [], add = (kind: string, fix: string, tell: string) => found.push({ kind, fix, tell });
   const known = sources.join('\n'), bare = letter.replace(/https?:\/\/\S+/g, ''), own = bare.replace(/["“][^"”]*["”]/g, ''), said = [own, ...answers].join('\n');
 
@@ -113,8 +116,19 @@ export function problems({ letter, answers, sources, mine, length, asked = 0, cl
   if (stock) add('stock', `"${stock}" is a phrase many letters use. Say the actual consequence in its place: what you would build or do differently.`, 'One sentence sounds like many other letters.');
   const again = length ? repeated(letter, earlier, mine) : [];
   if (again.length) add('same', `These sentences are nearly the same as in the sender's last letters: ${again.map((x) => `"${x}"`).join(' ')} Write each one new for this job: another true detail of the project, another angle, other words.`, `${again.length === 1 ? 'One sentence is' : `${again.length} sentences are`} close to your last letters: "${again[0]!.slice(0, 80)}${again[0]!.length > 80 ? '...' : ''}"`);
+  const theirs = length ? copied(letter, post, mine) : [];
+  if (theirs.length) add('copied', `This is copied from the job post: ${theirs.map((x) => `"${x}"`).join(' ')} They wrote it, so it tells them nothing. Say what follows from it, in your own words.`, 'One sentence repeats their own post.');
+  const echo = length ? twice(letter) : null;
+  if (echo) add('echo', `Two sentences say the same thing: "${echo[0]}" and "${echo[1]}" Keep the better one, and use the room for something they asked for that is not in the letter yet.`, 'It says one thing twice.');
+  const money = priceless && length ? /[^.!?\n]*(?:\$\s?\d|\bmy rate\b|\bour rate\b|\bper hour\b)[^.!?\n]*/i.exec(own)?.[0].trim() : '';
+  if (money && !mine.includes(money)) add('price', `The client didn't ask for a price: "${money}". Take the money out of that sentence and keep the rest of it.`, 'It names a price, and the client did not ask for one.');
+  if (full && length && !/\bfull[- ]time\b/i.test(own)) add('full', 'They want somebody full time, and the letter does not say it. Say in one natural sentence that this is what the sender is looking for.', 'They want somebody full time, and the letter does not say it.');
+  const real = /[^.!?\n]*\b(?:(?:copy|copies|sample|export|dump) of (?:your |the |some )?(?:real|live|actual|production)|real (?:patients?|medical|health|payment|customer|client) (?:data|records?|details?|files?|bookings?|charts?))\b[^.!?\n]*/i.exec(said)?.[0].trim();
+  if (real && !/\b(?:never|not|no|without|instead of|don['’]t)\b[^,;]{0,40}\b(?:real|live|actual|production)\b/i.test(real)) add('private', `"${real}" sounds like working with real people's data. Say test data or made-up records.`, "It sounds like testing with real people's data.");
   const doubt = /\bmy profile\b|\bour profile\b|\b(?:I|we) (?:haven['’]t|have not|don['’]t have|do not have|lack|can['’]t claim)\b|\bwon['’]t (?:describe|claim|pretend)\b|\b(?:would be|is|are|be) new to (?:me|us)\b|\b(?:it|which|that) has no (?:public )?link\b|\bno link (?:yet|to share)\b/i.exec(own);
   if (doubt) add('doubt', `It says "${doubt[0]}". Don't apologise or guess what the sender never did. When the client asked for exactly this, say in half a sentence that the portfolio has no such project to link, then what comes closest. When they didn't ask, leave it out and put it in TIP1.`, `It says "${doubt[0]}", which sounds unsure.`);
+  const shy = answers.findIndex((x) => /\brather not invent\b|\b(?:can['’]t|cannot|can not) (?:point to|name|share|recall)\b|\b(?:my|our) profile\b|\b(?:I|we) (?:don['’]t|do not)(?: yet| currently)? have (?:a|an|any) (?:\w+ ){0,3}(?:story|example|case)\b/i.test(x));
+  if (shy >= 0) add('shy', `Answer ${shy + 1} tells the client what is missing. Take that part out: say only what is true and known, and leave the rest to the NEED line. Return ===ANSWERS=== with all answers.`, `Answer ${shy + 1} says that something is missing. Change it before you send it.`);
   const links = letter.match(/https?:\/\/[^\s,)]+/g) ?? [];
   if (new Set(links.map((u) => u.replace(/[./]+$/, ''))).size < links.length) add('twice', 'The same link is in it twice. Show each project once, in the place where it helps most.', 'The same link is in it twice.');
   if (show && length && !links.length) add('link', 'The client asks to see work, and no project in the letter has its link. Put the link of the closest project right after its name.', 'The client asked for examples, and the letter has no link.');

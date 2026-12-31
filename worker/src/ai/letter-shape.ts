@@ -32,7 +32,7 @@ const SHAPES: Record<string, Shape> = {
     end: 'none'
   },
   result: {
-    open: 'what their users or their team can do once one named part of this job works well, using only what the post says.',
+    open: 'what gets different for their users or their team when one named part of this job works well: a consequence the client did not write, in your own words.',
     then: 'what they could try themselves first, what comes after it, and the closest project where it supports one of these.',
     end: 'next'
   }
@@ -93,6 +93,31 @@ export function repeated(letter: string, earlier: Earlier[], mine = ''): string[
     if (own && (own.includes(flat(s)) || flat(s).includes(own))) return false;
     return before.some((b) => [...now].filter((t) => b.has(t)).length >= Math.min(now.size, b.size) * 0.5);
   });
+}
+
+const words = (s: string) => flat(s).split(' ');
+const PLAIN = new Set('about after also always another because been before being both call could does done each even every first from give goes good have here into just keep know like made make more most much need never next only other over part same should some something still such take than that their them then there these they thing this those through under until using very want week well were what when where which while will with work works would your you\'d i\'d'.split(' '));
+const roots = (s: string) => new Set(words(s).filter((w) => w.length > 3 && !PLAIN.has(w)).map((w) => w.replace(/(?:ings?|ed|es|s)$/, '')));
+const unlisted = (letter: string) => letter.replace(/^\s*\d+[.)]\s.*$/gm, '');
+/** Sentences taken over from the job post: seven of its words in a row, or nearly all the telling words of one of its thoughts. A numbered answer may name the client's own point, and so may a sentence that agrees to a condition. */
+const AGREES = /\b(?:happy|fine|glad|up for|looking for|available|full[- ]time|(?:I|we)['’]d like to|paid test)\b/i;
+export function copied(letter: string, post: string, mine = ''): string[] {
+  const all = ` ${flat(post)} `, own = flat(mine), of = threes(post), parts = (x: string) => x.split(/[,;:.!?\n]+|\s(?:and|so|because)\s/).map(roots).filter((r) => r.size >= 4), theirs = parts(post);
+  return sentences(unlisted(letter)).filter((s) => !AGREES.test(s) && !(own && flat(s).includes(own))).filter((s) => {
+    const w = words(s), t = [...threes(s)];
+    return w.slice(6).some((_, i) => all.includes(` ${w.slice(i, i + 7).join(' ')} `)) || (t.length > 4 && t.filter((x) => of.has(x)).length >= t.length * 0.6)
+      || parts(s).some((r) => theirs.some((p) => { const n = [...r].filter((x) => p.has(x)).length; return n >= Math.max(4, r.size * 0.8) || n >= Math.max(5, r.size * 0.7); }));
+  });
+}
+
+/** Two sentences that share most of their telling words. */
+export function twice(letter: string): [string, string] | null {
+  const all = sentences(unlisted(letter)).filter((s) => !/\?$/.test(s)).map((s) => ({ s, r: roots(s) }));
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const both = [...all[i]!.r].filter((x) => all[j]!.r.has(x)).length;
+    if (both >= 4 && both >= Math.min(all[i]!.r.size, all[j]!.r.size) * 0.5) return [all[i]!.s, all[j]!.s];
+  }
+  return null;
 }
 
 /** How the last letters began and ended, so this one doesn't. */
