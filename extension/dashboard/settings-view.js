@@ -26,9 +26,10 @@ Snag.settingsView = ({ D, page, toast }) => {
   // ── On Upwork, and the account ─────────────────────────────────────────
   const upwork = () => {
     const low = P().low, seen = P().agreed;
-    return card('bolt', 'On Upwork', '', `${row('Ask before a filled job', 'Before Snag writes for a job that already hired someone', sw('on', P().on.skip, 'Ask before writing for a filled job', 'skip'))}
+    return card('bolt', 'On Upwork', '', `${row('Open on job pages', 'The facts show when you open a job', sw('on', P().on.auto, 'Open by itself on job pages', 'auto'))}
+      ${row('Ask before a filled job', 'Before Snag writes for a job that already hired someone', sw('on', P().on.skip, 'Ask before writing for a filled job', 'skip'))}
       ${row('Warn me about credits', 'When this many are left', `<div class="tg-sp" role="group" aria-label="Warn me when this many credits are left"><button type="button" aria-label="Lower" ${a('st.low', -5)}>–</button><label><b>${low ? `${low} left` : 'Never'}</b></label><button type="button" aria-label="Higher" ${a('st.low', 5)}>${icon('plus', 2.4)}</button></div>`)}
-      ${row('Reading Upwork pages', seen ? `Allowed on ${new Date(seen).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Only when you press` : 'Snag asks you before the first time', seen ? `<button type="button" class="btn g s" ${a('st.ask')}>Ask me again</button>` : `<span class="st-ok">${ic('ok')}Not allowed yet</span>`)}`);
+      ${row('Reading Upwork pages', seen ? `Allowed on ${new Date(seen).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : 'Snag asks you before the first time', seen ? `<button type="button" class="btn g s" ${a('st.ask')}>Ask me again</button>` : `<span class="st-ok">${ic('ok')}Not allowed yet</span>`)}`);
   };
   const account = () => card('person', 'Account', '', `${D.user ? row('Signed in', `<span class="cut" title="${esc(D.user.email)}">${esc(D.user.email)}</span>`, `<button type="button" class="btn g s" title="Name, email, password and sign-ins, on snagai.pro" ${a('site', 'account.html')}>Manage</button>`) : row('Not signed in', 'Letters and audits need an account', `<button type="button" class="btn g s" ${a('site', 'sign-in.html')}>Sign in</button>`)}
       ${row('Help', 'Questions, answers and support', `<button type="button" class="btn g s" ${a('site', '#faq')}>Get help</button>`)}

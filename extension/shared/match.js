@@ -227,7 +227,7 @@
   Snag.bestFirst = (x, y) => ORDER[x.call] - ORDER[y.call] || y.values.score - x.values.score || y.at - x.at;
   /** Whether the filters changed what the AI said. */
   Snag.byFilter = (x) => !x.ok;
-  Snag.hours = hours;
+  Snag.hours = hours; Snag.money = money;
   Snag.level = (n) => (n >= 70 ? 'ok' : n >= 45 ? 'warn' : 'bad');
   Snag.call = (n) => (n >= 70 ? { k: 'ok', do: 'Apply', fit: 'Strong fit.', match: 'Strong match', worth: 'Worth a connect' } : n >= 45 ? { k: 'warn', do: 'Apply carefully', fit: 'Worth a shot.', match: 'Possible match', worth: 'Check the warnings first' } : { k: 'bad', do: 'Skip', fit: 'Save the connect.', match: 'Weak match', worth: 'Save your connects' });
 }

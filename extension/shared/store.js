@@ -12,7 +12,7 @@
     prefs: {
       preset: 'Balanced', lim: { ...Snag.PRESETS.Balanced }, own: null, off: { past: true }, not: { type: [], level: [], span: [] }, away: [], range: {}, slack: 0, bad: ['unlimited revisions'], want: [], imp: {}, agreed: 0,
       letter: { tone: 'Friendly', price: 'rate', priceText: '', week: 30, free: false, weekly: false, always: '' },
-      goal: {}, low: 10, look: 'light', on: { skip: true }, side: 'Right'
+      goal: {}, low: 10, look: 'light', on: { skip: true, auto: true }, side: 'Right'
     },
     profiles: [], active: null, jobs: [], found: [], work: {}, audits: {}, covers: {}, user: null, credits: null, pending: null
   };

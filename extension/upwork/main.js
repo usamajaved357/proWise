@@ -1,6 +1,7 @@
 // Runs on every Upwork page and does nothing until one of these opens:
-// the job feed or a search, a job, the proposal form, or a profile. Then only the small Snag
-// button appears: a page is read when the person presses it. Upwork changes pages without reloading.
+// the job feed or a search, a job, the proposal form, or a profile. A job shows its facts by itself, when
+// Settings allows it. Everywhere else only the small Snag button appears, and a page is read when the person
+// presses it. Upwork changes pages without reloading.
 {
   const kind = (path) => ({ feed: 'showFeed', form: 'showForm', job: 'showJob', profile: 'showProfile' })[Snag.pageKind(path)];
   let started, at = '';
@@ -21,7 +22,7 @@
   // The button in the toolbar popup does the same as the small button on this page.
   chrome.runtime.onMessage.addListener((message, from, reply) => {
     if (from.id !== chrome.runtime.id || message.type !== 'show') return;
-    look().then(() => started && Snag.openPanel()).then((open) => reply(!!open), () => reply(false));
+    look().then(() => started && Snag.openPanel(message.step)).then((open) => reply(!!open), () => reply(false));
     return true;
   });
 }

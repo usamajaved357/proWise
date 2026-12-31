@@ -21,8 +21,8 @@
   const job = (p) => {
     const w = D.work[id], known = w?.job, form = kind === 'form';
     if (!known) return form ? card(dial('pen'), 'Ready to write?', 'Snag needs to read the job first.', main(a('show'), 'arrow', 'Open Snag')) : card(dial('search'), 'Does this job fit you?', 'See your match. It is free.', main(a('show'), 'bolt', 'Check this job'));
-    const kept = w.audit?.for === p.id ? w.audit : null, n = Snag.score(Snag.parts(Snag.values(known, p), kept?.profileFit), D.prefs.imp, kept?.verdict), call = Snag.call(n), { pay } = Snag.jobLabel(known), props = known.jobStats?.proposalsText;
-    return card(K.scored(n), call.match, `<span class="po-j" title="${esc(known.title)}">${esc(known.title)}</span>${[pay, props && `${esc(props)} proposals`].filter(Boolean).join(' · ')}`, main(a('show'), 'pen', w.letters ? 'Open your letter' : form ? 'Write the letter' : 'Open Snag'), 'job');
+    const kept = w.audit?.for === p.id ? w.audit : null, n = Snag.score(Snag.parts(Snag.values(known, p), kept?.profileFit), D.prefs.imp, kept?.verdict), call = Snag.call(n), { pay } = Snag.jobLabel(known), props = known.jobStats?.proposalRangeLabel;
+    return card(K.scored(n), call.match, `<span class="po-j" title="${esc(known.title)}">${esc(known.title)}</span>${[pay, props && `${esc(props)} proposals`].filter(Boolean).join(' · ')}`, main(a('show', 'letter'), 'pen', w.letters && form ? 'Open your letter' : 'Write cover letter'), 'job');
   };
   const page = (p) => {
     if (stuck) return stuck === 'old' ? card(dial('sync'), 'Reload this page', 'Snag was updated after you opened it.', main(a('reload'), 'sync', 'Reload page')) : card(dial('sync', 30), 'Not ready yet', 'Upwork is still loading this page.', main(a('show'), '', 'Try again'));
@@ -61,7 +61,7 @@
     find: away(async () => { D.pending = { type: 'feed', go: Date.now() }; await Snag.save('pending'); return open('https://www.upwork.com/nx/find-work/'); }),
     /** Opens Snag on the page in front, the same as pressing its small button there. */
     show: async (what) => {
-      const opened = await chrome.tabs.sendMessage(tab.id, { type: 'show' }).catch(() => null);
+      const opened = await chrome.tabs.sendMessage(tab.id, { type: 'show', step: what === 'letter' ? what : undefined }).catch(() => null);
       if (opened) return window.close();
       if (opened === false && what === 'profile') { await Snag.open('dashboard', 'profile'); return window.close(); } // someone else's profile
       stuck = opened === false ? 'wait' : 'old';
