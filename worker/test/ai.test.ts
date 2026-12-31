@@ -431,6 +431,8 @@ describe('job audits', () => {
     expect(level({ proposalRangeLabel: 'Less than 5', interviewingCount: 0, engagementDuration: 'More than 6 months' })).toBe('Low');
     expect(level({ proposalRangeLabel: 'Less than 5', interviewingCount: 3, engagementDuration: 'More than 6 months' })).toBe('Moderate');
     expect(level({ proposalRangeLabel: 'Less than 5', interviewingCount: 21, engagementDuration: 'More than 6 months' })).toBe('Extreme');
+    expect(level({ proposalRangeLabel: '50+', proposalCount: 50, interviewingCount: 0, numberOfPositions: 4 })).toBe('High');
+    expect(level({ proposalRangeLabel: '50+', proposalCount: 50, interviewingCount: 0, numberOfPositions: 4, hiredCount: 3 })).toBe('Extreme');
     expect(level({})).toBe('Unknown');
   });
 

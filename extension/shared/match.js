@@ -86,7 +86,9 @@
       past: s.clientTotalHires > 0 || s.clientSpentNum > 0 || s.clientHireRate > 0 ? true : s.newClient || s.clientTotalHires === 0 ? false : null, pay: s.paymentVerified ?? null, open: s.hiredCount === null || s.hiredCount === undefined ? null : s.hiredCount < Math.max(1, s.numberOfPositions ?? 1),
       place: !s.hasLocationFilter ? true : !places.length || !country ? null : places.some((p) => p.toLowerCase().includes(country.toLowerCase())), tier: !missing.length,
       // for the words, not for the filters
-      missing, places, wanted, got, near, other, mine: mine.length > 0, hourly, my: rate, low: s.payMin || null, top, avg, hires: s.clientTotalHires ?? null, positions: s.hiredCount ?? null
+      missing, places, wanted, got, near, other, mine: mine.length > 0, hourly, my: rate, low: s.payMin || null, top, avg, hires: s.clientTotalHires ?? null,
+      // how many people they still need, when they need more than one, and the hours since the client last looked
+      seats: s.numberOfPositions > 1 ? s.numberOfPositions : null, left: s.numberOfPositions > 1 ? Math.max(0, s.numberOfPositions - (s.hiredCount ?? 0)) : null, seen: s.clientViewedMinutes === null || s.clientViewedMinutes === undefined ? null : s.clientViewedMinutes / 60
     };
   };
 
@@ -151,9 +153,24 @@
       return part(n, n >= 80 ? 'Reliable' : n >= 60 ? 'Good' : n >= 40 ? 'Mixed' : 'Risky', text ? `${text[0].toUpperCase()}${text.slice(1)}.` : 'A new client: nothing to go on yet.');
     })();
     const comp = v.prop === null && v.int === null ? part(50, 'Unknown', "Upwork doesn't show the proposals here.")
-      : (() => { const n = 100 - (v.prop ?? 10) * 1.6 - (v.int ?? 0) * 5; return part(n, n >= 78 ? 'Low' : n >= 50 ? 'Moderate' : n >= 25 ? 'High' : 'Very high', `${v.prop === null ? '' : `${v.label || v.prop} proposals`}${v.prop !== null && v.int !== null ? ' and ' : ''}${v.int === null ? '' : `${v.int} interview${v.int === 1 ? '' : 's'}`} so far.`); })();
+      // More places to fill make a crowd easier to beat. A client who stopped looking makes any crowd harder.
+      : (() => { const n = 100 - ((v.prop ?? 10) * 1.6 + (v.int ?? 0) * 5) / Math.sqrt(Math.max(1, v.left ?? 1)) - (v.seen > 168 ? 25 : v.seen > 72 ? 12 : 0); return part(n, n >= 78 ? 'Low' : n >= 50 ? 'Moderate' : n >= 25 ? 'High' : 'Very high', `${v.prop === null ? '' : `${v.label || v.prop} proposals`}${v.prop !== null && v.int !== null ? ' and ' : ''}${v.int === null ? '' : `${v.int} interview${v.int === 1 ? '' : 's'}`} so far${v.left > 1 ? `, for ${v.left} places` : ''}.${v.seen === null || v.seen === undefined ? '' : ` The client last looked ${v.seen < 1 ? 'less than an hour' : hours(v.seen)} ago.`}`); })();
     const time = v.age === null ? part(55, 'Unknown', "Upwork doesn't show when it was posted.") : part(v.age <= 1 ? 98 : v.age <= 6 ? 90 : v.age <= 24 ? 72 : v.age <= 72 ? 45 : 18, v.age <= 6 ? 'Early' : v.age <= 24 ? 'Today' : v.age <= 72 ? 'Late' : 'Old', `Posted ${hours(v.age)} ago.`);
     return { skills, budget, client, comp, time };
+  };
+
+  /**
+   * Whether there is still a chance, in a few words, from what the page says about the crowd and the client:
+   * { k, title, why }, or null when Upwork shows none of it. What isn't shown is left out, never guessed.
+   */
+  Snag.chance = (v) => {
+    if (v.prop === null && v.int === null) return null;
+    const many = v.int / Math.max(1, v.left ?? 1), some = v.int > 0, busy = v.prop >= 50 && !/\d\s*(to|-)\s*\d/.test(v.label ?? ''), full = v.prop > 20; // "20 to 50" counts as 50 elsewhere, but it is no "50+"
+    const [k, title] = v.open === false ? ['bad', 'Already filled'] : v.seen > 168 ? ['bad', 'The client may be gone'] : many >= 5 ? ['bad', 'Probably choosing already'] : v.seen > 72 ? ['warn', 'The client has gone quiet']
+      : busy ? ['warn', some ? 'Crowded, and interviews have started' : v.int === 0 ? 'Crowded, but still open' : 'Crowded'] : full ? ['warn', some ? 'Filling up, and interviews have started' : 'Filling up'] : some ? ['warn', 'Interviews have started'] : ['ok', v.prop !== null && v.prop <= 10 ? 'Wide open' : 'Still open'];
+    const when = v.age === null || v.age === undefined ? '' : v.age <= 72 ? ` in ${v.age < 1 ? 'the first hour' : hours(v.age)}` : `, posted ${hours(v.age)} ago`;
+    const why = [v.prop === null ? '' : `${v.label || v.prop} proposals${when}`, v.int === null ? '' : some ? `${v.int} in interviews` : 'nobody in interviews yet', v.left > 1 ? (v.left < v.seats ? `${v.left} of ${v.seats} places left` : `${v.left} places to fill`) : v.seats && v.left === 1 ? `1 of ${v.seats} places left` : '', v.seen === null || v.seen === undefined ? '' : `the client looked ${v.seen < 1 ? 'less than an hour' : hours(v.seen)} ago`].filter(Boolean).join(', ');
+    return { k, title, why: `${why[0].toUpperCase()}${why.slice(1)}.`.replace(/(\d\+?) /g, '$1\u00a0') }; // a number stays with its word
   };
 
   const WEIGHT = { Low: 0.5, Normal: 1, High: 2 }, BAND = { 'Apply.': [70, 98], 'Apply carefully.': [45, 69], 'Skip this.': [3, 44] };

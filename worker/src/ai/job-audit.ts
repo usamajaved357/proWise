@@ -56,9 +56,9 @@ export function facts(job: JobPost) {
 type Facts = ReturnType<typeof facts>;
 
 const LEVELS = ['Low', 'Moderate', 'High', 'Extreme'] as const;
-/** Competition comes from the numbers on the page. "Unknown" when Upwork didn't show any, never a guess. */
+/** Competition comes from the numbers on the page. Several places to fill make the same crowd easier to beat. "Unknown" when Upwork didn't show any, never a guess. */
 export function competition(f: Facts): JobAudit['competitionPressure'] {
-  const step = (n: number, limits: number[]) => limits.filter((limit) => n >= limit).length;
+  const ease = Math.sqrt(Math.max(1, f.positions - f.hired)), step = (n: number, limits: number[]) => limits.filter((limit) => n / ease >= limit).length;
   const signals = [
     f.proposals === null ? null : step(f.proposals, [5, 20, 50]),
     f.interviewing === null ? null : step(f.interviewing, f.long ? [1, 10, 21] : [1, 5, 10])
@@ -121,6 +121,8 @@ function describe(job: JobPost, who: Applicant, f: Facts, limits: Limits): strin
     `Already interviewing: ${f.interviewing ?? 'unknown'}`,
     `Invites sent: ${invites}, unanswered: ${unanswered}`,
     `Already hired on this job: ${f.hired} of ${f.positions} position(s)`,
+    `Client last looked at the job: ${known(s.clientViewed)}`,
+    `Competition level, worked out from these numbers and the positions left: ${competition(f)} (use this level)`,
     '\n━━ CLIENT ━━',
     `New or established: ${f.jobsPosted <= 2 ? `NEW (joined ${known(s.clientMemberSince, 'recently')}, ${f.jobsPosted} job(s) posted)` : `Established (${f.jobsPosted} jobs posted)`}`,
     `Hire rate: ${number(s.clientHireRate) === null ? 'unknown' : `${number(s.clientHireRate)}%`}`,

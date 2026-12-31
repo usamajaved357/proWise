@@ -34,21 +34,25 @@
     return text + '\n' + (at > -1 ? page.slice(Math.max(0, at - 200), at + 4000) : page.slice(-5000));
   }
 
-  function age(page) {
-    const m = /Posted\s+(?:(\d+)\s+(minute|hour|day|week|month)s?\s+ago|(just now|yesterday|last week|last month))/i.exec(page);
-    if (!m) return { timePosted: null, timePostedMinutes: null };
-    const minutes = m[1] ? m[1] * { minute: 1, hour: 60, day: 1440, week: 10080, month: 43200 }[m[2].toLowerCase()] : { 'just now': 0, yesterday: 1440, 'last week': 10080, 'last month': 43200 }[m[3].toLowerCase()];
-    return { timePosted: m[0].replace(/^Posted\s+/i, ''), timePostedMinutes: minutes };
+  const AGO = '(?:(\\d+)\\s+(second|minute|hour|day|week|month|year)s?\\s+ago|(just now|yesterday|last week|last month|last year))';
+  /** How long ago something was, in the words of the page and in minutes. */
+  function ago(before, page) {
+    const m = new RegExp(`${before}${AGO}`, 'i').exec(page);
+    if (!m) return null;
+    const minutes = m[1] ? Math.floor(m[1] * { second: 1 / 60, minute: 1, hour: 60, day: 1440, week: 10080, month: 43200, year: 525600 }[m[2].toLowerCase()]) : { 'just now': 0, yesterday: 1440, 'last week': 10080, 'last month': 43200, 'last year': 525600 }[m[3].toLowerCase()];
+    return { words: m[1] ? `${m[1]} ${m[2].toLowerCase()}${m[1] === '1' ? '' : 's'} ago` : m[3], minutes };
   }
+  function age(page) { const at = ago('Posted\\s+', page); return { timePosted: at?.words ?? null, timePostedMinutes: at?.minutes ?? null }; }
 
   Snag.read = { proposals, age }; // the cards on the feed say these the same way
 
   /** The rest of what the page says about the job and who may apply. */
   function details(page) {
-    const place = /Posted[^\n]*\n+([^\n]{2,80})\n+Summary/.exec(page)?.[1].trim() ?? '';
+    const place = /Posted[^\n]*\n+([^\n]{2,80})\n+(?:Needs to hire[^\n]*\n+)?Summary/.exec(page)?.[1].trim() ?? '';
     const only = /Only freelancers located in (?:the )?(.+?) may apply/i.exec(page)?.[1] ?? (place && !/^worldwide$/i.test(place) ? place.replace(/\s+only$/i, '') : '');
     const tier = /\n\s*(Entry level|Intermediate|Expert)\s*\n+\s*(?:I am (?:willing|looking)|Experience level)/i.exec(page)?.[1].toLowerCase();
     return {
+      numberOfPositions: int(/^[ \t]*Needs to hire (\d+) freelancers?[ \t]*$/im.exec(page)), // only written when it is more than one
       hasLocationFilter: !!only, reqCountries: only ? [Snag.country(only)] : null, contractorTier: { 'entry level': 1, intermediate: 2, expert: 3 }[tier] ?? null,
       engagementDuration: /(Less than (?:1|a) (?:week|month)|1 to 3 months|3 to 6 months|More than 6 months)\s*\n+\s*(?:Duration|Project length)/i.exec(page)?.[1] ?? null,
       requiredConnects: int(/(?:Send a proposal for|Required Connects to submit a proposal):?\s*(\d+)/i.exec(page)), availableConnects: int(/Available Connects:?\s*(\d+)/i.exec(page)), isContractToHire: /contract-to-hire/i.test(page), clientMemberSince: /Member since ([A-Z][a-z]{2} \d{1,2}, \d{4})/.exec(page)?.[1] ?? null
@@ -69,7 +73,7 @@
   ];
 
   function fromPage() {
-    const page = document.body.innerText, side = sideText(page), aboutAt = side.search(/About the client/i), activity = /Activity on this job([\s\S]*?)(?:\nAbout the client|\nJob link|\nClient.s recent history|$)/i.exec(page)?.[1] ?? (aboutAt > -1 ? side.slice(0, aboutAt) : side);
+    const page = document.body.innerText, looked = ago('Last viewed by client:?\\s+', page), side = sideText(page), aboutAt = side.search(/About the client/i), activity = /Activity on this job([\s\S]*?)(?:\nAbout the client|\nJob link|\nClient.s recent history|$)/i.exec(page)?.[1] ?? (aboutAt > -1 ? side.slice(0, aboutAt) : side);
     const title = first(['h1[data-test="job-title"]', '[data-test="job-title"]', 'h1.m-0', '[class*="JobTitle"]', '[class*="job-title"]', 'h1']) || document.title.replace(/\s+[|–-]\s.*$/, '').trim();
     const description = first(['[data-test="Description"] .air3-truncation', '[data-test="Description"]', '.job-description', '[class*="description"]']).replace(/^Summary\s*\n\s*/, '');
     const skills = [...new Set([...document.querySelectorAll('[data-test="Skill"] span, [data-test="Skill"], .air3-badge span, [data-test="attr-item"] span, .skills-list span, .skills-list .air3-badge, .up-skill-badge')]
@@ -85,7 +89,7 @@
       location: first(['[data-test="client-location"] strong']) || country(page),
       clientName: NAMES.map((n) => n.exec(reviewText)?.[1]).find(Boolean) ?? /(?:I'm|I am|My name is|This is)\s+([A-Z][a-z]{2,})(?:\s|,|\.)/.exec(description)?.[1] ?? '',
       jobStats: {
-        ...details(page), ...proposals(/Proposals/i.test(activity) ? activity : side), ...age(page), clientLocation: country(page) || null,
+        ...details(page), ...proposals(/Proposals/i.test(activity) ? activity : side), ...age(page), clientViewed: looked?.words ?? null, clientViewedMinutes: looked?.minutes ?? null, clientLocation: country(page) || null,
         interviewingCount: int(/Interview(?:ing|s)[:\s(]+(\d+)/i.exec(activity)), invitesSent: int(/Invites(?: sent)?[:\s(]+(\d+)/i.exec(activity)), unansweredInvites: int(/Unanswered invites[:\s]+(\d+)/i.exec(activity)),
         // Only from the activity box: "12 hires" beside the client is about all their jobs.
         hiredCount: int(/Hires?[:\s(]+(\d+)/i.exec(activity)),
