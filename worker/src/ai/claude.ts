@@ -9,7 +9,8 @@ import type { Env } from '../env';
  * didn't have; Haiku 5.5 sticks to the profile and costs less. Compare again before switching.
  */
 export const MODELS = {
-  letter: { model: 'claude-haiku-5-5', effort: 'medium' },
+  letter: { model: 'claude-haiku-5-5', effort: 'medium' }, // low takes 11 seconds instead of 20, but wrote the worst letter for 9 of 14 jobs
+  repair: { model: 'claude-haiku-5-5', effort: 'low' }, // mends the parts of a letter that failed a check
   name: { model: 'claude-haiku-5-5', effort: 'low' },
   job: { model: 'claude-haiku-5-5', effort: 'low' }, // same verdicts as medium, three times faster
   feed: { model: 'claude-haiku-5-5', effort: 'medium' },

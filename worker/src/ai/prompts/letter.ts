@@ -96,7 +96,15 @@ TIP3: [only when the job post asks for a video or a recording: what to show in i
 CLIENT: [first name or blank]
 ===END===
 
-Before you answer, check: every point the client asked for is answered, the first sentence would fit no other job, the length is right, no link twice, and nothing about ${my} work that isn't in the message.`;
+${RULE}
+HOW TO WORK
+${RULE}
+Somebody is waiting for this letter, so decide each thing once and write it down once:
+1. Which detail of the post opens the letter, and which one or two projects are closest.
+2. What the client asks for, point by point, and what the message really says about each.
+3. The hours.
+Then write the letter straight into ===LETTER===. Don't draft it in your head first, and don't go over it again. Don't count characters or lines and don't look for forbidden words, brackets or double links: a program checks those afterwards.
+The one thing to check yourself, while you write each sentence about ${my} work: does the message really say this, about this project?`;
 };
 
 export const LETTER_FREELANCER = rules(false);

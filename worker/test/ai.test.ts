@@ -1,8 +1,8 @@
 import { env as testEnv } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { polish, quote, readAnswers, trueQuotes } from '../src/ai/letter';
+import { merged, polish, quote, readAnswers, trueQuotes } from '../src/ai/letter';
 import { requests, signature, without } from '../src/ai/letter-asks';
-import { problems } from '../src/ai/letter-checks';
+import { mend, problems } from '../src/ai/letter-checks';
 import { describe as feedPrompt, settle } from '../src/ai/feed';
 import { mentions, readApplicant, readJob } from '../src/ai/input';
 import { alreadyFilled, competition, correct, facts, overLimit, scamSigns, trimHook, type JobAudit } from '../src/ai/job-audit';
@@ -300,11 +300,49 @@ describe('checking a letter', () => {
 
   it('warns when the second try is no better, and never asks a third time', async () => {
     const { letter } = await person();
-    claude.reply = LETTER.replace('I\'d start with', '**First** (this week) I\'d start with');
+    claude.reply = LETTER.replace("I'd start with", "With a robust plan, I'd start with");
     const { data } = await letter('retry-same-');
     expect(claude.asked).toHaveLength(2);
-    expect(data.warnings).toEqual(['It has brackets in it.', 'It had bold marks, which were taken out.']);
-    expect(data.letter).not.toContain('**');
+    expect(data.warnings).toEqual(['It says "robust", which clients often read as AI writing.']);
+  });
+
+  it('mends small mistakes itself, without asking Claude again', async () => {
+    const { letter } = await person();
+    claude.reply = LETTER.replace('Hi Nick,', 'Hi there,').replace("I'd start with pairing", "**First** (this week) I'd start with pairing").replace('without a tap.', 'without a tap (https://fit.example).');
+    const { data } = await letter('mended-here', { job: { ...job, clientName: 'Nick' } });
+    expect(claude.asked).toHaveLength(1);
+    expect(data.warnings).toEqual([]);
+    expect(data.letter).toMatch(/^Hi Nick,/);
+    expect(data.letter).not.toMatch(/[()*]/);
+    expect(data.letter.match(/https:\/\/fit\.example/g)).toHaveLength(1);
+  });
+
+  it('asks only for the part that failed, and keeps the rest of the first reply', async () => {
+    const { letter } = await person();
+    const replies = [LETTER.replace("I'd start with", "With a robust plan, I'd start with"), `===LETTER===${LETTER.split('===LETTER===')[1]!.split('===END===')[0]}===END===\n===META===\nASK1: tests on real phones | no\n===END===`];
+    claude.reply = () => replies.shift()!;
+    const { data } = await letter('part-only--', { questions: ['How many apps like this have you built?'] });
+    expect(claude.asked[1]!.user).toContain('No tips and no hours this time');
+    expect(data.warnings).toEqual([]);
+    expect(data.answers[0]).toMatch(/^Two of them\./);
+    expect(data.tips.length).toBeGreaterThan(0);
+    expect(data.letter).not.toMatch(/PRICE|TIMELINE/);
+    expect(data.asks).toEqual([{ text: 'tests on real phones', covered: false }]);
+    expect(() => merged(LETTER, 'Sorry, no.')).toThrow();
+  });
+
+  it('mends the greeting, brackets, links and long paragraphs without breaking a sentence', () => {
+    expect(mend('Hi there,\n\nYour app (Flutter) needs screen(s).', { client: 'Rana' })).toBe('Hi Rana,\n\nYour app, Flutter, needs screens.');
+    expect(mend('Hi Rana, thanks for the clear post.', { client: 'Rana' })).toBe('Hi Rana, thanks for the clear post.');
+    expect(mend('Your shop is slow.', { client: 'Rana' })).toBe('Hi Rana,\n\nYour shop is slow.');
+    expect(mend('Hi there,\n\n1) Yes, I can.\n2) On Monday.', {})).toBe('Hi there,\n\n1. I can.\n2. On Monday.');
+    expect(mend('Try https://a.example/x now.\n\nIt is live at https://a.example/x/.', {})).toBe('Try https://a.example/x now.\n\nIt is live.');
+    const projects = [{ name: 'FitPulse', url: 'https://fit.example' }];
+    expect(mend('I made FitPulse, a gym app.', { show: true, projects })).toBe('I made FitPulse at https://fit.example, a gym app.');
+    expect(mend("FitPulse's users like it.", { show: true, projects })).toBe("FitPulse's users like it.");
+    const long = `${'The first part is about the band. '.repeat(6)}${'The second part is about the test. '.repeat(5)}`.trim();
+    expect(mend(long, {}).split('\n\n')).toHaveLength(2);
+    expect(mend(long, {}).replace(/\n\n/g, ' ')).toBe(long);
   });
 
   it('keeps the first letter when the second try fails', async () => {
@@ -340,11 +378,12 @@ describe('what the client asks for', () => {
     expect(['Best regards,\nAcme Studios', 'We want the best\nQuality work', 'Thanks for reading\nPlease apply', 'I am Looking for a dev'].map(signature)).toEqual(['', '', '', '']);
   });
 
-  it('greets by that name, and says so when the letter does not', async () => {
+  it('greets by that name, also when Claude forgets it', async () => {
     const { letter } = await person(10);
     const { data } = await letter('name-below', { job: { ...job, clientName: '', reviewText: '', description: 'We need a fitness app.\n\nThank you\nRana' } });
     expect(claude.asked[0]!.user).toContain('CLIENT NAME: Rana');
-    expect(data.warnings[0]).toContain('Rana');
+    expect(data.letter).toMatch(/^Hi Rana,/);
+    expect(data.warnings).toEqual([]);
   });
 
   it('never sends a client to an admin page, and tells the sender', async () => {

@@ -3,7 +3,7 @@ import type { Env } from '../env';
 import { AiFailed, askForText } from './claude';
 import { mentions, type Applicant, type JobPost } from './input';
 import { requests, signature, wantsBadge, wantsFixedPrice, wantsTime, wantsTotal, wantsWork, without } from './letter-asks';
-import { problems, type Problem } from './letter-checks';
+import { mend, noYes, problems, type Problem } from './letter-checks';
 import { LETTER_AGENCY, LETTER_FREELANCER } from './prompts/letter';
 
 /** What the sender chose in the extension. Anything left out keeps the usual way of writing. */
@@ -193,11 +193,21 @@ function forNew(job: JobPost, who: Applicant, style: LetterStyle, questions: str
   ].filter(Boolean).join('\n\n');
 }
 
-/** The second try: the same job, the letter that failed, and what was wrong with it. */
+/** The second try: the same job, the letter that failed, and what was wrong with it. Only what has to change is written again, which is much faster. */
 const again = (reply: string, found: Problem[]) => section('YOUR LAST TRY DID NOT PASS THE CHECKS',
   `This is what you wrote:\n${reply}`,
-  `\nFix exactly this, and keep what was good:\n${found.map((p) => `- ${p.fix}`).join('\n')}`,
-  '\nReturn everything again in the same format, META included.');
+  `\nFix exactly this:\n${found.map((p) => `- ${p.fix}`).join('\n')}`,
+  '\nCopy every sentence that has nothing to do with these points word for word.',
+  'Return ===LETTER=== with the complete letter, then ===META=== with only the ASK lines, judged again. Return ===ANSWERS=== only when one of the answers has to change. No tips and no hours this time.');
+
+/** The mended parts put back into the first reply, so its hours, tips and answers stay. */
+export function merged(first: string, second: string): string {
+  const letter = part(second, 'LETTER'), answers = part(second, 'ANSWERS'), asks = part(second, 'META').match(/^ASK\d+:.*$/gim), meta = part(first, 'META');
+  if (!letter) throw new AiFailed('AI_FAILED', 'no letter in the reply');
+  const block = (tag: string, text: string) => `===${tag}===\n${text}\n===END===`;
+  return [block('LETTER', letter), block('ANSWERS', /^\[\d+\]/m.test(answers) ? answers : part(first, 'ANSWERS')),
+    block('META', asks ? [meta.replace(/^ASK\d+:.*\n?/gim, '').trim(), ...asks].join('\n') : meta)].join('\n');
+}
 
 const forChange = (job: JobPost, who: Applicant, letter: string, request: string, asks: string[]) => [
   describe(job, who),
@@ -321,7 +331,7 @@ function read(reply: string, job: JobPost, who: Applicant, count: number, source
   const estimate = whole && placeholder ? `Their $${job.budgetAmount} looks like a placeholder. The job looks more like ${whole.price} and ${whole.time} at your rate.` : whole && (/^yes\b/i.test(field('PHASE')) || whole.low >= job.budgetAmount! * 2)
     ? `Their $${job.budgetAmount!.toLocaleString('en-US')} pays for a first phase. The whole job looks more like ${whole.price} and ${whole.time} at your rate.` : '';
   return {
-    letter: spaced(polish(raw, hours, who.rate, week)),
+    letter: spaced(polish(raw, hours, who.rate, week)).replace(/\*\*/g, ''),
     answers: readAnswers(part(reply, 'ANSWERS'), count).map((a) => polish(trueQuotes(a, sources), hours, who.rate, week)),
     tips: [[field('TIP1'), estimate].filter(Boolean).join(' '), field('TIP2'), field('TIP3')].filter(Boolean),
     clientName: isName(field('CLIENT')) ? field('CLIENT') : '', asks: readAsks(meta)
@@ -331,8 +341,8 @@ function read(reply: string, job: JobPost, who: Applicant, count: number, source
 const plainText = <T extends Draft>(draft: T): T => ({ ...draft, letter: draft.letter.replace(/\*\*/g, ''), answers: draft.answers.map((a) => a.replace(/\*\*/g, '')) });
 
 /**
- * Ask for a letter and check it. When a check fails, Claude gets one more try with the list of what was
- * wrong; the better of the two is kept, and what is left goes along as a warning.
+ * Ask for a letter and check it. When a check fails, Claude mends just that part once;
+ * the better of the two is kept, and what is left goes along as a warning.
  */
 async function checked(ask: (more?: string) => Promise<string>, open: (reply: string) => Draft, check: (draft: Draft) => Problem[], signal?: AbortSignal): Promise<Letter> {
   let reply = await ask(), draft: Draft;
@@ -343,7 +353,7 @@ async function checked(ask: (more?: string) => Promise<string>, open: (reply: st
   let found = check(draft);
   if (found.length) {
     try {
-      const second = open(await ask(again(reply, found))), left = check(second);
+      const second = open(merged(reply, await ask(again(reply, found)))), left = check(second);
       if (left.length <= found.length) [draft, found] = [second, left];
     } catch (error) {
       if (signal?.aborted) throw error; // otherwise the first letter is still a letter
@@ -392,10 +402,14 @@ const ADD_LINKS = 'Add live links to your portfolio items. Snag AI picks the 1 t
 
 export async function writeLetter(env: Env, job: JobPost, who: Applicant, style: LetterStyle, questions: string[], signal?: AbortSignal): Promise<Letter> {
   const named = { ...job, clientName: await clientName(env, job, signal), asked: without(requests(job.description), questions) }, user = forNew(named, who, style, questions), sources = quotable(named, who, style, ...questions);
+  const linked = projectsFor(named, who).filter((p) => p.url).map((p) => ({ name: p.name.split(/\s+\|\s+/)[0]!, url: p.url })), show = examples(job) && linked.length > 0;
   const letter = await checked(
-    (more) => askForText({ env, job: 'letter', signal, cache: true, maxTokens: 12_000, system: system(who), user: more ? `${user}\n\n${more}` : user }),
-    (reply) => read(reply, named, who, questions.length, sources, style.week),
-    (draft) => problems({ ...draft, sources: [...sources, who.signOff], mine: `${style.note} ${style.priceText}`, length: true, asked: named.asked.length, client: named.clientName, show: examples(job) && who.projects.some((p) => p.url) }), signal);
+    (more) => askForText({ env, job: more ? 'repair' : 'letter', signal, cache: true, maxTokens: 12_000, system: system(who), user: more ? `${user}\n\n${more}` : user }),
+    (reply) => {
+      const draft = read(reply, named, who, questions.length, sources, style.week);
+      return { ...draft, answers: draft.answers.map(noYes), letter: mend(draft.letter, { client: named.clientName, show, projects: linked }) };
+    },
+    (draft) => problems({ ...draft, sources: [...sources, who.signOff], mine: `${style.note} ${style.priceText}`, length: true, asked: named.asked.length, client: named.clientName, show }), signal);
   if (!who.projects.some((p) => p.url)) letter.tips[1] = ADD_LINKS;
   const closed = who.projects.find((p) => p.inside && letter.letter.includes(p.name.split(/\s+\|\s+/)[0]!));
   if (closed) letter.tips[0] = `${closed.name.split(/\s+\|\s+/)[0]} links to an admin page on your profile, so the letter has no link for it. Add its store or website link. ${letter.tips[0] ?? ''}`.trim();
@@ -409,7 +423,7 @@ export async function changeLetter(env: Env, job: JobPost, who: Applicant, style
   const look = (letter: string) => problems({ letter, answers: [], sources: [...sources, who.signOff], mine: `${style.note} ${style.priceText} ${request}`, length: false });
   const before = new Set(look(current).map((p) => p.kind)); // what was there already is their own choice
   const { letter, asks: judged, warnings } = await checked(
-    (more) => askForText({ env, job: 'letter', signal, cache: true, maxTokens: 12_000, system: system(who), user: more ? `${user}\n\n${more}` : user }),
+    (more) => askForText({ env, job: more ? 'repair' : 'letter', signal, cache: true, maxTokens: 12_000, system: system(who), user: more ? `${user}\n\n${more}` : user }),
     (reply) => read(reply, named, who, 0, sources, style.week),
     (draft) => look(draft.letter).filter((p) => !before.has(p.kind)), signal);
   return { letter, asks: judged, warnings };

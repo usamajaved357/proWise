@@ -14,7 +14,47 @@ export const BANNED: [string, RegExp][] = [
 export const SHORTEST = 600, LONGEST = 900, LONGEST_ANSWERS = 1700;
 const LINE = 100; // about how many characters fit on one line in Upwork's box
 const NUMBERED = /^\s*\d+[.)]\s+\S/;
+const linesOf = (block: string) => block.split('\n').reduce((lines, line) => lines + Math.ceil(line.length / LINE), 0);
 export const hasNumberedAnswers = (letter: string) => letter.split('\n').some((line) => NUMBERED.test(line));
+
+// ── Small mistakes, mended by code ───────────────────────────────────────
+/** "Yes, I do" becomes "I do": the fact itself. */
+export const noYes = (text: string) => text.replace(/^(\s*(?:\d+[.)]\s+)?)yes\s*,\s*(\S)/i, (_, start: string, first: string) => start + first.toUpperCase());
+
+/** Two paragraphs instead of one that is too long, cut between the two sentences nearest to the middle. */
+function halved(block: string): string {
+  if (block.includes('\n') || linesOf(block) <= 3) return block;
+  const ends = [...block.matchAll(/[a-z)\d]{2}[.!?]\s+(?=\p{Lu})/gu)].map((m) => m.index + m[0].length).filter((at) => at > 60 && block.length - at > 60);
+  if (!ends.length) return block;
+  const cut = ends.reduce((best, at) => (Math.abs(at - block.length / 2) < Math.abs(best - block.length / 2) ? at : best));
+  return [block.slice(0, cut), block.slice(cut)].map((half) => halved(half.trim())).join('\n\n');
+}
+
+/** What code can put right in an instant, so the AI doesn't have to be asked again. `projects` are the ones with a link. */
+export function mend(letter: string, { client = '', show = false, projects = [] }: { client?: string; show?: boolean; projects?: { name: string; url: string }[] }): string {
+  let out = letter.split('\n').map((line) => noYes(line.replace(/^(\s*\d+)\)(?=\s)/, '$1.'))).join('\n');
+  // Brackets become commas: "an app (Flutter) for" is "an app, Flutter, for".
+  out = out.replace(/\(s\)/g, 's').replace(/[ \t]*\(([^()\n]{1,80})\)([ \t]*)(?=(.?))/g, (all, inside: string, gap: string, next: string) => (/https?:/.test(inside) ? all : `, ${inside.trim()}${/[\p{L}\p{N}]/u.test(next) ? ', ' : gap}`));
+  // The same link a second time goes, when what is left is still a sentence.
+  const seen = new Set<string>();
+  out = out.replace(/(^|[ \t]+at[ \t]+|:[ \t]*|,[ \t]*|[ \t]+)(https?:\/\/[^\s,)]+?)(?=[.,;:!?]*(?:\s|$))/gm, (all, before: string, url: string) => {
+    const same = url.replace(/\/+$/, '');
+    if (!seen.has(same)) { seen.add(same); return all; }
+    return /at[ \t]+$|^[:,]/.test(before) ? '' : all;
+  });
+  if (show && !seen.size) {
+    // The client wants to see work: the link goes right after the first project that is named.
+    const found = projects.map((p) => ({ ...p, at: out.indexOf(p.name) })).filter((p) => p.name.length > 2 && p.at >= 0 && /^(?:[\s,.;:]|$)/.test(out.slice(p.at + p.name.length))).sort((a, b) => a.at - b.at)[0];
+    if (found) out = `${out.slice(0, found.at + found.name.length)} at ${found.url}${out.slice(found.at + found.name.length)}`;
+  }
+  out = out.split(/\n\s*\n/).map((block) => (NUMBERED.test(block) ? block : halved(block))).join('\n\n');
+  if (client) {
+    const greeting = /^\W*(?:hi|hello|hey|dear)\b(?:[ \t]+[\p{L}'’]+){0,3}[ \t]*[,!.]?(?=\s|$)/iu.exec(out)?.[0];
+    if (!greeting) out = `Hi ${client},\n\n${out}`;
+    else if (!new RegExp(`\\b${client}\\b`, 'i').test(greeting)) out = `Hi ${client},${out.slice(greeting.length)}`;
+  }
+  return out;
+}
 
 /** One thing that is wrong: a name for it, what the AI should do about it, and what the person should know. */
 export interface Problem { kind: string; fix: string; tell: string }
@@ -39,7 +79,7 @@ export function problems({ letter, answers, sources, mine, length, asked = 0, cl
   if (/[()]/.test(bare)) add('brackets', 'It has brackets. Rewrite that part without them. {{PRICE}} and {{TIMELINE}} are no brackets: keep those exactly.', 'It has brackets in it.');
   if (/\bquick call\b/i.test(said)) add('call', 'It says "quick call". Take that out and end the way the message says.', 'It still asks for a "quick call".');
   if (/\*\*/.test(letter)) add('bold', 'It has ** in it. Write plain text only.', 'It had bold marks, which were taken out.');
-  if (letter.split(/\n\s*\n/).some((block) => (NUMBERED.test(block) ? block.split('\n').some((line) => line.length > LINE * 3) : block.split('\n').reduce((lines, line) => lines + Math.ceil(line.length / LINE), 0) > 3))) {
+  if (letter.split(/\n\s*\n/).some((block) => (NUMBERED.test(block) ? block.split('\n').some((line) => line.length > LINE * 3) : linesOf(block) > 3))) {
     add('paragraph', 'A paragraph is longer than 3 lines. Keep every paragraph under 250 characters.', 'One paragraph is longer than 3 lines.');
   }
   // YOUR START DATE and the like. Words in capitals that stand in the job or the profile are fine.
