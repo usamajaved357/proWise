@@ -30,11 +30,11 @@
     const v = values(), n = v.score, c = Snag.call(n), p = parts(), { m, ok } = Snag.judge(v, text(), D.prefs), w = Snag.wanted(text(), D.prefs), total = Snag.filterCount(D.prefs), things = `${m.length} thing${m.length > 1 ? 's' : ''}`;
     const named = Object.fromEntries([...Snag.FILTERS, ...Snag.CHECKS].map((f) => [f[1], f[0]])), line = (x) => Object.keys(LINES).find((k) => LINES[k].includes(named[x[0]])), rest = m.filter((x) => !line(x) && named[x[0]] !== 'score');
     // The value itself is at the end of the line already, so only the limit is said for it.
-    const wrong = (x) => { const want = x[2].replace(/^min (.+)/, '$1 or more').replace(/^max (.+)/, 'up to $1'), at = ['wage', 'fixed', 'rate', 'prop', 'age', 'con'].includes(named[x[0]]); return esc(!want ? Snag.plain(x) : at ? `You want ${want}` : `${Snag.plain(x)}, you want ${want}`); };
+    const shown = (x) => ['wage', 'fixed', 'rate', 'prop', 'age', 'con'].includes(named[x[0]]), wrong = (x) => { const want = x[2].replace(/^min (.+)/, '$1 or more').replace(/^max (.+)/, 'up to $1'), at = shown(x); return esc(!want ? Snag.plain(x) : at ? `You want ${want}` : `${Snag.plain(x)}, you want ${want}`); };
     /** What a line says: what is wrong with it first, or else what is good to know. */
     const row = (k, i, name, part, about, value) => {
       const off = m.filter((x) => line(x) === k), mood = off.length ? 'bad' : part === null || /^(Unknown|Not shown)$/.test(part[1]) ? 'none' : Snag.level(part[0]) === 'bad' && k !== 'cost' ? 'warn' : Snag.level(part[0]); // red is only for the person's own filters, and for too few Connects
-      return fact(i, mood, name, off.length ? off.map(wrong).join('. ') : esc(about), esc(value));
+      return fact(i, off.length && !off.some(shown) ? 'bad calm' : mood, name, off.length ? off.map(wrong).join('. ') : esc(about), esc(value));
     };
     const list = (a) => `${a.slice(0, 2).join(', ')}${a.length > 2 ? ` +${a.length - 2}` : ''}`, mine = Snag.range(), fits = [...v.got, ...v.near], cost = S.job.jobStats?.requiredConnects ?? null, left = S.job.jobStats?.availableConnects ?? null;
     const client = [v.spent === null ? '' : `${Snag.money(v.spent)} spent`, v.hire === null ? '' : `${v.hire}% hire rate`, v.pay ? 'verified' : ''].filter(Boolean).join(', '), crowd = [v.int === null ? '' : v.int ? `${v.int} in interviews` : 'Nobody in interviews yet', v.left > 1 ? `${v.left} places to fill` : ''].filter(Boolean).join(', ');
