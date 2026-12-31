@@ -82,7 +82,8 @@ function style(body: Body): LetterStyle {
     tone: text(s.tone, 20), note: text(s.note, 450), must: texts(s.must, 2, 200), only: s.only === true, priceText,
     price: price === 'none' || (price === 'other' && priceText) ? price : 'rate',
     week: Math.min(80, Math.max(5, Math.round(number(s.week) ?? 30))),
-    free: s.free === true, weekly: s.weekly === true
+    free: s.free === true, weekly: s.weekly === true,
+    earlier: list(body.earlier, 6).map(object).map((x) => ({ shape: text(x.shape, 20), letter: text(x.letter, 2500) })).filter((x) => x.letter)
   };
 }
 const NO_JOB = "We couldn't read this job. Reload the page and try again.";

@@ -2,7 +2,7 @@
 (async () => {
   const { esc, icon, ic, badge, a, seg, sw, set, ring, mini, meter, mark } = Snag.kit, K = Snag.kit, D = await Snag.load();
   const NAV = [['profile', 'Profile', 'person'], ['jobs', 'Jobs for you', 'spark'], ['alerts', 'Alerts', 'bell'], ['letters', 'Letters', 'pen'], ['audits', 'Profile audit', 'gauge'], ['credits', 'Credits', 'coin'], ['settings', 'Settings', 'gear']];
-  const S = { view: '', window: '', menu: '', seen: {}, read: null, allWrote: false, job: null, allJobs: false, call: 'all', when: '30', sort: 'best', shown: 10, skips: false, why: null, section: null, after: false, redo: 0, editing: null, adding: false, more: false, rev: 0, group: '', find: '', busy: false, history: [], used: null, problem: '' };
+  const S = { view: '', window: '', menu: '', seen: {}, read: null, allWrote: false, job: null, allJobs: false, call: 'all', when: '30', sort: 'best', shown: 10, skips: false, why: null, section: null, after: false, redo: 0, editing: null, adding: false, more: false, rev: 0, group: '', find: '', story: null, busy: false, history: [], used: null, problem: '' };
   const root = document.getElementById('app'), toast = (t) => K.toast(document.body, t);
   const ago = (t) => { const d = Math.floor((Date.now() - t) / 86_400_000); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
   const since = (t) => { const m = Math.floor((Date.now() - t) / 60_000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 60 * new Date().getHours() + new Date().getMinutes() ? `${Math.floor(m / 60)} hour${m < 120 ? '' : 's'} ago` : ago(t) === 'today' ? 'yesterday' : ago(t); };
@@ -10,7 +10,7 @@
   const profile = () => Snag.profile(), P = () => D.prefs;
 
   const frame = (inside) => `<div class="sn ${Snag.dark() ? 'dark' : ''} dash"><div class="top" ${S.window ? 'inert' : ''}><div class="wrap"><div class="brand"><img class="lg" src="../icons/logo.svg" alt="">Snag AI</div><nav class="tabs" aria-label="Pages">${NAV.map((n) => `<button type="button" ${a('go', n[0])} class="${S.view === n[0] ? 'cur' : ''}" ${S.view === n[0] ? 'aria-current="page"' : ''}><span>${icon(n[2])}${n[1]}</span></button>`).join('')}</nav>${D.user ? K.credits('go', 'credits') : `<button type="button" class="btn p s" ${a('site', 'sign-in.html')}>Sign in</button>`}</div></div>
-    <div class="view" tabindex="-1" ${S.window ? 'inert' : ''}><main class="wrap pg" data-k="${S.view}">${inside}</main>${S.view === 'audits' ? A.paper() : ''}</div>${S.window ? picker() : ''}</div>`;
+    <div class="view" tabindex="-1" ${S.window ? 'inert' : ''}><main class="wrap pg" data-k="${S.view}">${inside}</main>${S.view === 'audits' ? A.paper() : ''}</div>${S.window === 'story' ? storyBox() : S.window ? picker() : ''}</div>`;
   const page = (t, g, d, body, act = '') => frame(`<div class="pg-h"><div><h1>${t} <span class="grad">${g}</span></h1><p>${d}</p></div>${act}</div>${body}`);
   const empty = (t, d, b) => `<div class="card empty"><div class="h3">${t}</div><p>${d}</p>${b}</div>`;
   /** A small button that shows the choice made, and opens the others under it: [value, name, what is said behind it]. */
@@ -50,6 +50,7 @@
     }
   };
   const openWindow = (name) => {
+    if (S.window === 'story') { S.window = ''; const from = S.story?.name; S.story = null; return setTimeout(() => root.querySelector(`.pj[data-k="${CSS.escape(from)}"] .pj-s`)?.focus({ preventScroll: true }), 30); }
     const w = WINDOWS[S.window || name]();
     S.window = S.window ? '' : name; S.find = '';
     if (S.window) S.group = Object.keys(w.groups).find((g) => w.groups[g].includes(w.chosen[0])) ?? w.usual;
@@ -68,6 +69,17 @@
       <div class="ct-f"><div class="grow"><b>${w.count}</b>${full ? '<span>Remove one to add another.</span>' : ''}<div class="chips">${w.chosen.map((x) => `<span class="chip">${esc(x)}<button type="button" aria-label="Remove ${esc(x)}" ${a(w.item, x)}>${icon('x', 2.6)}</button></span>`).join('')}</div></div><button type="button" class="btn p s" ${close}>Done</button></div></section></div>`;
   };
 
+  /** Two questions about one project. The answers are what no other freelancer can write in a letter. */
+  const STORY = [['hard', 'What was hard about it?', 'For example: orders got lost when the wifi dropped, so I kept each one on the phone and sent it again later.'], ['won', 'What changed for the client?', 'For example: lost orders went from about 30 a match to none.']];
+  const storyBox = () => {
+    const t = S.story, x = profile().pieces.find((p) => p.name === t.name), close = a('storyShut');
+    return `<div class="ct"><button type="button" class="ct-x" tabindex="-1" aria-hidden="true" ${close}></button><section class="ct-b st" role="dialog" aria-modal="true" aria-labelledby="ct-t">
+      <div class="ct-h"><div class="grow"><h2 id="ct-t">The story of ${esc(Snag.shortName(t.name))}</h2><p>Letters use it when this project fits the job. Clients remember a real detail, not a list of tools.</p></div><button type="button" class="xb" aria-label="Close" ${close}>${icon('x')}</button></div>
+      ${x?.about ? `<p class="st-a">${esc(x.about.split('\n')[0].slice(0, 220))}</p>` : ''}
+      ${STORY.map(([k, q, hint]) => `<label class="st-q"><b>${q}</b><textarea data-i="story-${k}" maxlength="300" rows="3" placeholder="${hint}">${esc(t[k])}</textarea><small>${300 - t[k].length} characters left</small></label>`).join('')}
+      <div class="ct-f"><p class="grow">Only write what really happened. The client may ask about it.</p><button type="button" class="btn p s" ${a('storyKeep')}>Save</button></div></section></div>`;
+  };
+
   // ── Profile ────────────────────────────────────────────────────────────
   const urlForm = (label) => `<div class="row" style="gap:8px;max-width:620px;margin:0 auto"><input class="inp" data-i="openUrl" placeholder="https://www.upwork.com/freelancers/~..." aria-label="Your Upwork profile link"><button type="button" class="btn p" ${a('openUrl')}>${label}</button></div>`;
   /** The profile audit in one line: its price before, its score and next step after. */
@@ -80,6 +92,8 @@
     const { audit, done } = kept, open = audit.sections.filter((x) => !done[x.id]), next = A.nextUp(p, kept), fixed = audit.sections.length - open.length, score = Snag.auditScore(kept, p.type);
     return line(`<span class="is-${level(score)}">${mini(score)}</span>`, `${kept.goal ? `Ready for ${esc(kept.goal.role)}: ${score}` : `Profile score ${score}`} of 10`, next ? `${fixed ? `${fixed} of ${audit.sections.length} fixed. ` : ''}Next: ${esc(next.label)}, ${esc(next.short.charAt(0).toLowerCase() + next.short.slice(1))}` : 'Everything is fixed. Audit again to see your real score.', `<button type="button" class="btn g s" ${a('fixes', next?.id ?? '')}>See all fixes</button>`);
   };
+  /** The next project worth a story, until two of them have one: that is enough to make letters personal. */
+  const untold = (p) => (p.pieces.filter((x) => x.hard || x.won).length >= 2 ? [] : p.pieces.filter((x) => x.url && x.use !== 'Never' && !x.hard && !x.won && !(p.skip ?? []).includes(`story:${x.name}`)).sort((x, y) => (y.use === 'Always') - (x.use === 'Always')).slice(0, 1));
   /** Small things that hold letters back, each with one click to solve it. */
   const attention = (p) => {
     const short = (x) => esc(Snag.shortName(x.name)), inside = (u) => { try { const { hostname, pathname } = new URL(u); return /^admin\./i.test(hostname) || /^\/(wp-)?(admin|login)\b/i.test(pathname) ? 'an admin page' : /^(staging|stage|dev|test)\.|^localhost$/i.test(hostname) ? 'a test page' : ''; } catch { return ''; } };
@@ -87,6 +101,7 @@
       ...p.pieces.filter((x) => !x.url && x.use !== 'Never').map((x) => [`url:${x.name}`, `${short(x)} has no link`, 'Add it', a('fix', x.name)]),
       ...p.pieces.filter((x) => x.url && x.use !== 'Never' && inside(x.url)).map((x) => [`in:${x.url}`, `${short(x)} opens ${inside(x.url)}`, 'Change it', a('fix', x.name)]),
       ...p.pieces.filter((x) => x.url && x.use === 'Never').map((x) => [`off:${x.name}`, `${short(x)} is never used`, 'Use it', a(`use:${esc(x.name)}`, 'Auto')]),
+      ...untold(p).map((x) => [`story:${x.name}`, `Letters can't tell the story of ${short(x)} yet`, 'Tell it', a('story', x.name)]),
       !p.pieces.length && ['none', 'No projects to show as proof', 'Add one', a('adding')],
       !p.fields.length && ['field', 'No categories set', 'Choose', a('fields')],
       Date.now() - p.savedAt > 14 * 86_400_000 && [`old:${p.savedAt}`, `Last synced ${ago(p.savedAt)}`, 'Sync', a('sync')]
@@ -112,7 +127,7 @@
       const edit = S.editing === x.name, src = picture(D.covers[p.id]?.[x.name]), short = Snag.shortName(x.name);
       return `<article class="card pj ${x.use === 'Never' ? 'no' : x.use === 'Always' ? 'yes' : ''}" data-k="${esc(x.name)}"><div class="pj-i">${src ? `<img src="${src}" alt="">` : `<span>${initials(short)}</span>`}</div><div class="pj-b"><div class="row" style="gap:6px"><b class="grow cut" title="${esc(x.name)}">${esc(short)}</b><button type="button" class="pj-e" aria-label="${edit ? 'Cancel' : `Change the link of ${esc(short)}`}" title="${edit ? 'Cancel' : 'Change the link'}" ${a('edit', x.name)}>${icon(edit ? 'x' : 'pen')}</button></div>
         ${edit ? `<div class="row pj-l"><input class="inp" data-i="link" data-name="${esc(x.name)}" value="${esc(x.url)}" placeholder="Paste the link" aria-label="Link for ${esc(short)}"><button type="button" class="btn p s" ${a('link', x.name)}>Save</button></div>`
-          : `${x.url ? `<a class="cut" href="${esc(x.url)}" target="_blank" rel="noreferrer">${esc(x.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>` : `<button type="button" class="pj-w" ${a('edit', x.name)}>${icon('plus')}Add a link to use it</button>`}${use(x)}`}</div></article>`;
+          : `${x.url ? `<a class="cut" href="${esc(x.url)}" target="_blank" rel="noreferrer">${esc(x.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>` : `<button type="button" class="pj-w" ${a('edit', x.name)}>${icon('plus')}Add a link to use it</button>`}${use(x)}${x.use === 'Never' ? '' : `<button type="button" class="pj-s ${x.hard || x.won ? 'on' : ''}" aria-haspopup="dialog" ${a('story', x.name)}>${icon(x.hard || x.won ? 'check' : 'chat')}${x.hard || x.won ? 'Has its story' : 'Tell its story'}</button>`}`}</div></article>`;
     };
     const skills = r.skillsArr ?? r.skills ?? [], work = r.show?.work ?? [], reviews = r.show?.reviews ?? [];
     const about = [['place', place], ['clock', (r.availability || r.extra || '').replace(/^Available /, '')], ['globe', r.languages && (Array.isArray(r.languages) ? r.languages : r.languages.split(', ')).map((x) => x.split(':')[0]).join(', ')]].filter((x) => x[1]);
@@ -319,9 +334,9 @@
         <section class="card bx">${top('chat', 'How it ends', '')}${row('Last line', K.ending(l))}${row('Weekly updates', '<p>Only if you will really send them</p>', sw('part', l.weekly, 'Weekly updates', 'weekly'))}
           ${row('Your own line', `<input class="inp" data-i="letter.always" value="${esc(l.always)}" maxlength="140" placeholder="For example: I work in your time zone" aria-label="Your own line, for every letter">`)}</section>
         <section class="card pf-l"><div class="ths">${ready.slice(0, 5).map(thumb).join('') || `<span class="tn none">${icon('work')}</span>`}</div><div class="grow"><b>${ready.length ? `${ready.length} project${ready.length === 1 ? '' : 's'} ready as proof` : 'No project to show yet'}</b><span>${!ready.length ? 'Letters are stronger when they show your work.' : always ? `${always} in every letter, the rest when ${ready.length - always === 1 ? 'it fits' : 'they fit'}` : 'Snag picks the ones that fit the job'}</span></div><button type="button" class="btn g s" ${a('go', 'profile')}>${ready.length ? 'Choose' : 'Add one'}</button></section>
-        <section class="card bx">${top('shield', 'Every letter keeps to this', '')}<ul class="lc">${['600 to 900 characters', 'Opens with their problem', 'One project as proof', 'No AI phrases', 'Short paragraphs, plain text', 'Missing facts are pointed out'].map((x) => `<li>${icon('check', 3)}${x}</li>`).join('')}</ul></section></div>
+        <section class="card bx">${top('shield', 'Every letter keeps to this', '')}<ul class="lc">${['Short and to the point', 'Built differently each time', 'One project as proof', 'No AI phrases', 'Short paragraphs, plain text', 'Missing facts are pointed out'].map((x) => `<li>${icon('check', 3)}${x}</li>`).join('')}</ul></section></div>
       <section class="card lx" aria-label="Example letter"><div class="lx-h"><svg class="orb" viewBox="0 0 64 64" aria-hidden="true">${K.LOGO}</svg><b class="grow">Example letter</b><span><b>${count}</b> characters</span></div><ol>${parts.map(part).join('')}</ol><div class="lx-f"><span><mark>Marked</mark> comes from your profile</span><span>Real letters are written for each job</span></div></section></div>
-      ${wrote.length ? `<div class="bar"><h2>Letters you wrote <span>${wrote.length}</span></h2><p>Kept only in this browser. Click one to read it again.</p></div><section class="card jg" aria-label="Letters you wrote"><ul>${wrote.slice(0, S.allWrote ? wrote.length : 4).map(written).join('')}</ul>${wrote.length > 4 ? `<button type="button" class="tl jl-all" ${a('allWrote')}>${S.allWrote ? 'Show fewer' : `Show ${wrote.length - 4} more`}</button>` : ''}</section>` : ''}
+      ${wrote.length ? `<div class="bar"><h2>Letters you wrote <span>${wrote.length}</span></h2><p>Saved in this browser. New letters are compared with your last 5, so they don't sound the same.</p></div><section class="card jg" aria-label="Letters you wrote"><ul>${wrote.slice(0, S.allWrote ? wrote.length : 4).map(written).join('')}</ul>${wrote.length > 4 ? `<button type="button" class="tl jl-all" ${a('allWrote')}>${S.allWrote ? 'Show fewer' : `Show ${wrote.length - 4} more`}</button>` : ''}</section>` : ''}
       <footer class="end"><p>Snag AI is told never to claim work that is not on your profile. Read every letter before you send it.</p></footer>`);
   };
 
@@ -371,6 +386,9 @@
       if (p.pieces.some((x) => x.name.toLowerCase() === name.toLowerCase())) return toast('You already have a project with that name.');
       p.pieces = [{ name, url, about, skills: [], role: '', mine: true, added: true, use: 'Auto' }, ...p.pieces]; S.adding = false; await Snag.save('profiles');
     },
+    story: (n) => { const x = profile().pieces.find((p) => p.name === n); S.story = { name: n, hard: x.hard ?? '', won: x.won ?? '' }; S.window = 'story'; setTimeout(() => root.querySelector('.st textarea')?.focus({ preventScroll: true }), 30); },
+    storyShut: () => openWindow(),
+    storyKeep: async () => { const { name, hard, won } = S.story; Object.assign(profile().pieces.find((p) => p.name === name), { hard: hard.trim(), won: won.trim() }); openWindow(); await Snag.save('profiles'); toast(hard.trim() || won.trim() ? 'Saved. Letters can tell it now.' : 'The story is empty now.'); },
     fields: () => openWindow('fields'), lands: () => openWindow('lands'),
     group: (g) => { S.group = g; S.find = root.querySelector('.ct-s input').value = ''; },
     field: async (f) => {
@@ -406,7 +424,7 @@
   };
   const route = () => { const v = location.hash.slice(1); S.view = V[v] ? v : 'profile'; S.window = S.menu = ''; S.seen = {}; document.title = `${NAV.find((n) => n[0] === S.view)[1]} · Snag AI`; };
   route();
-  const draw = K.mount(root, () => V[S.view](), actions, (key, value) => { if (key === 'find') S.find = value; else if (!A.typed(key, value)) { if (/^(lim|range)\./.test(key)) delete P().off[key.startsWith('range') ? 'wage' : key.slice(4)]; K.typed(key, value); } });
+  const draw = K.mount(root, () => V[S.view](), actions, (key, value) => { if (key === 'find') S.find = value; else if (key.startsWith('story-')) S.story[key.slice(6)] = value; else if (!A.typed(key, value)) { if (/^(lim|range)\./.test(key)) delete P().off[key.startsWith('range') ? 'wage' : key.slice(4)]; K.typed(key, value); } });
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.window) { openWindow(); draw(); } });
   // An open menu closes with Escape or a click anywhere else, and the arrow keys walk through it.
   addEventListener('keydown', (e) => {

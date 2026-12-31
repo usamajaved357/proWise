@@ -48,7 +48,7 @@
     return `<button type="button" class="cr ${n <= prefs.low ? 'low' : ''}" title="Get more credits" ${a(act, arg)}><svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M12 5.800l1.700 4.500 4.500 1.700-4.500 1.700L12 18.200l-1.700-4.500L5.800 12l4.500-1.700z"/></svg><span><b>${n.toLocaleString('en-US')}</b> credit${n === 1 ? '' : 's'}</span><i>${K.icon('plus', 2.6)}</i></button>`;
   };
   /** How a letter ends: with a question, or by asking when they are free to talk. */
-  K.ending = (l) => K.seg('ending', [['ask', 'With a question'], ['free', "When they're free"]], l.free ? 'free' : 'ask', 'How the letter ends');
+  K.ending = (l) => K.seg('ending', [['ask', 'What fits the job'], ['free', "When they're free"]], l.free ? 'free' : 'ask', 'How the letter ends');
   K.TONES = ['Professional', 'Friendly', 'Direct', 'Enthusiastic'];
 
   // Portfolio projects have no logo, so each gets a picture that fits what it is.

@@ -227,9 +227,9 @@
     }
     if (!Snag.form.there()) return toast('The letter box is not on this page yet.');
     const typed = Snag.form.letter().trim(), before = letters()?.vers[0]?.own ? [letters().vers[0]] : typed && !letters() ? [{ own: true, letter: typed, answers: [], asks: [] }] : [], id = crypto.randomUUID();
-    const answer = await long('letter', 4500, () => Snag.api('/ai/letter', { id, job: Snag.jobForServer(job), who: Snag.who(p, { facts: true }), settings: settings(p), categories: p.fields, questions: Snag.form.questions() }));
+    const answer = await long('letter', 4500, () => Snag.api('/ai/letter', { id, job: Snag.jobForServer(job), who: Snag.who(p, { facts: true }), settings: settings(p), categories: p.fields, questions: Snag.form.questions(), earlier: Snag.lastLetters(job.id) }));
     if (!good(answer, 'write')) return;
-    const vers = [...before, { letter: answer.letter, answers: answer.answers.filter(Boolean).length ? answer.answers : [], asks: answer.asks, tip: tipOf(answer), warn: answer.warnings }];
+    const vers = [...before, { shape: answer.shape, letter: answer.letter, answers: answer.answers.filter(Boolean).length ? answer.answers : [], asks: answer.asks, tip: tipOf(answer), warn: answer.warnings }];
     D.work[job.id] = { ...D.work[job.id], letters: { id, vers, v: vers.length - 1, changes: 0, at: Date.now() } };
     Snag.form.fill(answer.letter, answer.answers);
     S.step = 'letter';
@@ -253,7 +253,7 @@
     if (me !== run) return;
     S.busy = null;
     if (!good(answer)) return;
-    l.vers = [...l.vers.slice(0, l.v + 1), { letter: answer.letter, answers: v.answers, asks: answer.asks.length ? answer.asks : v.asks, warn: answer.warnings }].slice(-8);
+    l.vers = [...l.vers.slice(0, l.v + 1), { shape: v.shape, letter: answer.letter, answers: v.answers, asks: answer.asks.length ? answer.asks : v.asks, warn: answer.warnings }].slice(-8);
     l.v = l.vers.length - 1;
     l.changes++;
     Snag.form.fill(answer.letter);

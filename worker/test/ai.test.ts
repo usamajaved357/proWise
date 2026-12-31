@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { merged, polish, quote, readAnswers, trueQuotes } from '../src/ai/letter';
 import { requests, signature, without } from '../src/ai/letter-asks';
 import { mend, problems } from '../src/ai/letter-checks';
+import { isShort, lookBack, repeated, shapeFor } from '../src/ai/letter-shape';
 import { describe as feedPrompt, settle } from '../src/ai/feed';
 import { mentions, readApplicant, readJob } from '../src/ai/input';
 import { alreadyFilled, competition, correct, facts, overLimit, scamSigns, trimHook, type JobAudit } from '../src/ai/job-audit';
@@ -196,7 +197,7 @@ describe('cover letters', () => {
     expect(user).toContain('show FitPulse and no other project');
     expect(data.asks).toEqual([{ text: 'Bluetooth pairing', covered: true }, { text: 'Weekly updates', covered: false }]);
     await letter('choices-none');
-    expect(claude.asked.at(-1)!.user).toContain('one short, specific question about their project');
+    expect(claude.asked.at(-1)!.user).toMatch(/ENDING: (?:one short, specific question|one short sentence with what you would need|no closing line)/);
     await letter('choices-cost', { settings: { price: 'other', priceText: '$2,400 fixed', week: 'nonsense' }, who: { ...who, profile: { ...who.profile, earnings: '$120K+' } } });
     expect(claude.asked.at(-1)!.user).toContain('Say exactly "$2,400 fixed"');
     expect(claude.asked.at(-1)!.user).toContain('Earned on Upwork: $120K+');
@@ -239,6 +240,61 @@ describe('cover letters', () => {
     expect(claude.asked.at(-1)!.system).toContain('for an agency');
     expect(claude.asked.at(-1)!.user).toContain('Sign-off: Pixel Co');
     expect(claude.asked.at(-1)!.user).toContain('$30-$50/hr');
+  });
+});
+
+describe('letters that differ', () => {
+  const post = readJob({ title: 'React developer', description: 'We need a booking app for our clinic, with payments and reminders. '.repeat(10) })!, old = (shape: string, letter = 'Hi there,\n\nText.') => ({ shape, letter });
+  const LAST = 'Hi Tom,\n\nIn FitPulse a trainer sees all thirty bands at once on one screen, even when one drops out.\n\nMy rate is $45/hr and I have thirty hours a week free for you.\n\nBest regards,\nAnn';
+
+  it('builds a letter another way than the last three', () => {
+    const seen: string[] = [];
+    for (let i = 0; i < 12; i++) { const shape = shapeFor(post, 'Ann', seen.map((x) => old(x))); expect(seen.slice(0, 3)).not.toContain(shape); seen.unshift(shape); }
+    expect(new Set(seen).size).toBeGreaterThan(3);
+    expect(shapeFor(post, 'Ann', [old('something else')])).toBeTruthy();
+  });
+
+  it('starts with the cause when something is broken, but not twice in a row', () => {
+    const broken = readJob({ title: 'Fix our app', description: 'The app crashes at checkout and we see duplicate payments.' })!;
+    expect(shapeFor(broken, 'Ann', [])).toBe('cause');
+    expect(shapeFor(broken, 'Ann', [old('cause')])).not.toBe('cause');
+    expect(isShort(broken, 0)).toBe(true);
+    expect(isShort(broken, 3)).toBe(false);
+    expect(isShort(post, 0)).toBe(false);
+  });
+
+  it('finds a sentence from an earlier letter, but not the price, a new one, or what the sender always says', () => {
+    const same = 'In FitPulse a trainer sees all thirty bands at once on one screen, also on old phones.', letter = (x: string) => `Hi Sue,\n\n${x}\n\nBest regards,\nAnn`;
+    expect(repeated(letter(same), [old('work', LAST)])).toEqual([same]);
+    expect(repeated(letter('My rate is $45/hr and I have thirty hours a week free for you.'), [old('work', LAST)])).toEqual([]);
+    expect(repeated(letter('Pairing a band takes a trainer two seconds, because the app remembers each of them.'), [old('work', LAST)])).toEqual([]);
+    expect(repeated(letter(same), [old('work', LAST)], same)).toEqual([]);
+    expect(lookBack([old('work', LAST)])).toEqual([]); // one sentence: nothing to compare a beginning and an end with
+  });
+
+  it('tells Claude about earlier letters and the stories, and has a repeated sentence written new', async () => {
+    const { letter } = await person(10), again = 'FitPulse has the same pairing flow for your trainers and it works on every phone, https://fit.example';
+    const mine = { ...who, profile: { ...who.profile, portfolios: [{ ...who.profile.portfolios[0], hard: 'Bands lost their pairing in the gym.', won: 'Setup went from ten minutes to one.' }] } };
+    const with_ = LETTER.replace(/FitPulse has[^\n]+/, again), replies = [with_, LETTER];
+    claude.reply = () => replies.shift()!;
+    const { data } = await letter('earlier-one', { who: mine, earlier: [{ shape: 'work', letter: `Hi Bo,\n\nThe first words of the last letter are standing right here for you.\n\n${again}\n\nBest regards,\nAnn` }, { shape: 'x' }, 'junk'] });
+    const [first, second] = claude.asked;
+    expect(first!.user).toContain("WHAT WAS HARD, in the sender's own words: Bands lost their pairing in the gym.");
+    expect(first!.user).toContain('Setup went from ten minutes to one.');
+    expect(first!.user).toContain('Began: The first words of the last letter');
+    expect(second!.user).toContain("nearly the same as in the sender's last letters");
+    expect(data.warnings).toEqual([]);
+    expect(data.shape).toMatch(/^[a-z]+$/);
+    expect(data.shape).not.toBe('work');
+  });
+
+  it('moves a price that stands alone, and lets a short post have a short letter', () => {
+    expect(mend('Hi there,\n\nPayments go through one key per order.\n\nMy rate is $25/hr.\n\nIs it live?', {})).toBe('Hi there,\n\nPayments go through one key per order. My rate is $25/hr.\n\nIs it live?');
+    expect(mend('Hi there,\n\nMy rate is $25/hr.', {})).toBe('Hi there,\n\nMy rate is $25/hr.');
+    const check = (n: number, short: boolean) => problems({ letter: `Hi there,\n\n${'We talk. '.repeat(n)}`, answers: [], sources: [], mine: '', length: true, short }).map((p) => p.kind);
+    expect(check(40, true)).not.toContain('length');
+    expect(check(40, false)).toContain('length');
+    expect(problems({ letter: 'Do you share a doctor? That decides how it works.', answers: [], sources: [], mine: '', length: true }).map((p) => p.kind)).toContain('stock');
   });
 });
 

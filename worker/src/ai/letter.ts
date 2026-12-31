@@ -4,6 +4,7 @@ import { AiFailed, askForText } from './claude';
 import { mentions, type Applicant, type JobPost } from './input';
 import { requests, signature, wantsBadge, wantsFixedPrice, wantsTime, wantsTotal, wantsWork, without } from './letter-asks';
 import { mend, noYes, problems, type Problem } from './letter-checks';
+import { isShort, lookBack, rateHow, shapeFor, shapeLines, type Earlier } from './letter-shape';
 import { LETTER_AGENCY, LETTER_FREELANCER } from './prompts/letter';
 
 /** What the sender chose in the extension. Anything left out keeps the usual way of writing. */
@@ -19,19 +20,13 @@ export interface LetterStyle {
   note: string;
   /** Names of portfolio projects that have to be in the letter; with `only`, no others may be used as proof. */
   must: string[]; only: boolean;
+  /** Their last letters for other jobs, newest first. */
+  earlier: Earlier[];
 }
 /** Something the client asked for, and whether the letter covers it. */
 export interface Ask { text: string; covered: boolean }
-export interface Letter { letter: string; answers: string[]; tips: string[]; clientName: string; asks: Ask[]; /** What is still not right after a second try, for the sender to look at. */ warnings: string[] }
+export interface Letter { /** How the letter is built, so the next one can be built differently. */ shape?: string; letter: string; answers: string[]; tips: string[]; clientName: string; asks: Ask[]; /** What is still not right after a second try, for the sender to look at. */ warnings: string[] }
 
-/** One shape for each letter. Left to itself the AI opens every letter the same way, and two people using Snag on one job would sound alike. */
-const OPENINGS = [
-  'a consequence: what one named part of this job means for their users or their business when it is done well, using only what the post says.',
-  'a question whose answer changes how you would build this, then in a few words why it matters. End the letter with a different question.',
-  'a choice with a reason: what you would pick or do for one named part of this job, and because of which detail in the post.',
-  'a detail read closely: one thing the client wrote that others will skip over, and what it means for the work.'
-];
-const opening = (job: JobPost, who: Applicant) => OPENINGS[[...`${who.name}${job.title}${job.description.slice(0, 200)}`].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 9973, 7) % OPENINGS.length]!;
 
 const RULE = '━'.repeat(40);
 const section = (title: string, ...lines: (string | false | undefined)[]) => [RULE, title, RULE, ...lines.filter(Boolean)].join('\n');
@@ -68,7 +63,7 @@ const DESIGN = /\bfigma\s+(design|file|prototype)\b|\bui.?ux\s+design\b|\bweb\s+
 const everything = (job: JobPost) => `${job.title} ${job.description} ${job.skills}`;
 
 /** How to write the line with the price and the time. The numbers are worked out here, never by the AI. */
-function scopeRule(job: JobPost, who: Applicant, style: LetterStyle): string {
+function scopeRule(job: JobPost, who: Applicant, style: LetterStyle, shape: string): string {
   if (style.price === 'none') return 'SCOPE LINE: none. The sender chose to leave the price out. Do not mention a price, a rate, a budget or a timeline. DO NOT use {{PRICE}} or {{TIMELINE}}.';
   if (style.price === 'other' && style.priceText) return `SCOPE LINE: the sender set the price. Say exactly "${style.priceText}" and what it covers. DO NOT calculate another price. DO NOT use {{PRICE}} or {{TIMELINE}}.`;
   const asked = asksOf(job), long = ONGOING.test(`${everything(job)} ${job.budget} ${job.timeline}`);
@@ -91,14 +86,14 @@ DO NOT write a price worked out from hours. DO NOT use {{PRICE}} or {{TIMELINE}}
   if (long && !wantsFixedPrice(asked)) {
     return `SCOPE LINE — ONGOING ROLE:
 This is a long-term ongoing position, not a fixed project.
-Write one plain sentence, like: "${who.agency ? 'Our' : 'My'} rate is ${who.rateText}."${who.availability ? ` The sender is available like this: ${who.availability}.` : ''} Add availability only when the profile shows it.
+Say the rate, ${who.rateText}, ${rateHow(shape)}.${who.availability ? ` The sender is available like this: ${who.availability}.` : ''} Add availability only when the profile shows it.
 DO NOT write "estimated X weeks" or "X-Y months": there is no fixed endpoint.
 DO NOT use {{PRICE}} or {{TIMELINE}} placeholders.`;
   }
   // They pay by the hour and said themselves how long it takes: a number of weeks of our own only contradicts them.
   if (job.hourly && /month/i.test(job.timeline) && !wantsFixedPrice(asked) && !wantsTime(asked) && !wantsTotal(asked)) {
     return `SCOPE LINE — HOURLY, AND THE CLIENT SAID HOW LONG: ${job.timeline}.
-Write one plain sentence, like: "${who.agency ? 'Our' : 'My'} rate is ${who.rateText}." Leave out any number of weeks or a total. DO NOT use {{PRICE}} or {{TIMELINE}}.`;
+Say the rate, ${who.rateText}, ${rateHow(shape)}. Leave out any number of weeks or a total. DO NOT use {{PRICE}} or {{TIMELINE}}.`;
   }
   const byHour = job.hourly && !wantsFixedPrice(asked);
   return `SCOPE LINE — MANDATORY PLACEHOLDER RULE:
@@ -153,9 +148,9 @@ function describe(job: JobPost, who: Applicant): string {
       who.agency && (who.team ? `Visible team roster: ${who.team}` : 'Team roster not detailed on profile'),
       `Skills matching this job: ${(matching.length ? matching.slice(0, 6) : who.skills.slice(0, 4)).join(', ')}`),
     section(examples(job) ? 'PORTFOLIO — THE CLIENT ASKED FOR EXAMPLES, SO USE THE 2 CLOSEST' : 'PORTFOLIO — USE ONLY THE 1 THAT COMES CLOSEST',
-      'Closest means: does the thing this client needs, like live updates, payments or bookings. The same tools come second. Say what it has in common with this job.',
+      'Closest means: does the thing this client needs, like live updates, payments or bookings. The same tools come second. Say what it has in common with this job, with a specific detail taken from the text here.',
       projects.map((p, i) => [`${i + 1}. ${p.name || 'Project'}`, p.url ? `   URL: ${p.url}` : '   URL: none. Only use it when it is clearly closer than every project with a link, and then by name, without a link',
-        p.description && `   Desc: ${p.description.slice(0, 300)}`, p.skills && `   Skills: ${p.skills}`, p.role && `   Role: ${p.role}`].filter(Boolean).join('\n')).join('\n\n') || 'none provided'),
+        p.description && `   Desc: ${p.description.slice(0, 900)}`, p.hard && `   WHAT WAS HARD, in the sender's own words: ${p.hard}`, p.won && `   WHAT CHANGED FOR THE CLIENT, in the sender's own words: ${p.won}`, p.skills && `   Skills: ${p.skills}`, p.role && `   Role: ${p.role}`].filter(Boolean).join('\n')).join('\n\n') || 'none provided'),
     who.quotes.length > 0 && section('WHAT PAST CLIENTS SAID — OPTIONAL PROOF',
       'Quote at most ONE, and only when it answers a worry this client has, like a developer who went quiet, poor quality or missed dates. Copy 4 to 15 words in a row exactly, stopping where the thought is complete, inside "double quotes", and introduce them plainly: A past client wrote: "...". It takes the place of another sentence, so the letter gets no longer. If none fits, quote nothing.',
       who.quotes.map((q) => `- "${q.text}"${q.job ? ` (job: ${q.job})` : ''}`).join('\n')),
@@ -169,26 +164,25 @@ function describe(job: JobPost, who: Applicant): string {
 const askLines = (asks: string[], points = 0) => `In META add ${asks.length ? 'these lines, with the same words' : points > 1 ? `one line for each of the ${points} points the client asks for in the proposal, in 2 to 5 plain words each` : 'up to 4 lines for what this client most wants to see in a proposal, 2 to 4 plain words each'}, and judge strictly whether your letter covers each one:
 ${(asks.length ? asks : ['[what they want]', '[what they want]']).map((ask, i) => `ASK${i + 1}: ${ask} | yes or no`).join('\n')}`;
 
-function forNew(job: JobPost, who: Applicant, style: LetterStyle, questions: string[]): string {
+function forNew(job: JobPost, who: Applicant, style: LetterStyle, questions: string[], shape: string): string {
+  const asked = asksOf(job).length, back = lookBack(style.earlier);
   return [
     describe(job, who),
     questions.length > 0 && section('SCREENING QUESTIONS', 'Answer each one in ===ANSWERS===, numbered to match. 2-3 sentences each.', questions.map((q, i) => `[${i + 1}] ${q}`).join('\n')),
     section('THIS LETTER',
       !projectsFor(job, who).some((p) => p.url) && '- No project has a link, so leave the proof line out.',
-      `- OPENING SHAPE FOR THIS LETTER: ${opening(job, who)} Only use features, tools, people, numbers and problems the post really mentions, never ones you'd expect in such a job. Don't write that something "comes first" or has to be done "before anything else".`,
+      ...shapeLines(shape, { asked, short: isShort(job, asked), free: style.free }),
       `- ${fieldAdvice(who)}`,
-      style.free
-        ? '- ENDING: ask in one short sentence when they are free in the coming days, so a call can be planned. No question about the project.'
-        : '- ENDING: one short, specific question about their project that only somebody who read the post could ask. Never "What is your budget?" or "When do you need this?".',
       `- TONE. ${TONES[style.tone] ?? TONES.professional}`,
       style.must.length > 0 && (style.only
         ? `- The sender picked the proof: show ${style.must.join(' and ')} and no other project, whatever the rules above say. The rest of the portfolio is only there so you know what they have really done.`
         : `- Always include ${style.must.join(' and ')}.`),
       style.weekly && '- Promise a short written update every week, in one sentence.',
       style.note && `- The sender wrote this line themselves and it is true. It has to be in the letter, in these words or very close: "${style.note}"`,
+      back.length > 0 && `- THE SENDER'S LAST LETTERS, for other jobs, began and ended like this. Take no facts from them. Begin and end this one in another way, with other words:\n${back.join('\n')}`,
       '- TIP1 has at most 35 words.',
-      `\n${scopeRule(job, who, style)}`,
-      `\n${askLines([], asksOf(job).length)}`,
+      `\n${scopeRule(job, who, style, shape)}`,
+      `\n${askLines([], asked)}`,
       '\nWrite the letter now.')
   ].filter(Boolean).join('\n\n');
 }
@@ -401,7 +395,8 @@ Rules:
 const ADD_LINKS = 'Add live links to your portfolio items. Snag AI picks the 1 that fits each job best and says what it has in common, which makes every letter stronger.';
 
 export async function writeLetter(env: Env, job: JobPost, who: Applicant, style: LetterStyle, questions: string[], signal?: AbortSignal): Promise<Letter> {
-  const named = { ...job, clientName: await clientName(env, job, signal), asked: without(requests(job.description), questions) }, user = forNew(named, who, style, questions), sources = quotable(named, who, style, ...questions);
+  const named = { ...job, clientName: await clientName(env, job, signal), asked: without(requests(job.description), questions) };
+  const shape = shapeFor(job, who.name, style.earlier), short = isShort(named, named.asked.length), user = forNew(named, who, style, questions, shape), sources = quotable(named, who, style, ...questions);
   const linked = projectsFor(named, who).filter((p) => p.url).map((p) => ({ name: p.name.split(/\s+\|\s+/)[0]!, url: p.url })), show = examples(job) && linked.length > 0;
   const letter = await checked(
     (more) => askForText({ env, job: more ? 'repair' : 'letter', signal, cache: true, maxTokens: 12_000, system: system(who), user: more ? `${user}\n\n${more}` : user }),
@@ -409,7 +404,8 @@ export async function writeLetter(env: Env, job: JobPost, who: Applicant, style:
       const draft = read(reply, named, who, questions.length, sources, style.week);
       return { ...draft, answers: draft.answers.map(noYes), letter: mend(draft.letter, { client: named.clientName, show, projects: linked }) };
     },
-    (draft) => problems({ ...draft, sources: [...sources, who.signOff], mine: `${style.note} ${style.priceText}`, length: true, asked: named.asked.length, client: named.clientName, show }), signal);
+    (draft) => problems({ ...draft, sources: [...sources, who.signOff], mine: `${style.note} ${style.priceText}`, length: true, short, earlier: style.earlier, asked: named.asked.length, client: named.clientName, show }), signal);
+  letter.shape = shape;
   if (!who.projects.some((p) => p.url)) letter.tips[1] = ADD_LINKS;
   const closed = who.projects.find((p) => p.inside && letter.letter.includes(p.name.split(/\s+\|\s+/)[0]!));
   if (closed) letter.tips[0] = `${closed.name.split(/\s+\|\s+/)[0]} links to an admin page on your profile, so the letter has no link for it. Add its store or website link. ${letter.tips[0] ?? ''}`.trim();

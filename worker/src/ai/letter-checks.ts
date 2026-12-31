@@ -1,6 +1,8 @@
 // A last look at every letter, done by code: it costs nothing and never misses. What fails is sent back
 // to the AI once. What is still wrong after that is shown to the person as a warning.
 
+import { repeated, type Earlier } from './letter-shape';
+
 /** Words clients read as AI writing: how they are written in the instructions, and how to find them. */
 export const BANNED: [string, RegExp][] = [
   ['proven track record', /\bproven track record\b/i], ['track record of success', /\btrack record of success\b/i], ['seamless', /\bseamless(ly)?\b/i], ['robust', /\brobust\b/i], ['leverage', /\bleverag(e|es|ed|ing)\b/i],
@@ -11,7 +13,7 @@ export const BANNED: [string, RegExp][] = [
   ['crystal clear', /\bcrystal[- ]clear\b/i], ['from day one', /\bfrom day one\b/i], ['slips by weeks', /\bslips? by weeks\b/i]
 ];
 
-export const SHORTEST = 600, LONGEST = 900, LONGEST_ANSWERS = 1700;
+export const SHORTEST = 600, LONGEST = 900, LONGEST_ANSWERS = 1700, SHORT_POST = [300, 800] as const;
 const LINE = 100; // about how many characters fit on one line in Upwork's box
 const NUMBERED = /^\s*\d+[.)]\s+\S/;
 const linesOf = (block: string) => block.split('\n').reduce((lines, line) => lines + Math.ceil(line.length / LINE), 0);
@@ -20,6 +22,17 @@ export const hasNumberedAnswers = (letter: string) => letter.split('\n').some((l
 // ── Small mistakes, mended by code ───────────────────────────────────────
 /** "Yes, I do" becomes "I do": the fact itself. */
 export const noYes = (text: string) => text.replace(/^(\s*(?:\d+[.)]\s+)?)yes\s*,\s*(\S)/i, (_, start: string, first: string) => start + first.toUpperCase());
+
+/** A price that stands alone is the mark of a form letter, so it moves up to the paragraph before it. */
+function priceMoved(letter: string): string {
+  const out: string[] = [];
+  for (const block of letter.split(/\n\s*\n/)) {
+    const before = out.at(-1), alone = /^(?:My|Our) rate is \$?[^!?\n]{1,90}\.$/.test(block.trim());
+    if (alone && out.length > 1 && !before!.includes('\n') && !NUMBERED.test(before!) && !/\?$/.test(before!) && linesOf(`${before} ${block}`) <= 3) out[out.length - 1] = `${before} ${block.trim()}`;
+    else out.push(block);
+  }
+  return out.join('\n\n');
+}
 
 /** Two paragraphs instead of one that is too long, cut between the two sentences nearest to the middle. */
 function halved(block: string): string {
@@ -47,7 +60,7 @@ export function mend(letter: string, { client = '', show = false, projects = [] 
     const found = projects.map((p) => ({ ...p, at: out.indexOf(p.name) })).filter((p) => p.name.length > 2 && p.at >= 0 && /^(?:[\s,.;:]|$)/.test(out.slice(p.at + p.name.length))).sort((a, b) => a.at - b.at)[0];
     if (found) out = `${out.slice(0, found.at + found.name.length)} at ${found.url}${out.slice(found.at + found.name.length)}`;
   }
-  out = out.split(/\n\s*\n/).map((block) => (NUMBERED.test(block) ? block : halved(block))).join('\n\n');
+  out = priceMoved(out).split(/\n\s*\n/).map((block) => (NUMBERED.test(block) ? block : halved(block))).join('\n\n');
   if (client) {
     const greeting = /^\W*(?:hi|hello|hey|dear)\b(?:[ \t]+[\p{L}'’]+){0,3}[ \t]*[,!.]?(?=\s|$)/iu.exec(out)?.[0];
     if (!greeting) out = `Hi ${client},\n\n${out}`;
@@ -58,19 +71,19 @@ export function mend(letter: string, { client = '', show = false, projects = [] 
 
 /** One thing that is wrong: a name for it, what the AI should do about it, and what the person should know. */
 export interface Problem { kind: string; fix: string; tell: string }
-export interface Checked { letter: string; answers: string[]; /** The job and the profile: capitals that stand there are names, not gaps. */ sources: string[]; /** What the sender asked the letter to say, in their own words. */ mine: string; /** False for a change: somebody who asks for a shorter letter gets one. */ length: boolean; /** How many things the client asked for in the post. */ asked?: number; /** The client's first name, when it is known. */ client?: string; /** The client wants to see work, and there is work with a link to show. */ show?: boolean }
+export interface Checked { letter: string; answers: string[]; /** The job and the profile: capitals that stand there are names, not gaps. */ sources: string[]; /** What the sender asked the letter to say, in their own words. */ mine: string; /** False for a change: somebody who asks for a shorter letter gets one. */ length: boolean; /** How many things the client asked for in the post. */ asked?: number; /** The client's first name, when it is known. */ client?: string; /** The client wants to see work, and there is work with a link to show. */ show?: boolean; /** The post is a few lines, so the letter is short too. */ short?: boolean; /** The sender's last letters for other jobs. */ earlier?: Earlier[] }
 
-export function problems({ letter, answers, sources, mine, length, asked = 0, client = '', show = false }: Checked): Problem[] {
+export function problems({ letter, answers, sources, mine, length, asked = 0, client = '', show = false, short = false, earlier = [] }: Checked): Problem[] {
   const found: Problem[] = [], add = (kind: string, fix: string, tell: string) => found.push({ kind, fix, tell });
   const known = sources.join('\n'), bare = letter.replace(/https?:\/\/\S+/g, ''), own = bare.replace(/["“][^"”]*["”]/g, ''), said = [own, ...answers].join('\n');
 
-  const most = asked > 1 ? LONGEST_ANSWERS : asked ? LONGEST + 200 : LONGEST, numbered = letter.split('\n').filter((line) => NUMBERED.test(line)).length;
+  const least = short ? SHORT_POST[0] : SHORTEST, most = short ? SHORT_POST[1] : asked > 1 ? LONGEST_ANSWERS : asked ? LONGEST + 200 : LONGEST, numbered = letter.split('\n').filter((line) => NUMBERED.test(line)).length;
   if (asked > 1 && numbered < asked) {
     add('asks', `The client asks for ${asked} things and the letter answers ${numbered} of them as a numbered list. Answer all ${asked}, in their order, one short line each. Cut the approach and the proof to make room.`, `The client asked for ${asked} things, and not all of them are answered.`);
   }
-  if (length && (letter.length < SHORTEST || letter.length > most) && (asked > 1 || !numbered)) {
-    add('length', `It has ${letter.length} characters. Bring it between ${SHORTEST} and ${most}: ${letter.length > most ? 'cut whole sentences, the weakest first' : 'say more about how you would start'}.`,
-      `It has ${letter.length} characters. Between ${SHORTEST} and ${most} usually works best.`);
+  if (length && (letter.length < least * 0.95 || letter.length > most * 1.06) && (asked > 1 || !numbered)) {
+    add('length', `It has ${letter.length} characters. Bring it between ${least} and ${most}: ${letter.length > most ? 'cut whole sentences, the weakest first' : 'say more about how you would start'}.`,
+      `It has ${letter.length} characters. Between ${least} and ${most} usually works best.`);
   }
   for (const [name, pattern] of BANNED) {
     const m = pattern.exec(said);
@@ -79,7 +92,7 @@ export function problems({ letter, answers, sources, mine, length, asked = 0, cl
   if (/[()]/.test(bare)) add('brackets', 'It has brackets. Rewrite that part without them. {{PRICE}} and {{TIMELINE}} are no brackets: keep those exactly.', 'It has brackets in it.');
   if (/\bquick call\b/i.test(said)) add('call', 'It says "quick call". Take that out and end the way the message says.', 'It still asks for a "quick call".');
   if (/\*\*/.test(letter)) add('bold', 'It has ** in it. Write plain text only.', 'It had bold marks, which were taken out.');
-  if (letter.split(/\n\s*\n/).some((block) => (NUMBERED.test(block) ? block.split('\n').some((line) => line.length > LINE * 3) : linesOf(block) > 3))) {
+  if (letter.split(/\n\s*\n/).some((block) => (NUMBERED.test(block) ? block.split('\n').some((line) => line.length > LINE * 4) : linesOf(block) > 3))) {
     add('paragraph', 'A paragraph is longer than 3 lines. Keep every paragraph under 250 characters.', 'One paragraph is longer than 3 lines.');
   }
   // YOUR START DATE and the like. Words in capitals that stand in the job or the profile are fine.
@@ -96,6 +109,10 @@ export function problems({ letter, answers, sources, mine, length, asked = 0, cl
   if (length && /\b(?:comes?|goes) (?:first|before)\b|\bbefore (?:any(?:thing|one)?|the first|a single)\b|\bis the first (?:thing|job)\b/i.test(first)) {
     add('shape', `The first sentence says what comes first, which most letters do: "${first.trim()}". Open in the shape the message asks for.`, 'The first sentence could be sharper.');
   }
+  const stock = length ? /[^.!?\n]*\b(?:that|this|which|it|(?:that|this) (?:one )?(?:answer|choice|detail|decision))\s+(?:decides|shapes|determines|changes how)\b[^.!?\n]*/i.exec(own)?.[0].trim() : '';
+  if (stock) add('stock', `"${stock}" is a phrase many letters use. Say the actual consequence in its place: what you would build or do differently.`, 'One sentence sounds like many other letters.');
+  const again = length ? repeated(letter, earlier, mine) : [];
+  if (again.length) add('same', `These sentences are nearly the same as in the sender's last letters: ${again.map((x) => `"${x}"`).join(' ')} Write each one new for this job: another true detail of the project, another angle, other words.`, `${again.length === 1 ? 'One sentence is' : `${again.length} sentences are`} close to your last letters: "${again[0]!.slice(0, 80)}${again[0]!.length > 80 ? '...' : ''}"`);
   const doubt = /\bmy profile\b|\bour profile\b|\b(?:I|we) (?:haven['’]t|have not|don['’]t have|do not have|lack|can['’]t claim)\b|\bwon['’]t (?:describe|claim|pretend)\b|\b(?:would be|is|are|be) new to (?:me|us)\b|\b(?:it|which|that) has no (?:public )?link\b|\bno link (?:yet|to share)\b/i.exec(own);
   if (doubt) add('doubt', `It says "${doubt[0]}". Don't apologise or guess what the sender never did. When the client asked for exactly this, say in half a sentence that the portfolio has no such project to link, then what comes closest. When they didn't ask, leave it out and put it in TIP1.`, `It says "${doubt[0]}", which sounds unsure.`);
   const links = letter.match(/https?:\/\/[^\s,)]+/g) ?? [];

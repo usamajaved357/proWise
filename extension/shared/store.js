@@ -128,10 +128,13 @@
       const hide = { rate: ['hourlyRate', 'rate', 'minRate', 'maxRate'], jss: ['jss', 'jobSuccessScore'], tier: ['tier', 'topRatedStatus', 'topRatedPlusStatus'], earned: ['earnings', 'totalEarnings'], country: ['country', 'locations'] };
       for (const [k, names] of Object.entries(hide)) if (!p.facts[k]) for (const n of names) delete raw[n];
     }
-    if (p.type === 'agency') raw.portfolio = chosen.map((x) => ({ title: x.name, url: x.url, description: x.about }));
-    else raw.portfolios = chosen.map((x) => ({ title: x.name, urls: x.url ? [x.url] : [], desc: x.about, skills: x.skills, role: x.role }));
+    const story = (x) => (facts && (x.hard || x.won) ? { hard: x.hard, won: x.won } : {}); // the person's own words, only for letters
+    if (p.type === 'agency') raw.portfolio = chosen.map((x) => ({ title: x.name, url: x.url, description: x.about, ...story(x) }));
+    else raw.portfolios = chosen.map((x) => ({ title: x.name, urls: x.url ? [x.url] : [], desc: x.about, skills: x.skills, role: x.role, ...story(x) }));
     return { type: p.type, profile: raw };
   };
+  /** The last letters for other jobs, so a new one doesn't sound like them. */
+  Snag.lastLetters = (id) => Object.entries(D.work).filter(([k, w]) => k !== id && w.letters?.vers?.length).sort((x, y) => y[1].letters.at - x[1].letters.at).map(([, { letters: l }]) => l.vers[l.v] ?? l.vers.at(-1)).filter((v) => !v.own).slice(0, 5).map((v) => ({ shape: v.shape ?? '', letter: v.letter.slice(0, 2500) }));
   Snag.jobForServer = ({ title, description, skills, budget, location, clientName, reviewText, jobStats }) => ({ title, description, skills, budget, location, clientName, reviewText, jobStats, timeline: jobStats?.engagementDuration ?? '' });
 
   /** Save what was read from Upwork, keeping the person's own links and choices. */
@@ -141,7 +144,7 @@
       const before = old?.pieces.find((x) => key(x.name) === key(name));
       // A client wants to see it working: a live link first, then the code, then a design file.
       const rank = (u) => (/figma\.com/i.test(u) ? 2 : /github\.com/i.test(u) ? 1 : 0), found = [link, ...urls].filter(Boolean).sort((a, b) => rank(a) - rank(b))[0] ?? '';
-      return { name: name.trim(), about: (description ?? '').trim(), skills, role, url: before?.mine ? before.url : found || before?.url || '', mine: before?.mine ?? false, use: before?.use ?? 'Auto' };
+      return { name: name.trim(), about: (description ?? '').trim(), skills, role, url: before?.mine ? before.url : found || before?.url || '', mine: before?.mine ?? false, use: before?.use ?? 'Auto', hard: before?.hard ?? '', won: before?.won ?? '' };
     });
     // Upwork shows a few projects at a time. The ones from its other pages stay, in the order they had.
     const all = !total || projects.length >= total, before = (old?.pieces ?? []).filter((x) => x.added || !all || fresh.some((f) => key(f.name) === key(x.name)));

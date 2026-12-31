@@ -39,7 +39,7 @@ export function readJob(value: unknown): JobPost | null {
 }
 
 // ── Who is applying ──────────────────────────────────────────────────────
-export interface Project { name: string; url: string; description: string; skills: string; role: string; /** Its only link opens an admin or sign-in page, which no client should be sent to. */ inside?: boolean }
+export interface Project { name: string; url: string; description: string; skills: string; role: string; /** The sender's own words: what was hard about it, and what changed for the client. */ hard?: string; won?: string; /** Its only link opens an admin or sign-in page, which no client should be sent to. */ inside?: boolean }
 export interface Applicant {
   agency: boolean; name: string; signOff: string; headline: string; about: string;
   /** Dollars an hour; the middle of the range for an agency. 0 when not set. */
@@ -58,6 +58,7 @@ const best = (urls: unknown[]) => {
   const all = urls.map(link).filter(Boolean), open = all.filter((u) => !isInside(u)).sort((a, b) => Number(/figma\.com/i.test(a)) - Number(/figma\.com/i.test(b)));
   return { url: open[0] ?? '', inside: !open.length && all.length > 0 };
 };
+const story = (p: Raw) => ({ hard: text(p.hard, 300), won: text(p.won, 300) });
 const ELIGIBLE = 'ELIGIBLE';
 
 export function readApplicant(value: unknown, categories: unknown): Applicant | null {
@@ -84,7 +85,7 @@ export function readApplicant(value: unknown, categories: unknown): Applicant | 
       location: [text(place.city), text(place.country)].filter(Boolean).join(', '),
       earnings: text(raw.totalEarnings), availability: '', skills: texts(raw.skills),
       team: managers + members ? `${managers + members} member(s) (${managers} manager(s), ${members} contributor(s))` : '',
-      projects: list(raw.portfolio, 60).map(object).map((p) => ({ name: text(p.title, 200), ...best([p.url]), description: text(p.description, 1500), skills: '', role: '' })).filter((p) => p.name || p.url)
+      projects: list(raw.portfolio, 60).map(object).map((p) => ({ name: text(p.title, 200), ...best([p.url]), description: text(p.description, 1500), skills: '', role: '', ...story(p) })).filter((p) => p.name || p.url)
     };
   }
   const rate = charged?.rate ?? number(raw.hourlyRate) ?? number(raw.rate) ?? 0;
@@ -99,7 +100,7 @@ export function readApplicant(value: unknown, categories: unknown): Applicant | 
       name: text(p.title, 200) || text(p.name, 200),
       // A design file only helps on design jobs, so a real product link goes first.
       ...best([...list(p.urls), p.url]),
-      description: text(p.desc, 1500), skills: Array.isArray(p.skills) ? texts(p.skills, 8).join(', ') : text(p.skills), role: text(p.role)
+      description: text(p.desc, 1500), skills: Array.isArray(p.skills) ? texts(p.skills, 8).join(', ') : text(p.skills), role: text(p.role), ...story(p)
     })).filter((p) => p.name || p.url)
   };
 }
