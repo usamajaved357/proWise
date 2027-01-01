@@ -1,6 +1,7 @@
 import { env as testEnv } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { merged, polish, quote, readAnswers, trueQuotes } from '../src/ai/letter';
+import { isName } from '../src/ai/client-name';
 import { conditions, missingTools, requests, signature, wantsPrice, without } from '../src/ai/letter-asks';
 import { mend, problems } from '../src/ai/letter-checks';
 import { copied, isShort, lookBack, repeated, shapeFor, twice } from '../src/ai/letter-shape';
@@ -701,6 +702,43 @@ describe('what the client asks for', () => {
     expect(claude.asked[0]!.user).toContain('CLIENT NAME: Rana');
     expect(data.letter).toMatch(/^Hi Rana,/);
     expect(data.warnings).toEqual([]);
+  });
+
+  it('knows a name when it sees one', () => {
+    expect(['Nick', 'José', 'Jean-Luc', "O'Brien", 'McKenzie', 'Al'].map(isName)).toEqual(Array(6).fill(true));
+    expect(['nick', 'API', 'SaaS', 'J', 'Mr', 'Great', 'Urgent', 'Nick Miller', 'Nick2', '', 'none'].map(isName)).toEqual(Array(11).fill(false));
+  });
+
+  const fromReviews = async (tag: string, reviewText: string, found: string, description = 'We need a fitness app. What is your rate?') => {
+    const { letter } = await person(10);
+    claude.reply = () => (claude.asked.at(-1)!.system.startsWith('You find the first name') ? found : LETTER.replace('Hi Nick,', 'Hi there,'));
+    return (await letter(tag, { job: { ...job, clientName: '', reviewText, description } })).data as { letter: string; notes: string[] };
+  };
+
+  it('greets by the name freelancers use in their reviews, and tells the sender where it comes from', async () => {
+    const data = await fromReviews('name-review', '- Good.\n- abby was amazing to work with, clear and kind', 'abby');
+    expect(data.letter).toMatch(/^Hi Abby,\n/);
+    expect(data.notes[0]).toContain('The name Abby comes from a review');
+    expect(claude.asked[1]!.user).toContain('CLIENT NAME: Abby');
+  });
+
+  it('takes no name that nobody wrote, no freelancer and not the sender', async () => {
+    const raw = "Logo design\nRating is 5.0 out of 5.\n5.0\nGreat client!\nTo freelancer: Ava Jean A.\nRating is 5.0 out of 5.\n5.0\nWorking with Ava was a great experience\nNov 2026 - Nov 2026\nFixed-price $350.00";
+    for (const [tag, reviews, found] of [['name-made', '- A great client, pays on time', 'Peter'], ['name-free', raw, 'Ava'], ['name-self', '- Ann here, great client', 'Ann'], ['name-none', '- A great client, pays on time', 'none']] as const) {
+      const data = await fromReviews(tag + '-1', reviews, found);
+      expect(data.letter, tag).toMatch(/^Hi there,\n/);
+      expect(data.notes.join(), tag).not.toContain('comes from a review');
+    }
+  });
+
+  it('asks for a name only when there is somewhere to look', async () => {
+    await fromReviews('name-nowhere', '', 'Peter');
+    expect(claude.asked.filter((x) => x.system.startsWith('You find the first name'))).toHaveLength(0);
+  });
+
+  it('starts a new sentence after a time or a price', () => {
+    expect(polish('7. {{TIMELINE}} I have 30 hours a week for it.', '100-200', 25, 30)).toMatch(/^7\. [^.]+\. I have 30 hours/);
+    expect(polish('It comes to {{PRICE}} and I can start Monday.', '100-200', 25, 30)).not.toMatch(/\. I can/);
   });
 
   it('never sends a client to an admin page, and tells the sender', async () => {

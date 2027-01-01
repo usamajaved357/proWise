@@ -65,12 +65,22 @@
     return line ? Snag.country(line) : '';
   }
 
-  const NAMES = [
-    /([A-Z][a-z]{2,})(?:\s[A-Z][a-z]+)?\s+is\s+(?:an?\s+)?(?:exceptional|great|wonderful|amazing|fantastic|excellent|outstanding|awesome)\s+client/,
-    /([A-Z][a-z]{2,})(?:\s[A-Z][a-z]+)?\s+(?:was|is)\s+(?:a\s+)?great\s+(?:client|person|partner)/,
-    /[Ww]orking\s+with\s+([A-Z][a-z]{2,})(?:\s[A-Z][a-z]+)?\s+(?:was|is|has)/,
-    /[Tt]hanks?\s+(?:to\s+)?([A-Z][a-z]{2,})\s+for/
-  ];
+  /**
+   * What freelancers wrote about this client, one review per line, newest first. Often the client's
+   * first name is in there. Under each review stands "To freelancer:" with what the client wrote
+   * back: that names the freelancer, so it is left out.
+   */
+  function aboutClient(page) {
+    const list = (page.split(/\nClient['’]s recent history[^\n]*\n/i)[1] ?? '').split(/\n(?:Other open jobs by this client|Footer navigation)/i)[0], said = [];
+    let turn = ''; // whose words come next: 'theirs' a freelancer's, 'back' and 'answer' the client's, '' nobody's
+    for (const line of list.split('\n').map((l) => l.trim()).filter(Boolean)) {
+      if (/^To freelancer:/i.test(line)) turn = /No feedback given$/i.test(line) ? '' : 'back';
+      else if (/^Rating is [\d.]+ out of 5/i.test(line)) turn = turn === 'back' ? 'answer' : 'theirs';
+      else if (/^(?:No feedback given|[A-Z][a-z]{2} \d{4} - .*|View more.*|Jobs in progress)$/i.test(line)) turn = '';
+      else if (turn === 'theirs' && !/^\d(?:\.\d+)?$/.test(line)) said.push(line.replace(/\s*(?:…|\.\.\.)?\s*\b(?:more|less)$/i, (cut) => (/…|\.\./.test(cut) ? '…' : cut)));
+    }
+    return said.map((x) => `- ${x}`).join('\n').slice(0, 2400);
+  }
 
   function fromPage() {
     const page = document.body.innerText, looked = ago('Last viewed by client:?\\s+', page), side = sideText(page), aboutAt = side.search(/About the client/i), activity = /Activity on this job([\s\S]*?)(?:\nAbout the client|\nJob link|\nClient.s recent history|$)/i.exec(page)?.[1] ?? (aboutAt > -1 ? side.slice(0, aboutAt) : side);
@@ -79,15 +89,14 @@
     const skills = [...new Set([...document.querySelectorAll('[data-test="Skill"] span, [data-test="Skill"], .air3-badge span, [data-test="attr-item"] span, .skills-list span, .skills-list .air3-badge, .up-skill-badge')]
       .map((s) => s.innerText.trim()).filter((s) => s.length > 1 && s.length < 60 && !/\n/.test(s)))];
     const asked = page.split(/You will be asked to answer the following questions[^:]*:/)[1]?.split(/\nAbout the client|\nRequired Connects|\nActivity on this job|\nSkills and Expertise/)[0] ?? '';
-    const reviews = page.indexOf("Client's recent history"), reviewText = reviews > -1 ? page.slice(reviews, reviews + 600) : '';
     const hourly = /\$([\d,.]+)\s*(?:-|–|to)\s*\$([\d,.]+)\s*(?:\/hr)?\s*\n?\s*Hourly/i.exec(page), fixed = /\$([\d,]+(?:\.\d+)?)\s*\n?\s*Fixed[\s-]price/i.exec(page) ?? /Fixed[\s-]price\s*\n?\s*\$([\d,]+(?:\.\d+)?)/i.exec(page);
     const num = (s) => (s ? parseFloat(s.replace(/,/g, '')) : null), spent = /\$([\d,.]+)([KM]?)\+?\s+total\s+spent/i.exec(side), avg = /\$([\d,]+(?:\.\d+)?)\s*\/hr\s+avg/i.exec(side);
     const verified = /Payment method verified/i.test(side) ? true : /Payment method not verified|Payment unverified/i.test(side) ? false : null;
     return {
-      title, description, skills, reviewText, questions: asked.trim().slice(0, 1500),
+      title, description, skills, reviewText: aboutClient(page), questions: asked.trim().slice(0, 1500),
       budget: first(['[data-test="budget"] strong', '[data-test="Budget"] strong', '[data-test="budget"]', '[data-test="Budget"]', '[class*="BudgetAmount"]', '[data-test="fixed-price"] strong', '[data-test="hourly-rate"] strong']) || (hourly ?? fixed)?.[0].replace(/\s+/g, ' ') || '',
       location: first(['[data-test="client-location"] strong']) || country(page),
-      clientName: NAMES.map((n) => n.exec(reviewText)?.[1]).find(Boolean) ?? /(?:I'm|I am|My name is|This is)\s+([A-Z][a-z]{2,})(?:\s|,|\.)/.exec(description)?.[1] ?? '',
+      clientName: '', // the server looks for it in the post and the reviews
       jobStats: {
         ...details(page), ...proposals(/Proposals/i.test(activity) ? activity : side), ...age(page), clientViewed: looked?.words ?? null, clientViewedMinutes: looked?.minutes ?? null, clientLocation: country(page) || null,
         interviewingCount: int(/Interview(?:ing|s)[:\s(]+(\d+)/i.exec(activity)), invitesSent: int(/Invites(?: sent)?[:\s(]+(\d+)/i.exec(activity)), unansweredInvites: int(/Unanswered invites[:\s]+(\d+)/i.exec(activity)),

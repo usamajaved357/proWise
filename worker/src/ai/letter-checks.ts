@@ -65,7 +65,7 @@ export function mend(letter: string, { client = '', show = false, projects = [],
   }
   out = (priceless ? noPrice(out) : priceMoved(out)).split(/\n\s*\n/).map((block) => (NUMBERED.test(block) ? block : halved(block))).join('\n\n');
   if (client) {
-    const greeting = /^\W*(?:hi|hello|hey|dear)\b(?:[ \t]+[\p{L}'’]+){0,3}[ \t]*[,!.]?(?=\s|$)/iu.exec(out)?.[0];
+    const greeting = /^\W*(?:hi|hello|hey|dear)\b(?:[ \t]+[\p{L}'’-]+){0,3}[ \t]*[,!.]?(?=\s|$)/iu.exec(out)?.[0];
     if (!greeting) out = `Hi ${client},\n\n${out}`;
     else if (!new RegExp(`\\b${client}\\b`, 'i').test(greeting)) out = `Hi ${client},${out.slice(greeting.length)}`;
   }

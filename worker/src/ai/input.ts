@@ -20,6 +20,7 @@ export interface JobPost {
   clientName: string; reviews: string; hourly: boolean; fixed: boolean; budgetAmount: number | null;
   stats: Raw;
   /** What the post asks an applicant to say or show, without what the form asks too. */ asked?: string[];
+  /** The client's name was found in a review, so the sender should have a look at it. */ fromReview?: boolean;
 }
 
 export function readJob(value: unknown): JobPost | null {

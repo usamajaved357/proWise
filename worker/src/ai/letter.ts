@@ -2,7 +2,8 @@
 import type { Env } from '../env';
 import { AiFailed, askForText } from './claude';
 import { mentions, number, type Applicant, type JobPost } from './input';
-import { conditions, missingTools, requests, signature, wantsBadge, wantsFixedPrice, wantsPrice, wantsTime, wantsTotal, wantsWork, without } from './letter-asks';
+import { findClient, isName } from './client-name';
+import { conditions, missingTools, requests, wantsBadge, wantsFixedPrice, wantsPrice, wantsTime, wantsTotal, wantsWork, without } from './letter-asks';
 import { mend, noYes, problems, unasked, type Problem } from './letter-checks';
 import { isShort, lookBack, rateHow, shapeFor, shapeLines, type Earlier } from './letter-shape';
 import { fitOf, filled, fullLinks, keepWords, leftovers, likeMe, likeTheirs, mixedUp, unlike, type Fit, type Own } from './my-way';
@@ -140,7 +141,7 @@ function describe(job: JobPost, who: Applicant): string {
       `PRICING TYPE: ${job.hourly ? 'HOURLY' : job.fixed ? 'FIXED' : 'UNKNOWN'}`,
       `CLIENT LOCATION: ${job.location || 'unknown'}`,
       `CLIENT NAME: ${job.clientName || 'not found, so greet with "Hi there,"'}`,
-      `CLIENT REVIEWS (key signals):\n${job.reviews.slice(0, 300) || 'no reviews'}`,
+      `WHAT FREELANCERS SAID ABOUT THIS CLIENT, only so you know who you write to. Never mention or quote it:\n${job.reviews.slice(0, 600) || 'no reviews'}`,
       job.timeline && `HOW LONG, SAYS THE CLIENT: ${job.timeline}`,
       asked.length > 0 && `WHAT THE CLIENT ASKS FOR IN THE PROPOSAL. This decides whether they read on, so all of it has to be in the letter${asked.length > 1 ? `, as a numbered list with exactly these ${asked.length} points in this order` : ', every part of the sentence, in normal sentences'}:\n${asked.map((x, i) => `${asked.length > 1 ? `${i + 1}. ` : '- '}${x}`).join('\n')}`,
       wantsBadge(job.description) && `THE CLIENT MADE A BADGE OR SCORE A CONDITION: say in a few words that ${who.agency ? 'the agency' : 'the sender'} has it, but only what is true here: ${[who.tier, who.jss && `${who.jss}% Job Success`].filter(Boolean).join(', ') || 'nothing shown'}.`,
@@ -286,7 +287,8 @@ export function polish(written: string, hours: string, rate: number, week?: numb
   const raw = written
     .replace(/(?<![A-Z][ _])[{[]*\b(PRICE|TIMELINE)\b[}\]]*(?![ _][A-Z]{2})/g, '{{$1}}') // the AI sometimes drops the brackets around our two placeholders
     .replace(/\s*\((https?:\/\/[^\s)]+)\)/g, ' at $1') // a link in brackets reads better without them
-    .replace(/(https?:\/\/\S*[^\s.,;:!?]) (?=\p{Lu}\p{Ll})/gu, '$1. '); // a new sentence right after a link
+    .replace(/(https?:\/\/\S*[^\s.,;:!?]) (?=\p{Lu}\p{Ll})/gu, '$1. ') // a new sentence right after a link
+    .replace(/(\{\{(?:PRICE|TIMELINE)\}\})[ \t]+(?=I(?:['’]\w+)?\s|(?:We|My|Our|That|This|It)\b)/g, '$1. '); // and right after a price or a time
   const numbers = quote(hours, rate, week);
   let letter = raw
     .replace(/\{\{PRICE\}\}/g, () => numbers?.price ?? '')
@@ -387,47 +389,14 @@ async function checked(ask: (more?: string) => Promise<string>, open: (reply: st
   return { ...plainText(draft), warnings: found.map((p) => p.tell) };
 }
 
-// ── The client's first name ──────────────────────────────────────────────
-const NOT_NAMES = new Set(('this that the and for our but all has with your they have from will been when more also just than into over what which their would there could other these those some such even were well then only time like each need want work same know here where most down made both very said high real name call back good days team none great nice dear hello sure glad hope best much many next last first client owner looking seeking hiring based currently please regards team founder startup company available ready open also').split(' '));
-export const isName = (name: string) => /^\p{Lu}\p{Ll}{1,20}$/u.test(name) && !NOT_NAMES.has(name.toLowerCase());
-
-async function clientName(env: Env, job: JobPost, signal?: AbortSignal): Promise<string> {
-  if (isName(job.clientName)) return job.clientName;
-  const signed = signature(job.description);
-  if (isName(signed)) return signed;
-  if (job.reviews.length < 20) return '';
-  const answer = await askForText({
-    env, job: 'name', signal, maxTokens: 2000,
-    system: 'You extract first names only. Reply with a single word (the first name) or the word "none". Never explain. Never use punctuation.',
-    user: `Find the CLIENT's first name from these Upwork reviews.
-
-Freelancers write reviews about the client. Look for patterns like:
-- "John is an exceptional client to work with"
-- "Working with Sarah was amazing"
-- "Thanks to Michael for the clear requirements"
-
-Text to search:
-CLIENT HISTORY/REVIEWS:
-${job.reviews.slice(0, 800)}
-
-JOB DESCRIPTION:
-${job.description.slice(0, 300)}
-
-Rules:
-- Return ONLY the client's first name (one word, a real proper noun name like John, Sarah, Mike)
-- Do NOT return freelancer names (names after "To freelancer:" are freelancers, not the client)
-- Do NOT return pronouns, articles, or common words
-- If no real client first name found, reply: none`
-  }).catch(() => ''); // a letter without the name is still a good letter
-  return isName(answer.trim()) ? answer.trim() : '';
-}
-
 /** What only the sender can check or add before sending it. */
 function notesFor(letter: Letter, job: JobPost, who: Applicant, full: boolean): string[] {
   const spoken = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]);
   const gone = missingTools(job, JSON.stringify({ ...who.raw, name: '' })), sure = full && /\bfull[- ]time\b/i.test(letter.letter);
   const top = number(job.stats.payMax), over = job.hourly && !who.agency && !!top && who.rate > top;
+  const greets = job.fromReview && new RegExp(`(?<!\\p{L})${job.clientName}(?!\\p{L})`, 'u').test(letter.letter.slice(0, 120));
   return [
+    ...(greets ? [`The name ${job.clientName} comes from a review of this client. Somebody else may have posted this job, so change it if it doesn't fit.`] : []),
     ...(letter.notes ?? []).filter((_, i) => i < 4),
     ...(gone.length ? [`They ask for ${spoken(gone)}, and your profile doesn't show ${gone.length > 1 ? 'them' : 'it'}. If you have used ${gone.length > 1 ? 'them' : 'it'}, add one true sentence.`] : []),
     ...(over ? [`They pay up to $${top} an hour and your rate is $${who.rate}. Pick the rate you want to bid in the form.`] : []),
@@ -439,7 +408,7 @@ function notesFor(letter: Letter, job: JobPost, who: Applicant, full: boolean): 
 const ADD_LINKS = 'Add live links to your portfolio items. Snag AI picks the 1 that fits each job best and says what it has in common, which makes every letter stronger.';
 
 export async function writeLetter(env: Env, job: JobPost, who: Applicant, style: LetterStyle, questions: string[], signal?: AbortSignal): Promise<Letter> {
-  const named = { ...job, clientName: await clientName(env, job, signal), asked: without(requests(job.description), questions) };
+  const client = await findClient(env, job, who.name, signal), named = { ...job, clientName: client.name, fromReview: client.seen === 'review', asked: without(requests(job.description), questions) };
   if (style.own) return writeOwn(env, named, who, style, style.own, questions, signal);
   const shape = shapeFor(job, who.name, style.earlier), short = isShort(named, named.asked.length), user = forNew(named, who, style, questions, shape), sources = quotable(named, who, style, ...questions);
   const linked = projectsFor(named, who).filter((p) => p.url).map((p) => ({ name: p.name.split(/\s+\|\s+/)[0]!, url: p.url })), show = examples(job) && linked.length > 0;
@@ -537,7 +506,7 @@ async function writeOwn(env: Env, job: JobPost, who: Applicant, style: LetterSty
 
 export async function changeLetter(env: Env, job: JobPost, who: Applicant, style: LetterStyle, current: string, request: string, asks: string[], signal?: AbortSignal): Promise<Pick<Letter, 'letter' | 'asks' | 'warnings'>> {
   // The letter already greets the client, so their name doesn't have to be found again.
-  const greeted = /^(?:hi|hello|hey|dear)\s+(\p{L}+)/imu.exec(current)?.[1] ?? '';
+  const greeted = /^(?:hi|hello|hey|dear)\s+([\p{L}'’-]*\p{L})/imu.exec(current)?.[1] ?? '';
   const own = style.own ? `${section("THE LETTER FOLLOWS THE SENDER'S OWN STYLE", `Keep their greeting, order, tone, length and sign-off. Our usual rules about openings, length and proof don't count for it. This is a letter they wrote for an earlier job, to hear how they sound. Take no facts about that job from it:\n${style.own.text}`)}\n\n` : '';
   const named = { ...job, clientName: isName(greeted) ? greeted : job.clientName }, user = own + forChange(named, who, current, request, asks), sources = quotable(named, who, style, current, request);
   const look = (letter: string) => problems({ letter, answers: [], sources: [...sources, who.signOff], mine: `${style.note} ${style.priceText} ${request}`, length: false });
