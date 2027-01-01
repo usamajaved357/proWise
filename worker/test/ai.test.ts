@@ -19,14 +19,14 @@ import { Browser, SITE, member } from './helpers';
 const env = testEnv as unknown as Env;
 
 // ── A pretend Claude ─────────────────────────────────────────────────────
-const claude = { asked: [] as { model: string; system: string; user: string }[], reply: '' as string | (() => string | Promise<string>), stop: 'end_turn', status: 200, breaks: false };
+const claude = { /** What it says when asked for the client's first name, and what it was asked. */ name: 'none', names: [] as string[], asked: [] as { model: string; system: string; user: string }[], reply: '' as string | (() => string | Promise<string>), stop: 'end_turn', status: 200, breaks: false };
 const realFetch = globalThis.fetch;
 vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
   if (!String(input instanceof Request ? input.url : input).startsWith('https://api.anthropic.com/')) return realFetch(input, init);
-  const body = JSON.parse(String(init?.body));
-  claude.asked.push({ model: body.model, system: typeof body.system === 'string' ? body.system : body.system[0].text, user: body.messages[0].content });
+  const body = JSON.parse(String(init?.body)), naming = typeof body.system === 'string' && body.system.startsWith('You find the first name');
+  if (naming) claude.names.push(body.messages[0].content); else claude.asked.push({ model: body.model, system: typeof body.system === 'string' ? body.system : body.system[0].text, user: body.messages[0].content });
   if (claude.status !== 200) return Response.json({ type: 'error', error: { type: 'overloaded_error', message: 'pretend trouble' } }, { status: claude.status, headers: { 'x-should-retry': 'false' } });
-  const text = typeof claude.reply === 'string' ? claude.reply : await claude.reply();
+  const text = naming ? claude.name : typeof claude.reply === 'string' ? claude.reply : await claude.reply();
   if (body.stream) {
     const event = (type: string, more: object) => `event: ${type}\ndata: ${JSON.stringify({ type, ...more })}\n\n`, pieces = text.match(/[\s\S]{1,37}/g) ?? [];
     return new Response([
@@ -88,7 +88,7 @@ async function person(credits = 0) {
   if (credits) await addBought(env, user.id, `test${count}`, credits);
   return { b, balance, letter: (id: string, more = {}) => b.go('/api/ai/letter', { id, job, who, ...more }) };
 }
-beforeEach(() => Object.assign(claude, { asked: [], reply: LETTER, stop: 'end_turn', status: 200, breaks: false }));
+beforeEach(() => Object.assign(claude, { asked: [], name: 'none', names: [], reply: LETTER, stop: 'end_turn', status: 200, breaks: false }));
 
 describe('cover letters', () => {
   it('writes the letter and answers every question for one credit', async () => {
@@ -711,7 +711,7 @@ describe('what the client asks for', () => {
 
   const fromReviews = async (tag: string, reviewText: string, found: string, description = 'We need a fitness app. What is your rate?') => {
     const { letter } = await person(10);
-    claude.reply = () => (claude.asked.at(-1)!.system.startsWith('You find the first name') ? found : LETTER.replace('Hi Nick,', 'Hi there,'));
+    claude.name = found; claude.reply = LETTER.replace('Hi Nick,', 'Hi there,');
     return (await letter(tag, { job: { ...job, clientName: '', reviewText, description } })).data as { letter: string; notes: string[] };
   };
 
@@ -719,7 +719,7 @@ describe('what the client asks for', () => {
     const data = await fromReviews('name-review', '- Good.\n- abby was amazing to work with, clear and kind', 'abby');
     expect(data.letter).toMatch(/^Hi Abby,\n/);
     expect(data.notes[0]).toContain('The name Abby comes from a review');
-    expect(claude.asked[1]!.user).toContain('CLIENT NAME: Abby');
+    expect(claude.asked[0]!.user).toContain('CLIENT NAME: Abby');
   });
 
   it('takes no name that nobody wrote, no freelancer and not the sender', async () => {
@@ -731,9 +731,12 @@ describe('what the client asks for', () => {
     }
   });
 
-  it('asks for a name only when there is somewhere to look', async () => {
-    await fromReviews('name-nowhere', '', 'Peter');
-    expect(claude.asked.filter((x) => x.system.startsWith('You find the first name'))).toHaveLength(0);
+  it('finds a name in the post without any reviews, also at the end of a long one', async () => {
+    const post = `We need a fitness app. What is your rate? ${'It tracks sets and weights. '.repeat(200)}\nRegards,\nAnna\n\nP.S. Tell us your favourite sport.`;
+    const data = await fromReviews('name-long-post', '', 'Anna', post);
+    expect(data.letter).toMatch(/^Hi Anna,\n/);
+    expect(data.notes.join()).not.toContain('comes from a review');
+    expect(claude.names[0]).toContain('Regards,\nAnna');
   });
 
   it('starts a new sentence after a time or a price', () => {

@@ -10,19 +10,20 @@ const NOT_NAMES = new Set(('this that the and for our but all has with your they
 /** A first name as people write it: Nick, José, Jean-Luc, O'Brien, McKenzie. Not "SaaS" or "API". */
 export const isName = (name: string) => /^\p{Lu}(?:\p{Ll}|['’]\p{Lu}\p{Ll})\p{L}{0,18}(?:-\p{Lu}\p{Ll}{1,18})?$/u.test(name) && !/\p{Lu}$/u.test(name) && !NOT_NAMES.has(name.toLowerCase());
 
-const INTRO = /\b(?:I['’]m|I am|[Mm]y name(?: is|['’]s)|[Tt]his is|[Aa]sk for)\s+\p{Lu}\p{Ll}/u;
 const SYSTEM = 'You find the first name of a client, so that a letter can greet them. Reply with that one name, or with the word none. No other words, no punctuation.';
+/** Names stand at the start of a post or under it, so a long one loses its middle. */
+const ends = (post: string) => (post.length > 2400 ? `${post.slice(0, 1400)}\n[...]\n${post.slice(-900)}` : post);
 const question = (job: JobPost) => `On Upwork a CLIENT posts jobs and FREELANCERS do them. What is the first name of the client who posted this job?
 
 WHAT FREELANCERS WROTE ABOUT THIS CLIENT, one review per line, newest first:
 ${job.reviews.slice(0, 2400) || 'no reviews'}
 
 THE JOB POST, written by the client:
-${job.description.slice(0, 1500)}
+${ends(job.description)}
 
 How to find it:
 - In a review, it is the name of the person the freelancer worked for or thanks: "I've worked with Sarah", "Thank you Michael, for the chance", "Jason is one of the best clients", "Anna and her team are easy to work with".
-- In the post, it is only a name the writer uses for themselves, or the person to ask for.
+- In the post, it is the name the writer uses for themselves ("I'm Tom", "Sarah here", "Thanks, Mike", a name under the post, also above a P.S. or a job title), or the person the letter should be addressed to. The post counts more than the reviews.
 - One review with a clear name is enough.
 
 Reply none when:
@@ -40,7 +41,6 @@ export async function findClient(env: Env, job: JobPost, sender: string, signal?
   if (isName(job.clientName)) return { name: job.clientName, seen: 'post' };
   const signed = signature(job.description);
   if (isName(signed)) return { name: signed, seen: 'post' };
-  if (job.reviews.length < 12 && !INTRO.test(job.description)) return NOBODY;
   const answer = (await askForText({ env, job: 'name', signal, maxTokens: 2000, system: SYSTEM, user: question(job) })
     .catch(() => '')).trim().replace(/[.!"'“”]+$|^["'“”]+/g, ''); // a letter without the name is still a good letter
   const name = answer.replace(/^\p{Ll}/u, (c) => c.toUpperCase()); // freelancers often write "abby was great"
